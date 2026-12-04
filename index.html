@@ -1146,7 +1146,8 @@ button:disabled{opacity:.4!important}button:focus-visible{outline:2px solid whit
 .mapin .mline{display:none!important}.lclose::after{content:'×';font-size:24px}.ind{background:#a5acb8!important}.ind.off{opacity:.25}
 
 button[aria-label]:empty::after{content:attr(aria-label)}
-</style></head>
+</style><link rel="stylesheet" href="expedition/style.css">
+</head>
 <body><div id="stage"><div id="app"></div></div><button id="orient" type="button" aria-label="Повернуть экран" title="Повернуть экран">⟳</button>
 <script>
 'use strict';
@@ -5010,7 +5011,7 @@ function viewXfer() {
 }
 function viewMenu() {
   const solo = loadGame('solo'), coop = loadGame('coop');
-  return `<div class="mlogo"><span class="ph-image ">SPECTR 2</span></div>
+  return `<button class="btn" data-expedition-open>Партия · задания Бюро</button><div class="mlogo"><span class="ph-image ">SPECTR 2</span></div>
     <div class="card mcard"><span class="ph-image mimg">□</span><h2>Одиночная карьера</h2>
       ${solo ? `<button class="contbtn solo" data-a="mcont" data-v="solo" aria-label="Продолжить"><span class="ph-image ">□</span><span class="cbox"><b>${flagOf(solo.players[0].country)} ${esc(solo.players[0].nick)}</b><i>Неделя ${solo.players[0].turn}</i></span></button>` : ''}
       <button class="imgbtn" data-a="mnew" data-v="solo" aria-label="Новая карьера"><span class="ph-image ">□</span></button>
@@ -5711,4 +5712,5 @@ render();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
-</script></body></html>
+</script><script src="expedition/engine.js"></script><script src="expedition/ui.js"></script></body></html>
+
