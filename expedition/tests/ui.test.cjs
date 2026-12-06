@@ -16,7 +16,7 @@ function make(){const s=E.newGame(['А','Б','В'],['sword','ring','katana'],'А
 test('UI: создание и все основные экраны строятся без ошибок',()=>{
  assert.match(mount(null).root.innerHTML,/СОЗДАНИЕ ПАРТИИ/);
  const ui=mount(make());for(const action of ['shop','gear','packs','packsClose','board','computer','lore','room']){ui.click(action);assert.doesNotMatch(ui.root.innerHTML,/role="alert"/);}
- ui.click('prepare',0);assert.match(ui.root.innerHTML,/Подготовка до вылета/);
+ ui.click('prepare',0);assert.match(ui.root.innerHTML,/Запись на миссию/);
 });
 test('UI: новая ситуация, проверка и продолжение к бою доступны кнопками',()=>{
  const s=make();E.start(s,1);delete s.quest.bricks;s.quest.stage='interlude';s.quest.battleIndex=1;E.advance(s);
@@ -36,7 +36,7 @@ test('UI: выбор героя и подхода, ручной d20 и обхо�
 test('UI: первая удача открывает бонус и завершает сцену без боя',()=>{
  const s=make();E.start(s,1);s.quest.bricks=[{kind:'challenge',scene:1}];E.advance(s);
  const ui=mount(s);ui.submit('ex-challenge',{hero:'0',approach:'persuasion',dice:'20'});
- assert.match(ui.root.innerHTML,/Проблема решена без боя/);ui.click('challengeContinue');assert.match(ui.root.innerHTML,/ОПЕРАЦИЯ ЗАВЕРШЕНА/);
+ assert.match(ui.root.innerHTML,/Проблема решена без боя/);ui.click('challengeContinue');assert.match(ui.root.innerHTML,/МИССИЯ ВЫПОЛНЕНА/);
 });
 
 test('UI: сезон завершается после подтверждения, отмена сохраняет влияние',()=>{
@@ -44,4 +44,9 @@ test('UI: сезон завершается после подтверждени�
  const ui=mount(s);assert.match(ui.root.innerHTML,/Завершить сезон/);
  ui.click('seasonPrompt');assert.match(ui.root.innerHTML,/Начать новый сезон/);ui.click('close');assert.match(ui.root.innerHTML,/События сезона 2/);
  ui.click('seasonPrompt');ui.click('season');assert.match(ui.root.innerHTML,/Сезон 2/);assert.match(ui.root.innerHTML,/События сезона 0/);assert.doesNotMatch(ui.root.innerHTML,/role="alert"/);
+});
+
+test('UI: запись, ходы недели, подготовка по очереди и рассказчик',()=>{
+ const s=make();s.view='room';const ui=mount(s);ui.click('board');assert.match(ui.root.innerHTML,/выберите ранг/);ui.click('rank',1);ui.click('prepare',0);ui.submit('ex-launch',{squad:['0','1','2']});assert.match(ui.root.innerHTML,/Запись на миссию/);
+ for(let i=0;i<3;i++)ui.click('finishTurn');assert.match(ui.root.innerHTML,/Собирается А/);ui.click('readyHero');assert.match(ui.root.innerHTML,/Собирается Б/);ui.click('readyHero');assert.match(ui.root.innerHTML,/Собирается В/);ui.click('readyHero');assert.match(ui.root.innerHTML,/Начать миссию/);ui.click('advance');assert.match(ui.root.innerHTML,/РАССКАЗЧИК/);assert.doesNotMatch(ui.root.innerHTML,/role="alert"/);
 });
