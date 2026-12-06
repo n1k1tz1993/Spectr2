@@ -38,3 +38,10 @@ test('UI: первая удача открывает бонус и заверш�
  const ui=mount(s);ui.submit('ex-challenge',{hero:'0',approach:'persuasion',dice:'20'});
  assert.match(ui.root.innerHTML,/Проблема решена без боя/);ui.click('challengeContinue');assert.match(ui.root.innerHTML,/ОПЕРАЦИЯ ЗАВЕРШЕНА/);
 });
+
+test('UI: сезон завершается после подтверждения, отмена сохраняет влияние',()=>{
+ const s=make();s.view='room';s.worldShift=2;s.worldBalance={bureau:2,corporations:0,underground:0};
+ const ui=mount(s);assert.match(ui.root.innerHTML,/Завершить сезон/);
+ ui.click('seasonPrompt');assert.match(ui.root.innerHTML,/Начать новый сезон/);ui.click('close');assert.match(ui.root.innerHTML,/События сезона 2/);
+ ui.click('seasonPrompt');ui.click('season');assert.match(ui.root.innerHTML,/Сезон 2/);assert.match(ui.root.innerHTML,/События сезона 0/);assert.doesNotMatch(ui.root.innerHTML,/role="alert"/);
+});

@@ -1,0 +1,6 @@
+const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine.js');
+const make=()=>E.newGame(['А','Б','В'],['sword','ring','katana'],'Азия');
+test('новая партия: первый сезон и исходный баланс',()=>{const s=make();assert.equal(s.season,1);assert.deepEqual(s.worldBalance,{bureau:0,corporations:0,underground:0});});
+test('смена сезона сбрасывает влияние, сохраняя героев и награды',()=>{const s=make();s.worldBalance.bureau=3;s.worldShift=3;s.party[0].coins=100;const heroes=JSON.stringify(s.party);E.nextSeason(s);assert.equal(s.season,2);assert.equal(s.worldShift,0);assert.deepEqual(s.worldBalance,{bureau:0,corporations:0,underground:0});assert.equal(JSON.stringify(s.party),heroes);assert.equal(s.history[0].season,1);assert.equal(s.history[0].balance.bureau,3);});
+test('нельзя завершать сезон в ходе задания',()=>{const s=make();E.board(s);E.start(s,0);const before=JSON.stringify(s);assert.throws(()=>E.nextSeason(s));assert.equal(JSON.stringify(s),before);});
+test('миграция старого баланса не теряет влияние и не меняет его повторно',()=>{const s=make();delete s.season;delete s.worldBalance;s.worldShift=4;E.migrate(s);assert.equal(s.season,1);assert.equal(s.worldShift,4);assert.deepEqual(s.worldBalance,{bureau:0,corporations:0,underground:0});const before=JSON.stringify(s);E.migrate(s);assert.equal(JSON.stringify(s),before);});
