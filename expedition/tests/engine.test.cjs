@@ -162,23 +162,8 @@ test('экипировка: расходники не надеваются',()=>
   s.active=0;assert.throws(()=>E.equip(s,0));
 });
 
-test('расходники: покупка, адреналин даёт второй ход, SOS сохраняет снаряжение',()=>{
-  const s=make(3);const h=s.party[0];h.coins=500;h.capacity=2;E.buyCons(s,'adr');E.buyCons(s,'sos');E.moveItem(s,0,true);E.moveItem(s,0,true);startQuest(s);
-  // адреналин: ходим, снимаем «сходил», ходим снова
-  E.select(s,0);E.action(s,'attack',R);
-  assert.ok(s.quest.acted.includes(0));
-  E.useCons(s,0,'adr');
-  assert.ok(!s.quest.acted.includes(0),'флаг хода снят');
-  E.action(s,'attack',R);
-  assert.throws(()=>E.useCons(s,0,'adr'),'1 раз за раунд');
-  // SOS: эвакуация без потерь
-  h.weapon={id:'w3',slot:'weapon',type:'katana',tier:3,variant:0,name:'редкое',affixes:[{id:'brutality',value:20}]};
-  h.bag.push({id:'loot',slot:'weapon',type:'sword',tier:2,variant:0,name:'лут',affixes:[]});
-  E.select(s,1);E.action(s,'attack',R);E.select(s,2);E.action(s,'guard',R);if(s.quest.turn==='boss')E.boss(s,R);E.useCons(s,0,'sos');
-  assert.equal(s.quest.stage,'defeat');
-  assert.equal(h.weapon.tier,3,'снаряжение сохранено');
-  assert.equal(h.bag.length,1,'рюкзак сохранён');
-  assert.ok(s.quest.reason.includes('сохранены'));
+test('удалённые расходники не продаются; покупка нового попадает в шкаф',()=>{
+ const s=make();s.party[0].coins=500;for(const id of ['adr','sos','drone','rope','scanner','suppressor','grenade'])assert.throws(()=>E.buyCons(s,id));E.buyCons(s,'smoke');assert.ok(s.party[0].storage.includes('smoke'));
 });
 
 test('магазин: сток ежедневный, покупка оружия списывает крипту',()=>{
@@ -390,9 +375,9 @@ test('передача: ограничение вместимости и зап�
  s.active=1;startQuest(s);assert.throws(()=>E.transfer(s,0,2));
 });
 
-test('аптечка лечит на 35% и расходует только ход владельца',()=>{
+test('стимулятор лечит на 40% и расходует только ход владельца',()=>{
  const s=startQuest(make());const h=s.party[0];h.hp=1;h.pack=['med'];
- E.useCons(s,0,'med');assert.equal(h.hp,1+Math.round(E.stats(h).hp*.35));
+ E.useCons(s,0,'med');assert.equal(h.hp,1+Math.round(E.stats(h).hp*.4));
  assert.deepEqual(h.pack,[]);assert.deepEqual(s.quest.acted,[0]);assert.equal(s.quest.turn,'party');
 });
 

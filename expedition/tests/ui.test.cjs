@@ -19,24 +19,20 @@ test('UI: создание и все основные экраны строят�
  ui.click('prepare',0);assert.match(ui.root.innerHTML,/Запись на миссию/);
 });
 test('UI: новая ситуация, проверка и продолжение к бою доступны кнопками',()=>{
- const s=make();E.start(s,1);delete s.quest.bricks;s.quest.stage='interlude';s.quest.battleIndex=1;E.advance(s);
+ const s=make();E.start(s,1);delete s.quest.missionId;delete s.quest.bricks;s.quest.stage='interlude';s.quest.battleIndex=1;E.advance(s);
  const ui=mount(s);assert.match(ui.root.innerHTML,/Генератор защиты/);
  ui.click('choose','test');assert.match(ui.root.innerHTML,/Бросить d20/);
  ui.click('roll','quest');assert.match(ui.root.innerHTML,/Путь продолжается/);
  ui.click('advance');assert.match(ui.root.innerHTML,/Досчитать этот бой/);assert.doesNotMatch(ui.root.innerHTML,/role="alert"/);
 });
 
-test('UI: выбор героя и подхода, ручной d20 и обход после трёх провалов',()=>{
- const s=make();E.start(s,1);s.quest.bricks=[{kind:'challenge',scene:0},{kind:'errand'}];E.advance(s);
- const ui=mount(s);for(const word of ['Убеждение','Техника','Скрытность','Сила','Бонус с первой попытки','Осложнение'])assert.ok(ui.root.innerHTML.includes(word));
- for(let i=0;i<3;i++){ui.submit('ex-challenge',{hero:String(i),approach:'tech',dice:'1'});assert.doesNotMatch(ui.root.innerHTML,/role="alert"/);}
- assert.match(ui.root.innerHTML,/Обойти и продолжить/);assert.match(ui.root.innerHTML,/Пробиться силой/);
- ui.click('challengeContinue');assert.match(ui.root.innerHTML,/Доставка документов/);
+test('UI: одна проверка выбранного героя, три навыка и результат',()=>{
+ const s=make();s.board=[E.campaignOffer('c1')];E.start(s,0);E.advance(s);const ui=mount(s);
+ for(const word of ['Общение','Смекалка','Ловкость','единственную проверку'])assert.ok(ui.root.innerHTML.includes(word));
+ ui.submit('ex-story',{hero:'1',skill:'wits',dice:'1'});assert.match(ui.root.innerHTML,/Осложнение/);assert.match(ui.root.innerHTML,/Б: d20/);assert.doesNotMatch(ui.root.innerHTML,/id="ex-story"/);ui.click('advance');assert.match(ui.root.innerHTML,/Развитие/);assert.doesNotMatch(ui.root.innerHTML,/role="alert"/);
 });
-test('UI: первая удача открывает бонус и завершает сцену без боя',()=>{
- const s=make();E.start(s,1);s.quest.bricks=[{kind:'challenge',scene:1}];E.advance(s);
- const ui=mount(s);ui.submit('ex-challenge',{hero:'0',approach:'persuasion',dice:'20'});
- assert.match(ui.root.innerHTML,/Проблема решена без боя/);ui.click('challengeContinue');assert.match(ui.root.innerHTML,/МИССИЯ ВЫПОЛНЕНА/);
+test('UI: сюжетный бой и отступление возвращают к рассказчику',()=>{
+ const s=make();s.board=[E.campaignOffer('c1')];E.start(s,0);E.advance(s);E.storyCheck(s,0,'wits',20);E.advance(s);const ui=mount(s);ui.click('storyFight');assert.match(ui.root.innerHTML,/Поток/);ui.click('retreat');assert.match(ui.root.innerHTML,/После столкновения/);ui.click('advance');assert.match(ui.root.innerHTML,/Кульминация/);
 });
 
 test('UI: сезон завершается после подтверждения, отмена сохраняет влияние',()=>{
@@ -48,5 +44,5 @@ test('UI: сезон завершается после подтверждени�
 
 test('UI: запись, ходы недели, подготовка по очереди и рассказчик',()=>{
  const s=make();s.view='room';const ui=mount(s);ui.click('board');assert.match(ui.root.innerHTML,/выберите ранг/);ui.click('rank',1);ui.click('prepare',0);ui.submit('ex-launch',{squad:['0','1','2']});assert.match(ui.root.innerHTML,/Запись на миссию/);
- for(let i=0;i<3;i++)ui.click('finishTurn');assert.match(ui.root.innerHTML,/Собирается А/);ui.click('readyHero');assert.match(ui.root.innerHTML,/Собирается Б/);ui.click('readyHero');assert.match(ui.root.innerHTML,/Собирается В/);ui.click('readyHero');assert.match(ui.root.innerHTML,/Начать миссию/);ui.click('advance');assert.match(ui.root.innerHTML,/РАССКАЗЧИК/);assert.doesNotMatch(ui.root.innerHTML,/role="alert"/);
+ for(let i=0;i<3;i++)ui.click('finishTurn');assert.match(ui.root.innerHTML,/Собирается А/);ui.click('readyHero');assert.match(ui.root.innerHTML,/Собирается Б/);ui.click('readyHero');assert.match(ui.root.innerHTML,/Собирается В/);ui.click('readyHero');assert.match(ui.root.innerHTML,/К первой проблеме/);ui.click('advance');assert.match(ui.root.innerHTML,/Прибытие/);assert.doesNotMatch(ui.root.innerHTML,/role="alert"/);
 });
