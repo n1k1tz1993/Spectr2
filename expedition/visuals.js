@@ -25,16 +25,16 @@ function plan(before,after,requested){const q=before.quest,aq=after.quest||{},du
  return {left,right,actor,action,damage,series,duration:action==='super'?1300:series?1450:action==='item'?900:850};
 }
 const images=new Map();
-function load(url){if(images.has(url))return images.get(url);while(images.size>=8)images.delete(images.keys().next().value);const p=new Promise(resolve=>{const img=new Image();let done=false;const timer=setTimeout(()=>finish(null),8000);function finish(result){if(done)return;done=true;clearTimeout(timer);if(!result)images.delete(url);resolve(result);}img.onload=()=>finish(img);img.onerror=()=>finish(null);img.src=url;});images.set(url,p);return p;}
+function load(url){if(images.has(url))return images.get(url);while(images.size>=8)images.delete(images.keys().next().value);const p=new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>{images.delete(url);resolve(null);};img.src=url;});images.set(url,p);return p;}
 function preview(canvas,id,w){if(!canvas?.getContext)return;const ctx=canvas.getContext('2d');if(!ctx)return;let dead=false;load(ROSTER[skin({skin:id})].file).then(img=>{if(dead||!img)return;const meta=window.SpectrAtlas?.[id],f=frameAt(w,'idle',0),box=meta?.rects[f];ctx.clearRect(0,0,canvas.width,canvas.height);if(box){const [sx,sy,sw,sh,ax,ay]=box,scale=canvas.width*.85/meta.unit;ctx.drawImage(img,sx,sy,sw,sh,canvas.width/2-ax*scale,canvas.height*.95-ay*scale,sw*scale,sh*scale);}});return ()=>{dead=true;};}
 function mount(canvas,s,replay,onDone){if(!canvas?.getContext)return ()=>{};const ctx=canvas.getContext('2d');if(!ctx)return ()=>{};
- let dead=false,raf=0,start=null,last=-Infinity,done=false;
+ let dead=false,raf=0,start=null,last=-Infinity,done=false,began=false;const textures=new Array(4);ctx.clearRect(0,0,canvas.width,canvas.height);
  const pair=replay||combatants(s),left=pair.left,right=pair.right;
  const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
  const duration=replay?(reduced?250:replay.duration):0;
  const paths=[ROSTER[skin(left)].file,ROSTER[skin(right)].file,'expedition/assets/v8/aura.png','expedition/assets/v8/effects.png'];
  const waiting=setTimeout(()=>{if(!dead){canvas.setAttribute('aria-label','Загрузка спрайтов. Проверьте соединение.');}},3000);
- Promise.all(paths.map(load)).then(textures=>{clearTimeout(waiting);if(dead)return;
+ function begin(){if(dead||began)return;began=true;
  function tile(img,col,row,cols,rows,x,y,size,flip=false,alpha=1){if(!img)return;const sw=img.width/cols,sh=img.height/rows;ctx.save();ctx.globalAlpha=alpha;ctx.translate(x,y);if(flip)ctx.scale(-1,1);ctx.drawImage(img,col*sw+.5,row*sh+.5,sw-1,sh-1,-size/2,-size,size,size);ctx.restore();}
  function render(now){if(dead)return;raf=requestAnimationFrame(render);if(document.hidden)return;if(now-last<(replay?30:65))return;last=now;if(start===null)start=now;
  const elapsed=now-start,p=replay?Math.min(1,elapsed/duration):0,rect=canvas.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1),w=rect.width,h=rect.height;
@@ -48,7 +48,7 @@ function mount(canvas,s,replay,onDone){if(!canvas?.getContext)return ()=>{};cons
  const x=w*(i===0?.27:.73)+(i===0?1:-1)*move+(receiving&&!reduced?Math.sin(p*70)*3:0);
  const aura=auraFrame(fighter.stance||'bal',reduced?0:now);tile(textures[2],aura.col,aura.row,6,3,x,floor+size*.24,size*.95,false,.72);
  const f=frameAt(weapon(fighter),a,phase),meta=window.SpectrAtlas?.[skin(fighter)],box=meta?.rects[f];if(textures[i]&&box){const [sx,sy,sw,sh,ax,ay]=box,scale=size/meta.unit;ctx.save();ctx.translate(x,floor);if(i===1)ctx.scale(-1,1);ctx.drawImage(textures[i],sx,sy,sw,sh,-ax*scale,-ay*scale,sw*scale,sh*scale);ctx.restore();}else tile(textures[i],f%10,Math.floor(f/10),10,6,x,floor,size,i===1);
- if(!textures[i]){ctx.fillStyle='#eee';ctx.font='14px system-ui';ctx.textAlign='center';ctx.fillText('Спрайт недоступен',x,floor-size*.45);}
+ if(!textures[i]){ctx.fillStyle='#eee';ctx.font='14px system-ui';ctx.textAlign='center';ctx.fillText(textures[i]===undefined?'Загрузка образа…':'Спрайт недоступен',x,floor-size*.45);}
  if(fighter.stun||fighter.fatigue){ctx.fillStyle='#e2c47b';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(fighter.stun?'ОГЛУШЕНИЕ':'УСТАЛОСТЬ',x,floor-size*.98);}
  if(acting&&['qi','skill','super','attack'].includes(a)&&p>.25&&p<.9){const f=Math.min(4,Math.floor((p-.25)/.65*5));tile(textures[3],f,WEAPONS.indexOf(weapon(fighter)),5,5,x+(i===0?1:-1)*size*.42,floor-size*.08,size*(a==='super'?1.25:.85),i===1,a==='attack'?.45:.9);}
  });
@@ -56,8 +56,11 @@ function mount(canvas,s,replay,onDone){if(!canvas?.getContext)return ()=>{};cons
  if(replay&&p>=1&&!done){done=true;cancelAnimationFrame(raf);onDone?.();}
  }
  raf=requestAnimationFrame(render);
- });
- return ()=>{dead=true;clearTimeout(waiting);cancelAnimationFrame(raf);};
+ }
+ const fallback=setTimeout(begin,8000);
+ Promise.all(paths.map((url,i)=>load(url).then(img=>{textures[i]=img;}))).then(()=>{clearTimeout(waiting);clearTimeout(fallback);canvas.setAttribute('aria-label','Бой: '+left.name+' против '+right.name);begin();});
+ if(!replay)begin();
+ return ()=>{dead=true;clearTimeout(waiting);clearTimeout(fallback);cancelAnimationFrame(raf);};
 }
 return {WEAPONS,ROSTER,frames,frameAt,auraFrame,combatants,plan,mount,preview,skin,weapon};
 });

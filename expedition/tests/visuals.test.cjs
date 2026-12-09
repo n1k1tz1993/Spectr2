@@ -42,3 +42,13 @@ test('all 15 PNG atlases have 60 valid calibrated rectangles and transparent PNG
  for(const c of V.ROSTER){const png=fs.readFileSync(path.join(__dirname,'../..',c.file)),w=png.readUInt32BE(16),h=png.readUInt32BE(20);a.equal(png.toString('hex',0,8),'89504e470d0a1a0a');a.equal(png[25],6);a.equal(meta[c.id].rects.length,60);for(const [x,y,cw,ch,ax,ay] of meta[c.id].rects){a.ok(x>=0&&y>=0&&cw>0&&ch>0&&x+cw<=w&&y+ch<=h);a.ok(ax>=0&&ax<=cw&&ay>0&&ay<=ch);}}
 });
 test('landscape orientation is enforced by manifest and portrait screen gate',()=>{const fs=require('node:fs'),path=require('node:path'),base=path.join(__dirname,'../..');a.equal(JSON.parse(fs.readFileSync(path.join(base,'manifest.webmanifest'))).orientation,'landscape');a.match(fs.readFileSync(path.join(base,'expedition/style.css'),'utf8'),/@media \(orientation:portrait\)/);});
+test('slow images become visible even after animation loading fallback expires',async()=>{
+ const fs=require('node:fs'),vm=require('node:vm');const timers=[],rafs=[],imgs=[];let draws=0;
+ const ctx={save(){},restore(){},translate(){},scale(){},setTransform(){},clearRect(){},fillText(){},strokeText(){},drawImage(){draws++;}},canvas={width:800,height:400,getContext:()=>ctx,getBoundingClientRect:()=>({width:800,height:400}),closest:()=>null,setAttribute(){}};
+ const env={module:{exports:{}},Image:class{constructor(){imgs.push(this);this.width=1620;this.height=972;}set src(x){this.url=x;}},window:{devicePixelRatio:1},document:{hidden:false},setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length;},clearTimeout(){},requestAnimationFrame:fn=>{rafs.push(fn);return rafs.length;},cancelAnimationFrame(){}};
+ vm.runInNewContext(fs.readFileSync(require.resolve('../visuals.js'),'utf8'),env);
+ env.module.exports.mount(canvas,{active:0,party:[{name:'A',skin:0,weapon:{type:'sword'}}],quest:{enemy:{name:'B',skin:1,weapon:{type:'ring'}}}},null);
+ for(const t of timers.filter(t=>t.ms>=8000))t.fn();await Promise.resolve();await Promise.resolve();
+ for(const img of imgs)img.onload();await Promise.resolve();await Promise.resolve();await Promise.resolve();
+ a.ok(rafs.length);rafs.shift()(100);a.ok(draws>=4,'late arriving textures must still be rendered');
+});
