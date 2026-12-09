@@ -204,7 +204,8 @@ test('куртки: оранжевая — фиксированно +5 мощи 
     assert.equal(it.affixes.length,3);
   }
   assert.ok(v0.affixes.some(a=>a.id==='stability'));
-  assert.ok(v1.affixes.some(a=>a.id==='dodge'));
+  assert.ok(v1.affixes.some(a=>a.id==='stability')); // v7: один оранжевый шаблон на тип
+  assert.deepEqual(v0.affixes,v1.affixes);
 });
 
 test('реакция добавляется к проверкам, мощь — к урону',()=>{

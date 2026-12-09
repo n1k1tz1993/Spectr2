@@ -16,3 +16,41 @@ body.expedition-open{background:#0b1019!important;overflow-x:hidden}body.expedit
 @media(prefers-reduced-motion:reduce){#expedition .ex-place-pin{transition:none}}
 #expedition .ex-place-pin b{font-size:16px}#expedition .ex-place-pin small{font-size:12px}#expedition .ex-location-heading p,#expedition .ex-location-hint{font-size:14px}#expedition .ex-player-label{font-size:12px}
 @media(max-width:700px){#expedition .ex-place-pin{white-space:normal}#expedition .ex-place-pin b{font-size:14px}#expedition .ex-place-pin small{font-size:12px}#expedition .ex-interior{height:390px}#expedition .ex-city-map{height:480px}#expedition .ex-place-pin .ex-pin-icon{display:none}}
+/* v7 — жильё, городские адреса и торговля */
+#expedition .ex-market-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:18px 0}
+#expedition .ex-market-grid .ex-item{display:flex;flex-direction:column;gap:8px;min-width:0;margin:0;padding:20px;border:1px solid #385366;border-radius:12px;background:#152838}
+#expedition .ex-market-grid .ex-item .ex-btn{margin-top:auto}
+#expedition .ex-market-grid .ex-item small{font-size:13px;color:#b9c9d5}
+#expedition .ex-market-grid .ex-quality-1{border-top:4px solid #81d1a1}
+#expedition .ex-market-grid .ex-quality-2{border-top:4px solid #69b1f1}
+#expedition .ex-market-grid .ex-quality-3{border-top:4px solid #ba8ee8}
+#expedition .ex-market-grid .ex-quality-4{border-top:4px solid #edb15c}
+#expedition .ex-sold{opacity:.65}
+#expedition .ex-home-preview{position:relative;aspect-ratio:1.55;isolation:isolate;border-radius:8px;overflow:hidden}
+#expedition .ex-home-card{margin:0;padding:16px}
+#expedition .ex-home-card .ex-location-art{z-index:0}
+#expedition .ex-inline-form{display:flex;gap:14px;align-items:end;flex-wrap:wrap}
+#expedition .ex-inline-form label{flex:1;min-width:180px}
+#expedition .ex-casino-result{padding:24px;background:#24453d;border:1px solid #8fc9ae;border-radius:12px;margin:20px 0;text-align:center}
+#expedition .ex-casino-result>b{font-size:30px;color:#e8d6a5}
+#expedition .ex-debt{color:#ffb1a2;font-size:12px}
+#expedition .ex-choice-buttons{grid-template-columns:1fr 1fr;gap:12px}
+#expedition .ex-choice-buttons label{position:relative;border:1px solid #476074;background:#192e3d;border-radius:12px;padding:14px;cursor:pointer;margin:0;color:#e8f4ef;display:block}
+#expedition .ex-choice-buttons label:has(input:checked){border-color:#9ce2c5;background:#29483f;box-shadow:inset 0 0 0 1px #9ce2c5}
+#expedition .ex-choice-buttons label:focus-within{outline:2px solid #ead3a1;outline-offset:3px}
+#expedition .ex-choice-buttons input{width:18px;min-height:18px;height:18px;margin:0 6px 6px 0;vertical-align:middle;accent-color:#9ce2c5}
+#expedition .ex-choice-buttons small{display:block;color:#b6c8ce;margin-top:8px}
+#expedition .ex-world-detail{font-size:14px;color:#b9c8cb;border-left:2px solid #689a94;padding-left:14px}
+#expedition .ex-city-v7{min-height:640px}
+@media(max-width:700px){
+ #expedition .ex-market-grid{grid-template-columns:1fr}
+ #expedition .ex-city-v7{height:850px;min-height:0}
+ #expedition .ex-city-v7 .ex-place-pin{left:25%!important;top:calc(8% + var(--row,0)*16%)!important;width:44%;max-width:44%;min-height:88px}
+ #expedition .ex-city-v7 .ex-place-pin:nth-of-type(even){left:75%!important}
+ #expedition .ex-city-v7 .ex-place-pin:nth-of-type(3),#expedition .ex-city-v7 .ex-place-pin:nth-of-type(4){--row:1}
+ #expedition .ex-city-v7 .ex-place-pin:nth-of-type(5),#expedition .ex-city-v7 .ex-place-pin:nth-of-type(6){--row:2}
+ #expedition .ex-city-v7 .ex-place-pin:nth-of-type(7),#expedition .ex-city-v7 .ex-place-pin:nth-of-type(8){--row:3}
+ #expedition .ex-city-v7 .ex-place-pin:nth-of-type(9),#expedition .ex-city-v7 .ex-place-pin:nth-of-type(10){--row:4}
+ #expedition .ex-city-v7 .ex-place-pin:nth-of-type(11){--row:5;left:50%!important}
+ #expedition .ex-choice-buttons{grid-template-columns:1fr}
+}
