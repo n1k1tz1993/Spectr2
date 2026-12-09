@@ -14,7 +14,7 @@ function mount(state){
 }
 function make(){const s=E.newGame(['А','Б','В'],['sword','ring','katana'],'Азия');E.board(s,()=>.5);return s;}
 test('UI: создание и все основные экраны строятся без ошибок',()=>{
- assert.match(mount(null).root.innerHTML,/СОЗДАНИЕ ПАРТИИ/);
+ assert.match(mount(null).root.innerHTML,/СОЗДАНИЕ ГЕРОЕВ/);
  const ui=mount(make());for(const action of ['shop','gear','packs','packsClose','board','computer','lore','room']){ui.click(action);assert.doesNotMatch(ui.root.innerHTML,/role="alert"/);}
  ui.click('prepare',0);assert.match(ui.root.innerHTML,/Запись на миссию/);
 });
@@ -27,7 +27,7 @@ test('UI: новая ситуация, проверка и продолжени�
 });
 
 test('UI: одна проверка выбранного героя, три навыка и результат',()=>{
- const s=make();s.board=[E.campaignOffer('c1')];E.start(s,0);E.advance(s);const ui=mount(s);
+ const s=make();s.board=[E.campaignOffer('c1')];E.start(s,0,[0,1,2]);E.advance(s);const ui=mount(s);
  for(const word of ['Общение','Смекалка','Ловкость','единственную проверку'])assert.ok(ui.root.innerHTML.includes(word));
  ui.submit('ex-story',{hero:'1',skill:'wits',dice:'1'});assert.match(ui.root.innerHTML,/Осложнение/);assert.match(ui.root.innerHTML,/Б: d20/);assert.doesNotMatch(ui.root.innerHTML,/id="ex-story"/);ui.click('advance');assert.match(ui.root.innerHTML,/Развитие/);assert.doesNotMatch(ui.root.innerHTML,/role="alert"/);
 });
@@ -49,3 +49,8 @@ test('UI: запись, ходы недели, подготовка по оче�
 
 test('UI: календарь, бесплатная личная запись и собственный турнир',()=>{const ui=mount(make());ui.click('tournaments');assert.match(ui.root.innerHTML,/Региональный чемпионат/);assert.match(ui.root.innerHTML,/Швейцарка/);ui.click('joinTournament','rookie|0');assert.match(ui.root.innerHTML,/А · записан/);assert.doesNotMatch(ui.root.innerHTML,/role="alert"/);ui.submit('ex-custom-tournament',{name:'Кубок друзей',format:'knockout',size:'4',bo:'1',finalBo:'3',playoffBo:'1',groups:'2',qualify:'2',rounds:'3'});assert.match(ui.root.innerHTML,/Кубок друзей/);assert.match(ui.root.innerHTML,/пока никто/);});
 test('UI: личный матч, результат карты и возврат к сетке',()=>{const s=make();E.joinTournament(s,'rookie',0);for(let i=0;i<3;i++)E.finishTurn(s,i);E.prepareTournaments(s,()=>.4);const t=s.tournaments[0],m=E.TOURNAMENTS.pending(t).find(m=>[m.a,m.b].includes('h0'));E.startTournamentMatch(s,t.id,m.id);const ui=mount(s);assert.match(ui.root.innerHTML,/Досчитать карту/);ui.click('fast');assert.match(ui.root.innerHTML,/РЕЗУЛЬТАТ КАРТЫ/);ui.click('tournamentContinue');assert.match(ui.root.innerHTML,/ТУРНИРНЫЙ КАЛЕНДАРЬ/);assert.doesNotMatch(ui.root.innerHTML,/role="alert"/);});
+
+test('UI v6: карточка задания содержит только название, ранг и заглушку',()=>{const s=make(),ui=mount(s);ui.click('rank',1);const cards=ui.root.innerHTML.match(/<article class="ex-panel ex-offer">[\s\S]*?<\/article>/g);assert.ok(cards?.length);for(const card of cards){assert.match(card,/Ранг C/);assert.match(card,/ex-mission-placeholder/);assert.doesNotMatch(card,/Сюжетных этапов|Награда|вы прибываете|ex-art|перехватчик|нович/i);}assert.match(ui.root.innerHTML,/Закрытые кейсы/);});
+test('UI v6: личная комната, выбор героя, город и работающие адреса',()=>{const ui=mount(make());assert.match(ui.root.innerHTML,/ex-player/);assert.doesNotMatch(ui.root.innerHTML,/aria-label="Участники партии"/);for(const action of ['city','cafe','city','club','city','shop','room','computer','room']){ui.click(action);assert.doesNotMatch(ui.root.innerHTML,/role="alert"/);}ui.click('city');for(const word of ['Бюро','Бойцовский клуб','Кафе','Магазин','Арена'])assert.ok(ui.root.innerHTML.includes(word));});
+test('UI v6: состав приглашения по умолчанию содержит только выбранного героя',()=>{const s=make();s.active=1;const ui=mount(s);ui.click('prepare',1);const checked=ui.root.innerHTML.match(/name="squad"[^>]*checked/g);assert.equal(checked.length,1);assert.match(checked[0],/value="1"/);});
+test('UI v6: кейсы можно отдать, трудность видна для каждого навыка',()=>{const s=make();s.board=[E.campaignOffer('c2')];E.start(s,0,[0,1]);E.advance(s);E.storyCheck(s,0,'wits',20);E.advance(s);const ui=mount(s);assert.match(ui.root.innerHTML,/Порог 18/);assert.match(ui.root.innerHTML,/Передать кейсы/);ui.click('surrenderCargo');assert.match(ui.root.innerHTML,/Вы отдаёте кейсы/);ui.click('advance');assert.match(ui.root.innerHTML,/без кейсов/);assert.doesNotMatch(ui.root.innerHTML,/role="alert"/);});

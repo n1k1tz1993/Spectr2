@@ -1,6 +1,6 @@
 const test=require('node:test'),assert=require('node:assert/strict'),E=require('../engine.js');
 const R=()=>.5;
-function make(rank=1,scene=0){const s=E.newGame(['А','Б','В'],['sword','sword','sword'],'Азия');E.board(s,R);s.board[0].rank=rank;s.board[0].dc=12;E.start(s,0,null,R);s.quest.bricks=rank===0?[{kind:'errand'}]:[{kind:'challenge',scene},{kind:'boss'}];E.advance(s);return s;}
+function make(rank=1,scene=0){const s=E.newGame(['А','Б','В'],['sword','sword','sword'],'Азия');E.board(s,R);s.board[0].rank=rank;s.board[0].dc=12;E.start(s,0,[0,1,2],R);s.quest.bricks=rank===0?[{kind:'errand'}]:[{kind:'challenge',scene},{kind:'boss'}];E.advance(s);return s;}
 function attempt(s,i,v){E.challengeSelect(s,i,'tech');E.roll(s,v,R);}
 test('структуры рангов: D безопасен, C 2–4, B/A/S с нужным числом кирпичей',()=>{
  for(let k=0;k<100;k++){const a=E.missionBricks(1);assert.ok(a.length>=2&&a.length<=4);assert.ok(a.filter(b=>b.kind==='challenge').length>=1);}

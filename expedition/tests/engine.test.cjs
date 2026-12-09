@@ -13,7 +13,7 @@ function make(n=3,region='Азия'){
 function startQuest(s,rank=0){
   // форсируем тип контракта
   s.board[rank].type = s.board[rank]._t || s.board[rank].type;
-  E.start(s,rank,R);delete s.quest.bricks;s.quest.stage='check';E.roll(s,20,R);E.advance(s);if(s.quest.stage==='outcome')E.advance(s);
+  E.start(s,rank,s.party.map((_,i)=>i),R);delete s.quest.bricks;s.quest.stage='check';E.roll(s,20,R);E.advance(s);if(s.quest.stage==='outcome')E.advance(s);
   return s;
 }
 function killEnemy(s){
@@ -33,8 +33,8 @@ function killEnemy(s){
   }
 }
 
-test('партия 3–6, валидация региона',()=>{
-  assert.throws(()=>E.newGame(['a'],'sword','Азия'));
+test('герои 1–6, валидация региона',()=>{
+  assert.throws(()=>E.newGame([],[],'Азия'));assert.equal(E.newGame(['a'],['sword'],'Азия').party.length,1);
   const s=make(6);assert.equal(s.party.length,6);
   assert.throws(()=>E.newGame(['a','b','c'],['sword','sword','sword'],'Марс'));
 });
