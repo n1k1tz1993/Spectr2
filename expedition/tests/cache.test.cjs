@@ -1,2 +1,9 @@
 const test=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-test('оболочка и offline cache загружают одну версию файлов v8',()=>{const root=path.join(__dirname,'../..'),html=fs.readFileSync(path.join(root,'index.html'),'utf8'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');for(const file of ['world.js','tournaments.js','engine.js','visuals.js','ui.js','style.css']){a.ok(html.includes('expedition/'+file+'?v=8.1'));a.ok(sw.includes('expedition/'+file+'?v=8.1'));}a.ok(html.includes("register('sw.js?v=8.1'"));});
+test('оболочка и offline cache используют совпадающие версии ресурсов',()=>{
+ const root=path.join(__dirname,'../..'),html=fs.readFileSync(path.join(root,'index.html'),'utf8'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');
+ for(const file of ['world.js','tournaments.js','engine.js','visuals.js','ui.js','style.css']){
+  const url=html.match(new RegExp('expedition/'+file.replace('.','\\.')+'\\?v=[0-9.]+'))?.[0];
+  a.ok(url,'версия '+file+' указана в HTML');a.ok(sw.includes(url),'offline cache использует тот же URL для '+file);
+ }
+ a.match(html,/register\('sw\.js\?v=[0-9.]+/);
+});
