@@ -1,0 +1,2 @@
+const test=require('node:test'),a=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+test('оболочка и offline cache загружают одну версию файлов v6',()=>{const root=path.join(__dirname,'../..'),html=fs.readFileSync(path.join(root,'index.html'),'utf8'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8');for(const file of ['world.js','tournaments.js','engine.js','ui.js','style.css']){a.ok(html.includes('expedition/'+file+'?v=6'));a.ok(sw.includes('expedition/'+file+'?v=6'));}a.ok(html.includes("register('sw.js?v=6'"));});

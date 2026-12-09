@@ -1146,7 +1146,7 @@ button:disabled{opacity:.4!important}button:focus-visible{outline:2px solid whit
 .mapin .mline{display:none!important}.lclose::after{content:'×';font-size:24px}.ind{background:#a5acb8!important}.ind.off{opacity:.25}
 
 button[aria-label]:empty::after{content:attr(aria-label)}
-</style><link rel="stylesheet" href="expedition/style.css">
+</style><link rel="stylesheet" href="expedition/style.css?v=6">
 </head>
 <body><div id="stage"><div id="app"></div></div><button id="orient" type="button" aria-label="Повернуть экран" title="Повернуть экран">⟳</button>
 <script>
@@ -5710,7 +5710,7 @@ render();
 
 // Spectr2 caches only the application shell.
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.register('sw.js?v=6', {updateViaCache:'none'}).catch(() => {});
 }
-</script><script src="expedition/world.js"></script><script src="expedition/tournaments.js"></script><script src="expedition/engine.js"></script><script src="expedition/ui.js"></script></body></html>
+</script><script src="expedition/world.js?v=6"></script><script src="expedition/tournaments.js?v=6"></script><script src="expedition/engine.js?v=6"></script><script src="expedition/ui.js?v=6"></script></body></html>
 
