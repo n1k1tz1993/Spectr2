@@ -1146,7 +1146,7 @@ button:disabled{opacity:.4!important}button:focus-visible{outline:2px solid whit
 .mapin .mline{display:none!important}.lclose::after{content:'×';font-size:24px}.ind{background:#a5acb8!important}.ind.off{opacity:.25}
 
 button[aria-label]:empty::after{content:attr(aria-label)}
-</style><link rel="stylesheet" href="expedition/style.css?v=8.1">
+</style><link rel="stylesheet" href="expedition/style.css?v=8.3">
 </head>
 <body><div id="stage"><div id="app"></div></div><button id="orient" type="button" aria-label="Повернуть экран" title="Повернуть экран">⟳</button>
 <script>
@@ -1155,7 +1155,7 @@ const SKEY = { solo: 'spectr2.v2', coop: 'spectr2.coop' };   // одиночна
 const app = document.getElementById('app');
 // ---------- ориентация экрана: книжная или альбомная (для стрима на телевизор) ----------
 let ORIENT = 'port';
-try { ORIENT = localStorage.getItem('spectr2.orient') || 'port'; } catch (e) {}
+// Portrait is the current presentation default; ignore the legacy rotation preference.
 let AUTOB = true;   // кнопки автоигры (автоход, досчитать бой/матч/турнир) — переключатель в главном меню
 try { AUTOB = localStorage.getItem('spectr2.autob') !== '0'; } catch (e) {}
 const stageTop = () => { const st = document.getElementById('stage'); if (st) st.scrollTop = 0; };
@@ -5710,8 +5710,8 @@ render();
 
 // Spectr2 caches only the application shell.
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('sw.js?v=8.2', {updateViaCache:'none'}).catch(() => {});
+  navigator.serviceWorker.register('sw.js?v=8.3', {updateViaCache:'none'}).catch(() => {});
 }
-</script><script src="expedition/world.js?v=8.1"></script><script src="expedition/tournaments.js?v=8.1"></script><script src="expedition/engine.js?v=8.1"></script><script src="expedition/atlas-metadata.js?v=8.1"></script><script src="expedition/visuals.js?v=8.1"></script>
-<script src="expedition/ui.js?v=8.2"></script></body></html>
+</script><script src="expedition/world.js?v=8.3"></script><script src="expedition/tournaments.js?v=8.3"></script><script src="expedition/engine.js?v=8.3"></script><script src="expedition/atlas-metadata.js?v=8.3"></script><script src="expedition/visuals.js?v=8.3"></script>
+<script src="expedition/ui.js?v=8.3"></script></body></html>
 

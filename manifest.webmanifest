@@ -1,1 +1,1 @@
-{"id": "./", "name": "Spectr2 — прототип", "short_name": "Spectr2", "lang": "ru", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#181a1e", "theme_color": "#181a1e", "icons": [], "orientation": "landscape"}
+{"id": "./", "name": "Spectr2 — прототип", "short_name": "Spectr2", "lang": "ru", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#181a1e", "theme_color": "#181a1e", "icons": [], "orientation": "portrait"}

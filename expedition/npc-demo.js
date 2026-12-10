@@ -4,14 +4,16 @@
  const ACTIONS={idle:'Стойка',attack:'Атака',qi:'Поток',super:'Разрушительная',item:'Предмет',hurt:'Получение урона',guard:'Защита',focus:'Концентрация',stun:'Оглушение',fatigue:'Усталость'};
  const standard={idle:[0],attack:[1,2,3,4,5],qi:[6,7,8,9],super:[10,11,12,13],item:[14,15,16],hurt:[17,18,19],guard:[20],focus:[21],stun:[22],fatigue:[23]};
  const FIGHTERS=[
-  {id:'qi-fists',name:'Удары Ци',style:'Кулаки · энергетические удары',color:'#8bf1ff',moves:standard},
-  {id:'black-flame',name:'Чёрное пламя',style:'Катана · узоры чёрного огня',color:'#bf8cff',moves:{...standard,super:[10,11,12,13,14],item:[15,16,17],hurt:[18,19,20],guard:[21],focus:[22],stun:[23],fatigue:[24]}},
+  {id:'qi-fists',name:'Удары Ци',style:'Кулаки · энергетические удары',color:'#8bf1ff',moves:{...standard,qi:standard.attack}},
+  {id:'black-flame',name:'Чёрное пламя',style:'Катана · узоры чёрного огня',color:'#bf8cff',moves:{...standard,qi:standard.attack,super:[10,11,12,13,14],item:[15,16,17],hurt:[18,19,20],guard:[21],focus:[22],stun:[23],fatigue:[24]}},
   {id:'frost-dagger',name:'Холод и тёмная Ци',style:'Кинжал — атаки · рука — способности',color:'#95f9bd',moves:standard},
   {id:'heavy-fists',name:'Тяжёлые удары',style:'Кулаки · ударные волны',color:'#ffb994',moves:{...standard,attack:[1,2,3,4],qi:[5,6,7,8],super:[9,10,11,12,13]}}
  ].map(n=>({...n,file:'expedition/assets/npc-cn/'+n.id+'.png'}));
  function fighter(id){return FIGHTERS.find(n=>n.id===id)||FIGHTERS[0];}
  function frames(id,action){return fighter(id).moves[action]||[0];}
  function frameAt(id,action,progress){const sequence=frames(id,action);return sequence[Math.min(sequence.length-1,Math.max(0,Math.floor(progress*sequence.length)))];}
+ function stageLayout(w,h){const size=Math.min(340,w*.58,h*.68);return {size,floor:h*.92,left:w/2-size*.32,right:w/2+size*.32};}
+ function contactX(layout,side){return layout[side==='left'?'right':'left']+(side==='left'?-1:1)*layout.size*.18;}
  function start(doc){
   const $=s=>doc.querySelector(s),canvas=$('canvas'),ctx=canvas.getContext('2d');
   const controls=['#left','#right','#actor','#stance','#speed'].map($);
@@ -53,26 +55,18 @@
    for(let i=0;i<3;i++){ctx.beginPath();ctx.ellipse(0,0,size*(.29+i*.025),size*(.055+i*.009),0,t*.001+i,Math.PI*1.6+t*.001+i);ctx.stroke();}
    ctx.restore();
   }
-  function impact(from,to,y,size,p,n,action){
-   if(p<.36||p>.85)return;
-   const t=Math.min(1,(p-.36)/.3),x=from+(to-from)*t;
-   ctx.save();ctx.strokeStyle=n.color;ctx.fillStyle=n.color;ctx.shadowColor=n.color;ctx.shadowBlur=18;
-   ctx.globalAlpha=Math.min(1,(.85-p)*7);ctx.lineWidth=action==='super'?5:3;
-   const direction=to>from?1:-1;
+  function impact(x,y,size,p,n,action){
+   // A contact flash anchored to the opponent, never a travelling projectile.
+   if(p<.57||p>.9)return;
+   const pulse=Math.sin((p-.57)/.33*Math.PI),radius=size*(action==='super'?.23:.14);
+   ctx.save();ctx.translate(x,y);ctx.strokeStyle=n.color;ctx.shadowColor=n.color;ctx.shadowBlur=18;
+   ctx.globalAlpha=pulse*.85;ctx.lineWidth=action==='super'?4:2;
    if(n.id==='black-flame'){
-    ctx.beginPath();ctx.ellipse(x,y,size*.14,size*.3,direction*.3,-Math.PI/2,Math.PI/2);ctx.stroke();
+    ctx.beginPath();ctx.ellipse(0,0,radius*.6,radius*1.3,-.4,-Math.PI*.8,Math.PI*.65);ctx.stroke();
    }else if(n.id==='heavy-fists'){
-    ctx.beginPath();ctx.ellipse(x,y+size*.1,size*.08,size*.25,0,0,Math.PI*2);ctx.stroke();
-   }else{
-    for(let i=0;i<(action==='super'?5:1);i++){
-     const py=y+(i-(action==='super'?2:0))*size*.11;
-     ctx.beginPath();ctx.moveTo(x-direction*size*.36,py+size*.025);ctx.lineTo(x,py);ctx.stroke();
-     ctx.beginPath();ctx.ellipse(x,py,size*.065,size*.04,0,0,Math.PI*2);ctx.stroke();
-    }
+    ctx.beginPath();ctx.ellipse(0,size*.35,radius*1.4,radius*.28,0,0,Math.PI*2);ctx.stroke();
    }
-   if(t>.85){
-    for(let i=0;i<10;i++){const angle=i*Math.PI/5;ctx.beginPath();ctx.moveTo(to+Math.cos(angle)*size*.07,y+Math.sin(angle)*size*.07);ctx.lineTo(to+Math.cos(angle)*size*.22,y+Math.sin(angle)*size*.22);ctx.stroke();}
-   }
+   for(let i=0;i<8;i++){const angle=i*Math.PI/4;ctx.beginPath();ctx.moveTo(Math.cos(angle)*radius*.18,Math.sin(angle)*radius*.18);ctx.lineTo(Math.cos(angle)*radius,Math.sin(angle)*radius);ctx.stroke();}
    ctx.restore();
   }
   function tick(now){
@@ -93,7 +87,7 @@
    }
    const p=play?(clock-play.start)/play.duration:0,action=play?.action||'idle',side=play?.side||'left';
    const attack=['attack','qi','super'].includes(action),hit=attack&&p>.57&&p<.92;
-   const size=Math.min(h*.70,w*.35,440),floor=h*.93,pos={left:w*.25,right:w*.75};
+   const pos=stageLayout(w,h),{size,floor}=pos;
    const n=fighter($('#'+side).value);
    ctx.save();
    if(hit&&!reduced&&(action==='super'||n.id==='heavy-fists'))ctx.translate(Math.sin(clock*.055)*3,Math.cos(clock*.04)*2);
@@ -101,11 +95,11 @@
    for(const s of ['left','right']){
     const id=$('#'+s).value;
     const move=s===side?action:hit?'hurt':'idle',phase=s===side?p:hit?(p-.57)/.35:0;
-    const lunge=attack&&s===side&&action==='attack'?Math.sin(p*Math.PI)*Math.min(w*.10,80)*(s==='left'?1:-1):0;
+    const lunge=attack&&s===side&&!reduced?Math.sin(p*Math.PI)*size*.08*(s==='left'?1:-1):0;
     const recoil=s!==side&&hit?Math.sin((p-.57)/.35*Math.PI)*12*(s==='left'?-1:1):0;
     drawFighter(s,frameAt(id,move,phase),pos[s]+lunge+recoil,floor,size);
    }
-   if(attack)impact(pos[side],pos[side==='left'?'right':'left'],floor-size*.56,size,p,n,action);
+   if(attack)impact(contactX(pos,side),floor-size*.56,size,p,n,action);
    ctx.restore();
   }
   labels();controls.forEach(c=>c.disabled=true);buttons.forEach(b=>b.disabled=true);$('#showcase').disabled=true;
@@ -118,6 +112,6 @@
   root.addEventListener('pageshow',e=>{if(e.persisted){stopped=false;last=0;raf=root.requestAnimationFrame(tick);root.addEventListener('pagehide',cleanup,{once:true});}});
   return cleanup;
  }
- const api={FIGHTERS,ACTIONS,frames,frameAt,start};
+ const api={FIGHTERS,ACTIONS,frames,frameAt,stageLayout,contactX,start};
  if(typeof module==='object'&&module.exports)module.exports=api;else root.SpectrNPCDemo=api;
 })(typeof window==='object'?window:globalThis);

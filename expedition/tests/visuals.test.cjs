@@ -41,7 +41,12 @@ test('all 15 PNG atlases have 60 valid calibrated rectangles and transparent PNG
  const fs=require('node:fs'),path=require('node:path'),meta=require('../atlas-metadata.js');a.equal(Object.keys(meta).length,15);
  for(const c of V.ROSTER){const png=fs.readFileSync(path.join(__dirname,'../..',c.file)),w=png.readUInt32BE(16),h=png.readUInt32BE(20);a.equal(png.toString('hex',0,8),'89504e470d0a1a0a');a.equal(png[25],6);a.equal(meta[c.id].rects.length,60);for(const [x,y,cw,ch,ax,ay] of meta[c.id].rects){a.ok(x>=0&&y>=0&&cw>0&&ch>0&&x+cw<=w&&y+ch<=h);a.ok(ax>=0&&ax<=cw&&ay>0&&ay<=ch);}}
 });
-test('landscape orientation is enforced by manifest and portrait screen gate',()=>{const fs=require('node:fs'),path=require('node:path'),base=path.join(__dirname,'../..');a.equal(JSON.parse(fs.readFileSync(path.join(base,'manifest.webmanifest'))).orientation,'landscape');a.match(fs.readFileSync(path.join(base,'expedition/style.css'),'utf8'),/@media \(orientation:portrait\)/);});
+test('portrait orientation is the default and no turn-device gate remains',()=>{const fs=require('node:fs'),path=require('node:path'),base=path.join(__dirname,'../..');a.equal(JSON.parse(fs.readFileSync(path.join(base,'manifest.webmanifest'))).orientation,'portrait');for(const file of ['expedition/style.css','expedition/npc-demo.css'])a.doesNotMatch(fs.readFileSync(path.join(base,file),'utf8'),/visibility:hidden|pointer-events:none.*ex-shell/);for(const file of ['npc-demo.html','sprites.html','expedition/ui.js'])a.doesNotMatch(fs.readFileSync(path.join(base,file),'utf8'),/Поверните (устройство|экран)/);});
+test('melee spacing follows sprite scale, including narrow portrait canvases',()=>{
+ for(const [w,h] of [[320,340],[390,380],[540,430],[1100,600]]){
+  const g=V.stageLayout(w,h);a.ok(g.right-g.left<g.size*.7);a.ok(g.left-g.size*.5>=0);a.ok(g.right+g.size*.5<=w);a.ok(g.floor-g.size>=h*.2);
+ }
+});
 test('slow images become visible even after animation loading fallback expires',async()=>{
  const fs=require('node:fs'),vm=require('node:vm');const timers=[],rafs=[],imgs=[];let draws=0;
  const ctx={save(){},restore(){},translate(){},scale(){},setTransform(){},clearRect(){},fillText(){},strokeText(){},drawImage(){draws++;}},canvas={width:800,height:400,getContext:()=>ctx,getBoundingClientRect:()=>({width:800,height:400}),closest:()=>null,setAttribute(){}};

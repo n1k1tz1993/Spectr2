@@ -51,3 +51,15 @@ test('automatic demonstration visits all four NPCs and stops, manual selection c
  for(let i=1001;i<1030;i++)raf(i*100);
  assert.equal(nodes['#left'].value,'black-flame');assert.equal(nodes['#showcase'].textContent,'▶ Показать всех');cleanup();assert.equal(alive,false);
 });
+
+test('NPC abilities hit at close range rather than launching a projectile',()=>{
+ for(const [w,h] of [[320,340],[390,380],[540,430],[1100,600]]){
+  const g=D.stageLayout(w,h);assert.ok(g.right-g.left<g.size*.7);assert.ok(g.left-g.size*.5>=0);assert.ok(g.right+g.size*.5<=w);
+  for(const side of ['left','right'])for(const p of [.58,.7,.85]){
+   assert.equal(D.contactX(g,side,p),D.contactX(g,side,.58));
+   assert.ok(D.contactX(g,side,p)>g.left&&D.contactX(g,side,p)<g.right);
+  }
+ }
+ assert.deepEqual(D.frames('qi-fists','qi'),D.frames('qi-fists','attack'));
+ assert.deepEqual(D.frames('black-flame','qi'),D.frames('black-flame','attack'));
+});
