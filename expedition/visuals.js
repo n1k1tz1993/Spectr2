@@ -158,9 +158,10 @@ function plan(before,after,requested){const q=before.quest,aq=after.quest||{},du
  if(!['attack','qi','skill','super','guard','focus','item'].includes(action))action=aq.fx?.kind||'attack';
  if(requested==='auto'){const updated=duel?aq.duel?.[q.side]:actor==='left'?after.party[before.active]:aq.enemy;if(updated?.pack?.length<source.pack?.length)action='item';else if(updated?.ult&&!source.ult)action='super';else if((updated?.qi||0)-(source.qi||0)>=30)action='focus';}if(action==='boss')action=(right.qi||0)>=60?'qi':'attack';
  if(!['attack','qi','skill','super','guard','focus','item'].includes(action))action='attack';
- if(action!=='item'&&(source.stun||source.fatigue))action='focus';
+ if(action!=='item'&&(source.stun||source.fatigue))action=source.stun?'idle':'focus';
  const series=action==='attack'&&source.stance==='rage';
- return {left,right,actor,action,damage,series,duration:series?1450:action==='item'?900:850};
+ const follow=aq.penalty&&aq.penalty.target===target?.name?{damage:aq.penalty.damage,series:source.stance==='rage'}:null;
+ return {left,right,actor,action,damage:follow?Math.max(0,damage-follow.damage):damage,...(follow?{follow}:{}),series,duration:series?1450:action==='item'?900:850};
 }
 const images=new Map();
 function load(url){if(images.has(url))return images.get(url);while(images.size>=8)images.delete(images.keys().next().value);const p=new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>{images.delete(url);resolve(null);};img.src=url;});images.set(url,p);return p;}
@@ -224,7 +225,7 @@ function mount(canvas,s,replay,onDone){if(!canvas?.getContext)return ()=>{};cons
   ctx.drawImage(img,sx,sy,sw,sh,-ax*scale,-ay*scale,sw*scale,sh*scale);ctx.restore();
  }
  if(!textures[i]){ctx.fillStyle='#eee';ctx.font='14px system-ui';ctx.textAlign='center';ctx.fillText(textures[i]===undefined?'Загрузка образа…':'Спрайт недоступен',x,floor-size*.45);}
- if(fighter.stun||fighter.fatigue){ctx.fillStyle='#e2c47b';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(fighter.stun?'ОГЛУШЕНИЕ':'УСТАЛОСТЬ',x,floor-size*.98);}
+ if(!activeHit&&(fighter.stun||fighter.fatigue)){ctx.fillStyle='#e2c47b';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(fighter.stun?'ОГЛУШЕНИЕ':'УСТАЛОСТЬ',x,floor-size*.98);}
 
  });
  // Composite the impact over both fighters, at the height of the actual strike.

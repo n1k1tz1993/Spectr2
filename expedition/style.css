@@ -348,3 +348,8 @@ body.expedition-open{background:#0b1019!important;overflow-x:hidden}body.expedit
  #expedition .ex-standings .ex-human{color:#8defff}
 }
 
+
+#expedition .ex-shields{display:inline-flex;vertical-align:middle;gap:3px;margin-left:6px}
+#expedition .ex-shields i{display:block;width:10px;height:12px;clip-path:polygon(50% 0,100% 14%,94% 67%,78% 85%,50% 100%,22% 85%,6% 67%,0 14%);background:#48576a}
+#expedition .ex-shields .ready{background:linear-gradient(115deg,#c8ffff,#49e4e6 50%,#26afcc 51%)}
+#expedition .ex-item-actions .ex-btn small{display:block;white-space:normal;line-height:1.35;color:#bad3e8;font-weight:400;margin-top:3px}

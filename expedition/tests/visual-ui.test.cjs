@@ -1,7 +1,7 @@
 const test=require('node:test'),a=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const E=require('../engine.js'),V=require('../visuals.js');
 function mount(s,preview=false){let done,scheduled;const handlers={},values=new Map(s?[['spectr2.expedition.v7',JSON.stringify(s)]]:[]),root={innerHTML:'',addEventListener:(k,f)=>handlers[k]=f,querySelector:k=>k==='#ex-combat-canvas'&&root.innerHTML.includes('ex-combat-canvas')?{}:null};
- const context={window:{location:{search:preview==='portraits'?'?demo=portraits':preview?'?demo=bracket':''},Expedition:E,SpectrVisuals:{...V,mount:(canvas,shown,plan,cb)=>{done=plan?cb:null;return ()=>{};}}},document:{createElement:()=>root,body:{appendChild(){},classList:{add(){},remove(){}}},addEventListener(){}},localStorage:{getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)},setTimeout:f=>{scheduled=f;return 1;},clearTimeout(){scheduled=null;},FormData:class{constructor(f){this.v=f.values}get(k){return this.v[k]}}};
+ const context={window:{location:{search:preview==='combat'?'?demo=combat':preview==='portraits'?'?demo=portraits':preview?'?demo=bracket':''},Expedition:E,SpectrVisuals:{...V,mount:(canvas,shown,plan,cb)=>{done=plan?cb:null;return ()=>{};}}},document:{createElement:()=>root,body:{appendChild(){},classList:{add(){},remove(){}}},addEventListener(){}},localStorage:{getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)},setTimeout:f=>{scheduled=f;return 1;},clearTimeout(){scheduled=null;},FormData:class{constructor(f){this.v=f.values}get(k){return this.v[k]}}};
  vm.runInNewContext(fs.readFileSync(require.resolve('../ui.js'),'utf8'),context);
  return {root,click:(ex,value='')=>handlers.click({target:{closest:()=>({dataset:{ex,value}})}}),finish:()=>done?.(),tick:()=>scheduled?.(),saved:()=>JSON.parse(values.get('spectr2.expedition.v7')),submit:(id,values)=>handlers.submit({preventDefault(){},target:{id,values}})};
 }
@@ -247,3 +247,9 @@ test('changing the face in the gallery updates the preview, preserving the selec
  a.ok(label.innerHTML.includes(V.portrait({skin:42,portrait:3})));a.match(preview.innerHTML,/data-look="42"/);
 });
 
+test('combat training shows both hits, guard charges and keeps the existing career untouched',()=>{
+ const saved=battle(),ui=mount(saved,'combat');a.match(ui.root.innerHTML,/Блок 90%/);a.match(ui.root.innerHTML,/осталось 3 из 3/);
+ ui.click('action','skill');a.match(ui.root.innerHTML,/Действие выполняется/);ui.finish();a.match(ui.root.innerHTML,/Штрафная атака/);
+ ui.finish();ui.tick();ui.finish();ui.click('battleTab','log');a.match(ui.root.innerHTML,/Штрафная атака/);
+ a.deepEqual(ui.saved(),JSON.parse(JSON.stringify(saved)));
+});

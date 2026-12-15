@@ -82,7 +82,7 @@ test('стан-лок: первые 3 стана работают, дальше 
     if(q.turn==='boss'){if(e.stun>0)stuns++;E.boss(s,R);}
     if(e.hp<=0)break;
   }
-  assert.ok(e.stunUsed>=4,'ожидалась адаптация противника');
+  assert.equal(e.stunUsed,3,'три успешных оглушения, повторы не расходуют лимит');assert.ok(q.log.some(x=>x.includes('иммунитет')));
   assert.ok(stuns<=3,'станов применено не больше трёх');
 });
 
