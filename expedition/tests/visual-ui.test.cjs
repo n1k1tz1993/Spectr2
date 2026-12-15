@@ -1,29 +1,33 @@
 const test=require('node:test'),a=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const E=require('../engine.js'),V=require('../visuals.js');
 function mount(s,preview=false){let done,scheduled;const handlers={},values=new Map(s?[['spectr2.expedition.v7',JSON.stringify(s)]]:[]),root={innerHTML:'',addEventListener:(k,f)=>handlers[k]=f,querySelector:k=>k==='#ex-combat-canvas'&&root.innerHTML.includes('ex-combat-canvas')?{}:null};
- const context={window:{location:{search:preview?'?demo=bracket':''},Expedition:E,SpectrVisuals:{...V,mount:(canvas,shown,plan,cb)=>{done=plan?cb:null;return ()=>{};}}},document:{createElement:()=>root,body:{appendChild(){},classList:{add(){},remove(){}}},addEventListener(){}},localStorage:{getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)},setTimeout:f=>{scheduled=f;return 1;},clearTimeout(){scheduled=null;},FormData:class{constructor(f){this.v=f.values}get(k){return this.v[k]}}};
+ const context={window:{location:{search:preview==='portraits'?'?demo=portraits':preview?'?demo=bracket':''},Expedition:E,SpectrVisuals:{...V,mount:(canvas,shown,plan,cb)=>{done=plan?cb:null;return ()=>{};}}},document:{createElement:()=>root,body:{appendChild(){},classList:{add(){},remove(){}}},addEventListener(){}},localStorage:{getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)},setTimeout:f=>{scheduled=f;return 1;},clearTimeout(){scheduled=null;},FormData:class{constructor(f){this.v=f.values}get(k){return this.v[k]}}};
  vm.runInNewContext(fs.readFileSync(require.resolve('../ui.js'),'utf8'),context);
  return {root,click:(ex,value='')=>handlers.click({target:{closest:()=>({dataset:{ex,value}})}}),finish:()=>done?.(),tick:()=>scheduled?.(),saved:()=>JSON.parse(values.get('spectr2.expedition.v7')),submit:(id,values)=>handlers.submit({preventDefault(){},target:{id,values}})};
 }
 function battle(){const s=E.newGame(['Первый','Второй','На базе'],['katana','ring','sword'],'Север',[0,1,2]);s.board=[E.campaignOffer('c2')];E.start(s,0,[0,1]);E.advance(s);E.storyCheck(s,0,'wits',20);E.advance(s);E.storyChoice(s,'fight');return s;}
 test('UI holds attacker until playback completes and rejects another action during playback',()=>{const ui=mount(battle());ui.click('action','attack');a.match(ui.root.innerHTML,/Действие выполняется/);a.match(ui.root.innerHTML,/Бой: Первый против/);a.equal(ui.saved().active,1);const saved=JSON.stringify(ui.saved());ui.click('action','attack');ui.click('select','2');a.equal(JSON.stringify(ui.saved()),saved);ui.finish();a.match(ui.root.innerHTML,/Ход: Второй/);a.doesNotMatch(ui.root.innerHTML,/На базе/);});
 test('last hit finishes visually before story outcome replaces combat',()=>{const s=battle();s.quest.enemy.hp=1;const ui=mount(s);ui.click('action','attack');a.match(ui.root.innerHTML,/ex-combat-canvas/);a.notEqual(ui.saved().quest.stage,'battle');ui.finish();a.doesNotMatch(ui.root.innerHTML,/ex-combat-canvas/);a.match(ui.root.innerHTML,/После столкновения/);});
-test('27 looks are selectable at creation',()=>{const ui=mount(null);a.equal((ui.root.innerHTML.match(/<select name="skin">([\s\S]*?)<\/select>/)[1].match(/<option/g)||[]).length,27);});
-test('changing appearance in wardrobe preserves equipment and stats',()=>{const s=E.newGame(['А'],['sword'],'Север',[0]),ui=mount(s);ui.click('gear');a.match(ui.root.innerHTML,/ex-appearance/);ui.submit('ex-appearance',{skin:'24'});a.equal(ui.saved().party[0].skin,24);a.deepEqual(ui.saved().party[0].weapon,s.party[0].weapon);});
+test('creation starts from the icon gallery, no separate sprite field',()=>{
+ const html=mount(null).root.innerHTML;
+ a.doesNotMatch(html,/name="skin"|name="portrait"|cycleLook/);
+ a.ok(html.indexOf('name="faceId"')<html.indexOf('id="ex-look-preview"'));
+});
+test('changing appearance in wardrobe preserves equipment and stats',()=>{const s=E.newGame(['А'],['sword'],'Север',[0]),ui=mount(s);ui.click('gear');a.match(ui.root.innerHTML,/ex-appearance/);ui.submit('ex-appearance',{faceId:'24.0'});a.equal(ui.saved().party[0].skin,24);a.deepEqual(ui.saved().party[0].weapon,s.party[0].weapon);});
 
 test('autoplay animates its selected actor even if player selected a different hero',()=>{const s=battle();s.active=1;const ui=mount(s);ui.click('auto');ui.tick();a.match(ui.root.innerHTML,/Бой: Первый против/);a.match(ui.root.innerHTML,/Действие выполняется/);});
-test('new appearances are offered first and saved at creation and in the wardrobe',()=>{
+test('every available icon chooses its sprite at creation and in the closet',()=>{
  const roles=Object.fromEntries(Object.keys(E.ROLE_SKILLS).map(k=>['role_'+k,2]));
- for(const {id:i} of V.choices){
+ for(const {skin:i,portrait,key} of E.PORTRAITS){
   const ui=mount(null);
   a.match(ui.root.innerHTML,/data-look="25"/);
-  ui.submit('ex-setup',{heroName:'Ника',region:'Азия',skin:String(i),weapon:'ring',effect:'stun',skillName:'Эхо',skillIcon:E.ICONS[0],ultName:'Пик',ultIcon:E.ICONS[1],mode:'solo',...roles});
-  const s=ui.saved();a.equal(s.party[0].skin,i);
+  ui.submit('ex-setup',{heroName:'Ника',region:'Азия',faceId:key,skin:'22',weapon:'ring',effect:'stun',skillName:'Эхо',skillIcon:E.ICONS[0],ultName:'Пик',ultIcon:E.ICONS[1],mode:'solo',...roles});
+  const s=ui.saved();a.deepEqual([s.party[0].skin,s.party[0].portrait],[i,portrait]);
   const old=mount(s);old.click('gear');a.match(old.root.innerHTML,new RegExp('data-look="'+i+'"'));
-  const before=old.saved().party[0];const next=i===42?15:i===40?42:i+1;
-  old.submit('ex-appearance',{skin:String(next)});
-  a.deepEqual(old.saved().party[0],{...before,skin:next});
-  old.submit('ex-appearance',{skin:'41'});a.equal(old.saved().party[0].skin,next);
+  const before=old.saved().party[0];const next=E.PORTRAITS[(E.PORTRAITS.findIndex(x=>x.key===key)+1)%78];
+  old.submit('ex-appearance',{faceId:next.key});
+  a.deepEqual(old.saved().party[0],{...before,skin:next.skin,portrait:next.portrait});
+  for(const key of ['41.0','22.1','39.2','15.2','']){old.submit('ex-appearance',{faceId:key});a.deepEqual(old.saved().party[0],{...before,skin:next.skin,portrait:next.portrait});}
  }
 });
 test('mission attack and rage series show the equipped weapon icon',()=>{
@@ -64,8 +68,8 @@ test('pose controls are available at creation and in the wardrobe, without retir
  gear.click('gear');
  for(const {root} of [ui,gear]){
   for(const id of ['idle','attack','hurt','item','focus','guard'])a.ok(root.innerHTML.includes('data-ex="lookPose" data-value="'+id+'"'));
-  const opts=root.innerHTML.match(/<select name="skin">([\s\S]*?)<\/select>/)[1];
-  a.doesNotMatch(opts,/value="(?:[0-9]|1[0-4]|41)"|Медные кудри/);a.match(opts,/value="42"/);
+  const opts=root.innerHTML;
+  a.doesNotMatch(opts,/value="(?:22|41)\.|Медные кудри/);a.match(opts,/value="42\.3"/);
  }
 });
 test('combat HUD uses the fighter rank, official rating, HP and Qi on both sides',()=>{
@@ -104,29 +108,29 @@ function tour89(key='rookie'){
  E.joinTournament(s,key,0);s.weekPhase='tournaments';E.prepareTournaments(s,()=>.42);
  return s;
 }
-test('108 distinct portrait addresses, local 4 by 3 sheets and HUD',()=>{
+test('78 distinct approved portrait addresses, local 4 by 3 sheets and HUD',()=>{
  const images=new Set();
- for(const h of V.ROSTER)for(let portrait=0;portrait<4;portrait++){
+ for(const {skin:id,portrait} of E.PORTRAITS){const h={id};
   const html=V.portrait({...h,skin:h.id,portrait});
   const file=html.match(/assets\/v8\/faces\/\d+\.webp/)[0];
   a.ok(fs.statSync(require.resolve('../'+file)).size>5000);
   images.add(html.match(/style="([^"]+)"/)[1]);
   a.ok(V.fighterHud({skin:h.id,portrait,name:'Тест',hp:50},'left','B').includes(html));
  }
- a.equal(images.size,108);
+ a.equal(images.size,78);
 });
-test('four choices in setup and closet, selected face and ability edit survive reload',()=>{
- a.equal((mount(null).root.innerHTML.match(/name="portrait"/g)||[]).length,4);
+test('gallery in setup and closet, selected face and ability edit survive reload',()=>{
+ a.equal((mount(null).root.innerHTML.match(/name="faceId"/g)||[]).length,78);
  const s=E.newGame(['Я'],['ring'],'Север',[25]),ui=mount(s);
  ui.click('gear');a.match(ui.root.innerHTML,/name="impulseName"/);
- ui.submit('ex-appearance',{skin:'42',portrait:'2'});
+ ui.submit('ex-appearance',{faceId:'42.2'});
  ui.submit('ex-skills',{skillName:'Ветер',effect:'drain',skillIcon:'⚡',ultName:'Пик',ultIcon:'✹',impulseName:'  Заря  '});
  const saved=E.migrate(ui.saved()),h=saved.party[0];
  a.deepEqual([h.skin,h.portrait,h.impulseName,h.skill.name,h.skill.eff,h.ultimate.name],[42,2,'Заря','Ветер','drain','Пик']);
  a.ok(mount(saved).root.innerHTML.includes(V.portrait(h)));
 });
 test('Импульс и аватар следуют за героем в бою и сюжетной сцене',()=>{
- const s=battle(),h=s.party[0];h.impulseName='Всплеск';h.portrait=2;
+ const s=battle(),h=s.party[0];h.impulseName='Всплеск';h.portrait=1;
  a.match(mount(s).root.innerHTML,/Всплеск · /);
  E.action(s,'qi');a.match(s.quest.log.join(' '),/Всплеск/);
  const n=battle();n.quest.enemy.hp=1;E.action(n,'attack');
@@ -139,7 +143,7 @@ test('v7 migration, active tournament, repeated sprites and BO series keep their
  s.version=7;for(const p of npc)delete p.fighter.portrait;
  for(const f of [...s.quest.duel,...s.quest.templates,...s.party]){delete f.portrait;delete f.impulseName}
  const saved=E.migrate(JSON.parse(JSON.stringify(s)));
- a.equal(saved.version,8);a.equal(saved.party[0].impulseName,'Импульс');
+ a.equal(saved.version,9);a.equal(saved.party[0].impulseName,'Импульс');
  saved.quest.entrants.forEach((p,i)=>{
   const f=p.human===0?saved.party[0]:E.TOURNAMENTS.participant(saved.tournaments[0],p.id).fighter;
   a.ok(Number.isInteger(f.portrait));a.equal(saved.quest.duel[i].portrait,f.portrait);a.equal(saved.quest.templates[i].portrait,f.portrait);
@@ -172,5 +176,74 @@ test('all knockout, group and Swiss stages remain accessible at the end of the c
  const html=mount(s).root.innerHTML;
  for(const label of ['Группа E','Швейцарка','Раунд 4 из 4','Полуфинал','Финал','ex-champion'])a.ok(html.includes(label),label);
  a.ok(!html.includes('data-ex="tournamentMatch"'));
+});
+
+
+// The annotated sheets were supplied out of atlas order. Values below are one-based columns.
+const crossed={39:[3],40:[3],36:[2,3],37:[2,3],24:[4],25:[3],26:[2,4],30:[3,4],31:[3],32:[3,4],19:[2],20:[3],21:[2,3],22:[1,2,3,4],23:[2],15:[2,3],16:[2,4],17:[3],28:[3]};
+test('the 8 marked sheets lose exactly 30 faces and keep the original atlas coordinates',()=>{
+ const keys=[];
+ for(const id of [...Array.from({length:26},(_,i)=>15+i),42]){
+  for(let n=0;n<4;n++){
+   if(crossed[id]?.includes(n+1))continue;
+   keys.push(id+'.'+n);
+   const row=id===42?26:id-15,html=V.portrait({skin:id,portrait:n});
+   a.ok(html.includes('faces/'+Math.floor(row/3)+'.webp'));
+   a.ok(html.includes('background-position:'+(n*100/3)+'% '+(row%3*50)+'%'));
+  }
+ }
+ a.deepEqual(E.PORTRAITS.map(f=>f.key).sort(),keys.sort());
+ const html=mount(null).root.innerHTML;
+ a.deepEqual([...html.matchAll(/name="faceId" value="([^"]+)"/g)].map(m=>m[1]).sort(),keys);
+ const allowed=new Set(E.PORTRAITS.map(f=>V.portrait(f)));
+ for(const [skin,cols] of Object.entries(crossed))for(const c of cols)a.ok(allowed.has(V.portrait({skin:+skin,portrait:c-1})));
+ for(let i=0;i<500;i++)a.ok(allowed.has(V.portrait({name:'NPC'+i})));
+});
+test('migration keeps untouched portraits and uses a playable fallback for removed portraits',()=>{
+ for(const id of [...Array.from({length:26},(_,i)=>15+i),42]){
+  for(let n=0;n<4;n++){
+   const s=E.newGame(['Тест'],['sword'],'Север',[25]);
+   s.version=8;Object.assign(s.party[0],{skin:id,portrait:n,coins:613,xp:140,impulseName:'Гром'});
+   const h=E.migrate(s).party[0];
+   a.deepEqual([h.skin,h.portrait,h.coins,h.xp,h.impulseName],[id===22?28:id,crossed[id]?.includes(n+1)?0:n,613,140,'Гром']);
+  }
+ }
+});
+test('old tournament and its live copies, including the opposing fighter, agree on the replacement',()=>{
+ const s=tour89(),t=s.tournaments[0];E.startTournamentMatch(s,t.id,E.TOURNAMENTS.pending(t)[0].id);
+ const i=s.quest.entrants.findIndex(p=>p.fighter),p=s.quest.entrants[i];s.version=8;
+ const f=E.TOURNAMENTS.participant(t,p.id).fighter;
+ for(const x of [f,s.quest.duel[i],s.quest.templates[i]])Object.assign(x,{skin:22,portrait:2});
+ s.quest.side=1-i;s.quest.enemy=s.quest.duel[i];
+ const out=E.migrate(JSON.parse(JSON.stringify(s))),q=out.quest;
+ const face=E.TOURNAMENTS.participant(out.tournaments[0],p.id).fighter;
+ for(const x of [q.entrants[i].fighter,q.templates[i],q.duel[i],q.enemy])a.deepEqual([x.skin,x.portrait],[28,face.portrait]);
+ a.ok(!crossed[28].includes(face.portrait+1));
+});
+test('all bots pick legal faces even when the draw reuses a sprite',()=>{
+ for(let week=1;week<=35;week++){
+  const s=E.newGame(['Я'],['sword'],'Азия',[25]);s.week=week;
+  E.joinTournament(s,'rookie',0);E.finishTurn(s,0);
+  const keys=s.tournaments[0].participants.filter(p=>p.fighter).map(({fighter:h})=>{
+   a.ok(!crossed[h.skin]?.includes(h.portrait+1));return h.skin+'.'+h.portrait;
+  });
+  a.equal(new Set(keys).size,31);
+ }
+});
+
+test('portrait gallery demo previews the complete selection without loading an existing game',()=>{
+ const s=E.newGame(['Не трогать'],['ring'],'Север',[25]),ui=mount(s,'portraits');
+ a.equal((ui.root.innerHTML.match(/name="faceId"/g)||[]).length,78);
+ a.doesNotMatch(ui.root.innerHTML,/Не трогать|Начать игру/);
+ a.deepEqual(ui.saved(),JSON.parse(JSON.stringify(s)));
+});
+test('changing the face in the gallery updates the preview, preserving the selected pose',()=>{
+ const handlers={},preview={firstElementChild:{setAttribute(){}}},label={},calls=[];
+ const root={addEventListener:(k,fn)=>handlers[k]=fn,querySelector:q=>q==='#ex-look-preview'?preview:q.includes('aria-pressed')?{dataset:{value:'guard'}}:null};
+ const context={window:{Expedition:E,SpectrVisuals:{...V,preview:(_,skin,weapon,pose)=>calls.push({skin,weapon,pose})}},document:{createElement:()=>root,body:{appendChild(){},classList:{add(){}}},addEventListener(){}},localStorage:{getItem(){return null}},clearTimeout(){},setTimeout(){}};
+ vm.runInNewContext(fs.readFileSync(require.resolve('../ui.js'),'utf8'),context);
+ handlers.change({target:{name:'faceId',form:{elements:{faceId:{value:'42.3'},weapon:{value:'ring'}},querySelector:()=>label}}});
+ a.deepEqual(calls,[{skin:42,weapon:'ring',pose:'guard'}]);
+ a.ok(label.innerHTML.includes(V.portrait({skin:42,portrait:3})));a.match(preview.innerHTML,/data-look="42"/);
 });
 

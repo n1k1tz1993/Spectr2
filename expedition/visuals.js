@@ -1,5 +1,6 @@
 /* Presentation only: animation never advances or modifies game state. */
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.SpectrVisuals=factory();})(typeof window==='object'?window:globalThis,function(){'use strict';
+const catalog=typeof require==='function'&&typeof module==='object'?require('./portraits.js'):globalThis.SpectrPortraits;
 const WEAPONS=['sword','ring','katana','daggers','spear'];
 const ROSTER=[];
 // IDs are stored in saves and are independent of positions in the picker.
@@ -18,6 +19,7 @@ const personal=[
 ];
 for(const [i,style] of personal.entries()){
  const id=15+i,base='expedition/assets/v8/players/'+id;
+ if(!catalog.ids.includes(id))continue;
  ROSTER.push({...style,id,file:base+'.webp',motion:base+'-motion.webp'});
 }
 // The first row contains the stance, wind-up and impact. The second is recoil.
@@ -68,11 +70,13 @@ const supportRows=[
 supportRows.forEach((rows,index)=>{
  for(const [id,item,focus,guard] of rows){
   const f=byId.get(id);
+  if(!f)continue;
   f.support='expedition/assets/v8/players/poses-'+(index===0?'15-solo':index+7)+'.webp';
   f.poses={item,focus,guard};
  }
 });
-const choices=[...ROSTER.slice(personal.length),...ROSTER.slice(0,personal.length)];
+const choices=[...ROSTER.filter(f=>f.id>=25),...ROSTER.filter(f=>f.id<25)];
+const portraits=choices.flatMap(f=>catalog.options(f.id));
 const iconPaths={
  sword:['Двуручный меч','M7 16 17 3 22 2 21 7 8 17M4 13l7 7M7 17l-5 5M2 19l3 3'],
  ring:['Кольцо','M6 9a9 8 0 1 0 12 0M6 9l-2-4 4-3h8l4 3-2 4-6 4zM4 5h16M8 5l4 8 4-8M8 13a5 5 0 1 0 8 0'],
@@ -97,8 +101,7 @@ function gauge(key,value,limit){
 }
 // Rows follow the active sprite atlas, independent of character picker order.
 function portrait(f){
- const row=ROSTER.findIndex(r=>r.id===skin(f));
- const i=Number.isInteger(f.portrait)&&f.portrait>=0&&f.portrait<4?f.portrait:hash(f.name)%4;
+ const {row,portrait:i}=catalog.resolve(skin(f),f.portrait,hash(f.name));
  const path='expedition/assets/v8/faces/'+Math.floor(row/3)+'.webp';
  const style='background-image:url('+path+');background-position:'+(i*100/3)+'% '+(row%3*50)+'%';
  return '<span class="ex-face" aria-hidden="true" style="'+style+'"></span>';
@@ -136,10 +139,9 @@ function pose(id,w,a,p){
  return null;
 }
 function hash(s){return Array.from(String(s||'')).reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,7);}
-const resolveLook=typeof require==='function'&&typeof module==='object'?require('./engine.js').activeLook:globalThis.Expedition?.activeLook;
 function skin(f){
  if(byId.has(f?.skin))return f.skin;
- if(f?.skin!=null&&resolveLook)return resolveLook(f.skin);
+ if(f?.skin!=null)return catalog.activeLook(f.skin);
  return ROSTER[hash(f?.name)%ROSTER.length].id;
 }
 function weapon(f){return WEAPONS.includes(f?.weapon?.type)?f.weapon.type:WEAPONS[hash(f?.name)%5];}
@@ -246,5 +248,5 @@ function mount(canvas,s,replay,onDone){if(!canvas?.getContext)return ()=>{};cons
  if(!replay)begin();
  return ()=>{dead=true;clearTimeout(waiting);clearTimeout(fallback);cancelAnimationFrame(raf);};
 }
-return {WEAPONS,ROSTER,choices,portrait,rankBadge,fighterHud,attackIcon,pose,stageLayout,auraFrame,combatants,plan,mount,preview,skin,weapon};
+return {WEAPONS,ROSTER,choices,portraits,options:catalog.options,portrait,rankBadge,fighterHud,attackIcon,pose,stageLayout,auraFrame,combatants,plan,mount,preview,skin,weapon};
 });

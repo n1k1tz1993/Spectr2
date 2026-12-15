@@ -1,9 +1,9 @@
 const test=require('node:test'),a=require('node:assert/strict');
 const V=require('../visuals.js'),E=require('../engine.js');
-const ids=[...Array.from({length:26},(_,i)=>15+i),42];
-test('the 27 remaining styles keep their save IDs, with a working fallback for mission enemies',()=>{
+const ids=[...Array.from({length:26},(_,i)=>15+i),42].filter(id=>id!==22);
+test('the 26 remaining styles keep their save IDs, with a working fallback for mission enemies',()=>{
  a.deepEqual(V.ROSTER.map(f=>f.id),ids);
- a.equal(new Set(V.ROSTER.map(x=>x.file)).size,27);
+ a.equal(new Set(V.ROSTER.map(x=>x.file)).size,26);
  for(let i=0;i<100;i++)a.ok(ids.includes(V.skin({name:'NPC'+i})));
  for(const {id} of V.ROSTER)for(const w of V.WEAPONS){
   for(const p of [0,.28,.48,.73,.96])for(const action of ['qi','skill','super'])a.equal(V.pose(id,w,action,p),V.pose(id,w,'attack',p));
@@ -56,7 +56,7 @@ test('old atlases, their metadata and retired support sheets are gone',()=>{
  a.equal(sheets.length,14);
  for(const sheet of sheets){
   const styles=V.choices.filter(f=>f.support.endsWith('/'+sheet));
-  a.ok(styles.length>0);a.equal(Math.min(...styles.map(f=>f.poses.item[1])),0);
+  a.ok(styles.length>0);if(styles[0].id===23)a.equal(styles[0].poses.item[1],507);else a.equal(Math.min(...styles.map(f=>f.poses.item[1])),0);
  }
 });
 test('portrait orientation is the default and no turn-device gate remains',()=>{const fs=require('node:fs'),path=require('node:path'),base=path.join(__dirname,'../..');a.equal(JSON.parse(fs.readFileSync(path.join(base,'manifest.webmanifest'))).orientation,'portrait');for(const file of ['expedition/style.css','expedition/npc-demo.css'])a.doesNotMatch(fs.readFileSync(path.join(base,file),'utf8'),/visibility:hidden|pointer-events:none.*ex-shell/);for(const file of ['npc-demo.html','sprites.html','expedition/ui.js'])a.doesNotMatch(fs.readFileSync(path.join(base,file),'utf8'),/Поверните (устройство|экран)/);});
@@ -68,18 +68,18 @@ test('melee spacing follows sprite scale, including narrow portrait canvases',()
 test('slow images become visible even after animation loading fallback expires',async()=>{
  const fs=require('node:fs'),vm=require('node:vm');const timers=[],rafs=[],imgs=[];let draws=0;
  const ctx={save(){},restore(){},translate(){},scale(){},setTransform(){},clearRect(){},fillText(){},strokeText(){},drawImage(){draws++;}},canvas={width:800,height:400,getContext:()=>ctx,getBoundingClientRect:()=>({width:800,height:400}),closest:()=>null,setAttribute(){}};
- const env={module:{exports:{}},Image:class{constructor(){imgs.push(this);this.width=1620;this.height=972;}set src(x){this.url=x;}},window:{devicePixelRatio:1},document:{hidden:false},setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length;},clearTimeout(){},requestAnimationFrame:fn=>{rafs.push(fn);return rafs.length;},cancelAnimationFrame(){}};
+ const env={SpectrPortraits:require('../portraits.js'),module:{exports:{}},Image:class{constructor(){imgs.push(this);this.width=1620;this.height=972;}set src(x){this.url=x;}},window:{devicePixelRatio:1},document:{hidden:false},setTimeout:(fn,ms)=>{timers.push({fn,ms});return timers.length;},clearTimeout(){},requestAnimationFrame:fn=>{rafs.push(fn);return rafs.length;},cancelAnimationFrame(){}};
  vm.runInNewContext(fs.readFileSync(require.resolve('../visuals.js'),'utf8'),env);
  env.module.exports.mount(canvas,{active:0,party:[{name:'A',skin:0,weapon:{type:'sword'}}],quest:{enemy:{name:'B',skin:1,weapon:{type:'ring'}}}},null);
  for(const t of timers.filter(t=>t.ms>=8000))t.fn();await Promise.resolve();await Promise.resolve();
  for(const img of imgs)img.onload();await Promise.resolve();await Promise.resolve();await Promise.resolve();
  a.ok(rafs.length);rafs.shift()(100);a.ok(draws>=4,'late arriving textures must still be rendered');
 });
-test('10 personal styles use their own drawn attack and hurt in both directions with any gear',()=>{
+test('9 personal styles use their own drawn attack and hurt in both directions with any gear',()=>{
  const fs=require('node:fs'),path=require('node:path');
- const fighters=V.ROSTER.slice(0,10);a.equal(fighters.length,10);
+ const fighters=V.ROSTER.slice(0,9);a.equal(fighters.length,9);
  for(const f of fighters){
-  a.equal(V.skin({skin:f.id}),f.id);a.equal(V.ROSTER[f.id-15],f);
+  a.equal(V.skin({skin:f.id}),f.id);a.equal(V.ROSTER[ids.indexOf(f.id)],f);
   for(const w of V.WEAPONS){
    for(const action of ['attack','skill','qi','super']) {
     a.deepEqual([.2,.48,.8].map(p=>V.pose(f.id,w,action,p)),[0,1,2]);
@@ -101,10 +101,10 @@ test('10 personal styles use their own drawn attack and hurt in both directions 
 });
 test('17 new sheets contain separate ready, wind-up, contact and three recoil frames',()=>{
  const fs=require('node:fs'),path=require('node:path');
- a.equal(V.choices.length,27);
- a.equal(new Set(V.choices.map(f=>f.id)).size,27);
+ a.equal(V.choices.length,26);
+ a.equal(new Set(V.choices.map(f=>f.id)).size,26);
  a.deepEqual(V.choices.slice(0,17).map(f=>f.id),[...Array.from({length:16},(_,i)=>25+i),42]);
- for(const f of V.ROSTER.slice(10)){
+ for(const f of V.ROSTER.slice(9)){
   a.equal(f.file,f.motion);
   const bytes=fs.readFileSync(path.resolve(__dirname,'../..',f.file));
   a.equal(bytes.toString('ascii',8,12),'WEBP');a.ok(bytes[20]&16);
@@ -131,17 +131,17 @@ test('ordinary opponents use the selectable roster before repeating and never co
   E.joinTournament(s,'rookie',0);E.finishTurn(s,0);
   const t=s.tournaments[0],npc=t.participants.filter(p=>p.human==null);
   const ids=npc.map(p=>p.fighter.skin);
-  a.equal(ids.length,31);a.equal(new Set(ids).size,26);
+  a.equal(ids.length,31);a.equal(new Set(ids).size,25);
   for(const id of ids)a.ok(ids.filter(n=>n===id).length<=2);a.ok(!ids.includes(25));
   for(const id of ids){seen.add(id);a.ok(V.choices.some(f=>f.id===id&&!f.file.includes('npc-cn')));}
   const m=E.TOURNAMENTS.pending(t)[0];E.startTournamentMatch(s,t.id,m.id);
   const q=JSON.parse(JSON.stringify(s)).quest;
   q.entrants.forEach((p,i)=>a.equal(q.duel[i].skin,p.human==null?p.fighter.skin:25));
  }
- a.equal(seen.size,26);
+ a.equal(seen.size,25);
 });
 test('new contact fists reach the opponent in portrait and wide layouts',()=>{
- for(const fighter of V.ROSTER.slice(10))for(const width of [320,390,540,1100]){
+ for(const fighter of V.ROSTER.slice(9))for(const width of [320,390,540,1100]){
   const layout=V.stageLayout(width,420,true);
   const reach=layout.size*(fighter.lunge+fighter.reach*.92);
   a.ok(reach>=layout.right-layout.left-.06*layout.size && reach<=layout.right-layout.left);
@@ -166,7 +166,7 @@ test('every selectable fighter has three unique, transparent auxiliary poses and
   for(const p of [0,.16,.4,.52,.78,1])a.equal(V.pose(f.id,'ring','attack',p),V.pose(f.id,'sword','super',p));
   a.equal(V.pose(f.id,'ring','guard',0),'guard');
  }
- a.equal(seen.size,81);
+ a.equal(seen.size,78);
 });
 test('retired 41 maps to 23 in saves, 42 stays intact including mid-series',()=>{
  const s=E.newGame(['Р','А'],['ring','spear'],'Азия',[23,42]);s.party[0].skin=41;
@@ -193,7 +193,7 @@ test('guard stays visible during an incoming hit, both sides load the correct ro
  let raf;
  const ctx={save(){},restore(){},translate(){},scale(){},setTransform(){},clearRect(){},fillText(){},strokeText(){},drawImage(img,...args){if(img.url.includes('poses-'))calls.push([img.url,...args.slice(0,4)]);}};
  const canvas={width:360,height:320,getContext:()=>ctx,getBoundingClientRect:()=>({width:360,height:320}),closest:()=>null,setAttribute(){}};
- const env={module:{exports:{}},Image:class{set src(url){this.url=url;this.width=1536;this.height=1024;this.onload();}},window:{devicePixelRatio:1},document:{hidden:false},setTimeout:()=>0,clearTimeout(){},requestAnimationFrame:fn=>{raf=fn;return 1},cancelAnimationFrame(){}};
+ const env={SpectrPortraits:require('../portraits.js'),module:{exports:{}},Image:class{set src(url){this.url=url;this.width=1536;this.height=1024;this.onload();}},window:{devicePixelRatio:1},document:{hidden:false},setTimeout:()=>0,clearTimeout(){},requestAnimationFrame:fn=>{raf=fn;return 1},cancelAnimationFrame(){}};
  vm.runInNewContext(fs.readFileSync(require.resolve('../visuals.js'),'utf8'),env);
  const api=env.module.exports,left={skin:15,guard:60},right={skin:42};
  for(const action of ['guard','item','focus','attack']){
@@ -222,7 +222,7 @@ test('one visible HP change at contact on the target side leaves combat data alo
  const stage={dataset:{},querySelector(s){a.ok(s.includes('.right'));return bar}};
  const ctx={save(){},restore(){},translate(){},scale(){},setTransform(){},clearRect(){},fillText(){},strokeText(){},drawImage(){}};
  const canvas={width:360,height:320,getContext:()=>ctx,getBoundingClientRect:()=>({width:360,height:320}),closest:()=>stage,setAttribute(){}};
- const env={module:{exports:{}},Image:class{set src(url){this.width=1536;this.height=1024;this.onload();}},window:{devicePixelRatio:1},document:{hidden:false},setTimeout:()=>0,clearTimeout(){},requestAnimationFrame:fn=>{raf=fn;return 1},cancelAnimationFrame(){}};
+ const env={SpectrPortraits:require('../portraits.js'),module:{exports:{}},Image:class{set src(url){this.width=1536;this.height=1024;this.onload();}},window:{devicePixelRatio:1},document:{hidden:false},setTimeout:()=>0,clearTimeout(){},requestAnimationFrame:fn=>{raf=fn;return 1},cancelAnimationFrame(){}};
  vm.runInNewContext(fs.readFileSync(require.resolve('../visuals.js'),'utf8'),env);
  const right={skin:42,hp:72};
  const stop=env.module.exports.mount(canvas,{},{left:{skin:15},right,actor:'left',duration:1000,action:'attack',damage:42},()=>{});

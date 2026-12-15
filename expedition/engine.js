@@ -2,42 +2,49 @@
    Чистые переходы: UI и тесты делят этот движок. */
 (function(root,factory){const api=factory();if(typeof module==='object')module.exports=api;else root.Expedition=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
-const VERSION=8;
-// Stable save IDs. Retired looks have fixed replacements, even inside a BO3.
-const lookIds=[...Array.from({length:26},(_,i)=>15+i),42];
-const retiredLooks=[30,16,17,23,21,26,19,25,34,22,38,37,33,24,28];
-function activeLook(id){
- if(lookIds.includes(id))return id;
- if(id===41)return 23;
- return Number.isInteger(id)?retiredLooks[id]??25:25;
-}
-function portraitNumber(value,fallback=0){
- return Number.isInteger(value)&&value>=0&&value<4?value:fallback;
+const VERSION=9;
+const catalog=typeof module==='object'?require('./portraits.js'):globalThis.SpectrPortraits;
+const {ids:lookIds,activeLook,all:PORTRAITS}=catalog;
+function appearance(key){
+ const item=catalog.find(key);
+ if(!item)throw Error('Выберите доступный портрет');
+ return {skin:item.skin,portrait:item.portrait};
 }
 function impulseLabel(name){return String(name??'').trim().slice(0,40)||'Импульс';}
 function assignFaces(t){
- // Visual variation never consumes a combat or draw roll.
- const used=new Map();
+ // Preserve valid faces before allocating replacements. Never spend a combat RNG roll.
+ const used=new Set(),pending=[];
  for(const p of t.participants){
-  if(!p.fighter)continue;
-  const h=p.fighter,seen=used.get(h.skin)||new Set();
-  let n=portraitNumber(h.portrait,(h.skin+p.seed+t.startWeek)%4);
-  while(seen.size<4&&seen.has(n))n=(n+1)%4;
-  seen.add(n);used.set(h.skin,seen);h.portrait=n;
+  const h=p.fighter;
+  if(!h)continue;
+  const key=h.skin+'.'+h.portrait;
+  if(catalog.find(key)&&!used.has(key))used.add(key);
+  else pending.push(p);
+ }
+ for(const p of pending){
+  const h=p.fighter,id=activeLook(h.skin);
+  const list=catalog.options(id),available=list.filter(f=>!used.has(f.key));
+  const pool=available.length?available:list;
+  const choice=pool[(id+(p.seed??0)+(t.startWeek??0))%pool.length];
+  used.add(choice.key);
+  Object.assign(h,appearance(choice.key));
  }
 }
 function migrateLooks(s){
  const fix=(h,source)=>{
   if(!h)return;
-  if(h.skin!=null)h.skin=activeLook(h.skin);
-  if(h.skin!=null||source){
-   h.portrait=portraitNumber(h.portrait,source?.portrait??0);
-   h.impulseName=impulseLabel(h.impulseName??source?.impulseName);
+  if(source?.skin!=null){
+   h.skin=source.skin;
+   h.portrait=source.portrait;
   }
+  if(h.skin==null)return;
+  const item=catalog.resolve(h.skin,h.skin===22?0:h.portrait);
+  h.skin=item.skin;
+  h.portrait=item.portrait;
+  h.impulseName=impulseLabel(h.impulseName??source?.impulseName);
  };
- s.party.forEach((h,i)=>{h.skin=activeLook(h.skin??(25+i));fix(h);});
+ s.party.forEach((h,i)=>{h.skin??=25+i;fix(h);});
  for(const t of s.tournaments){
-  for(const p of t.participants||[])if(p.fighter)p.fighter.skin=activeLook(p.fighter.skin);
   if(t.participants)assignFaces(t);
   for(const p of t.participants||[])fix(p.fighter);
  }
@@ -506,7 +513,7 @@ function tournamentLooks(s,t){
  }
  return pool;
 }
-function tournamentNpc(kind,i,rng,skin){const tier=kind==='regional'?2:kind==='semi'?1:0;const h=hero(['Aster','Kairo','Nox','Vega','Riven','Echo','Orion','Nova'][i%8]+' '+String(i+1).padStart(2,'0'),WEAPONS[i%5].id,skin);h.portrait=(i+skin)%4;h.xp=tier*180;h.weapon=genGear(rng,'weapon',tier,h.weapon.type);h.jacket=genGear(rng,'jacket',tier);h.skill={eff:EFFECTS[i%12][0],name:EFFECTS[i%12][1],icon:ICONS[i%ICONS.length]};resetFighter(h);return h;}
+function tournamentNpc(kind,i,rng,skin){const tier=kind==='regional'?2:kind==='semi'?1:0;const h=hero(['Aster','Kairo','Nox','Vega','Riven','Echo','Orion','Nova'][i%8]+' '+String(i+1).padStart(2,'0'),WEAPONS[i%5].id,skin);h.portrait=catalog.resolve(skin,null,i+skin).portrait;h.xp=tier*180;h.weapon=genGear(rng,'weapon',tier,h.weapon.type);h.jacket=genGear(rng,'jacket',tier);h.skill={eff:EFFECTS[i%12][0],name:EFFECTS[i%12][1],icon:ICONS[i%ICONS.length]};resetFighter(h);return h;}
 function rewardTournament(s,t){if(t.status!=='complete'||t.paid)return;t.paid=true;const winner=TOURNAMENTS.participant(t,t.winner);if(winner?.human!=null){const h=s.party[winner.human];h.coins+=Math.round(t.reward.coins*mods(s).coins*(h.sanction?.until>=s.week?h.sanction.tournament:1));h.rating=(h.rating||0)+t.reward.rating;h.trophies=h.trophies||[];if(t.reward.cup)h.trophies.push({id:t.id,name:'Кубок новичков',region:s.region,week:s.week});}addNews(s,t.name+' · результаты',winner.name+' — победитель. '+(t.kind==='custom'?'Пользовательский турнир, без рейтинговой награды.':'Награда: '+t.reward.coins+' крипты и '+t.reward.rating+' рейтинга.'),'interview');s.history.unshift({day:s.day,title:t.name,result:'Победитель: '+winner.name,coins:0});}
 function prepareTournaments(s,rng=Math.random){if(s.quest)return false;const list=tournamentState(s);for(const t of list){if(t.status==='complete'){rewardTournament(s,t);continue;}if(t.startWeek>s.week)continue;if(t.status==='registration'){if(!t.entries.length&&t.kind!=='custom'){t.status='cancelled';continue;}let people=t.entries.map(i=>({id:'h'+i,human:i,name:s.party[i].name}));const looks=tournamentLooks(s,t);for(let i=people.length;i<t.size;i++){const fighter=tournamentNpc(t.kind,i,rng,looks[(i-t.entries.length)%looks.length]);people.push({id:t.id+'n'+i,human:null,name:fighter.name,fighter});}for(let i=people.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[people[i],people[j]]=[people[j],people[i]];}TOURNAMENTS.start(t,people);assignFaces(t);}let guard=0;while(t.status==='active'&&t.due<=s.week&&guard++<300){const pending=TOURNAMENTS.pending(t);for(const m of pending){const a=TOURNAMENTS.participant(t,m.a),b=TOURNAMENTS.participant(t,m.b);if(a.human!=null||b.human!=null)continue;const power=h=>{const st=stats(h);return st.hp*st.damage;};const pa=power(a.fighter),pb=power(b.fighter);while(m.status==='pending')TOURNAMENTS.mapResult(t,m.id,rng()<pa/(pa+pb)?m.a:m.b);}if(TOURNAMENTS.pending(t).length)break;TOURNAMENTS.progress(t);}rewardTournament(s,t);}return list.some(t=>t.status==='active'&&t.due<=s.week);}
 function finishWeekEvents(s){s.weekPhase='tournaments';s.view='tournaments';if(!prepareTournaments(s))nextDay(s);return s;}
@@ -566,5 +573,5 @@ const MISSION_DETAILS={
  Азия:['За воротами тихого сада видны лабораторные башни. Сотрудники несут кондукторы в защищённых футлярах: даже исследование Ци здесь начинается с осторожности.','Пахнет чаем и нагретым металлом. Техник проверяет приборы, а с открытой площадки слышен размеренный счёт тренирующихся Спектров.','Солнце ложится на черепичные крыши между новыми корпусами. На проходной горит кристальный знак Бюро, дальше снова начинается обычный город.']};
 function missionDetail(s){const q=s.quest;if(!q?.missionId||q.storyNodes)return '';const n=storyNode(s);if(n?.camp)return 'Браслеты подавления превращают даже сильного Спектра в обычного работника. Здесь меряют время сменами, а имена за воротами заменяют суммами наград. Не каждый заключённый готов ждать освобождения.';if(q.rank===4)return ['Сведения об операции не появятся в открытой сетке Бюро. Там, где заканчиваются официальные матчи, интересы команд, корпораций и Инсайда пересекаются без зрителей.','Вы помните Прецедент Острова: поединок Спектров за пределами арены может стать бедствием. Даже здесь важны не только победа, но и те, кто окажется рядом.','Камень лишь пробуждает Ци. Ни Бюро, ни самые богатые команды до сих пор не могут объяснить, почему откликается один человек из ста тысяч.'][q.storyIndex%3];const list=MISSION_DETAILS[s.region]||MISSION_DETAILS.Америка;return list[(q.storyIndex+Number(q.missionId.slice(1)||0))%list.length];}
 
-return {activeLook,narrateFight,CITIES,HOUSING,FOODS,homeTier,availableCoins,spend,navigate,buyHome,mallItem,mallStock,buyMall,buyFood,walkPark,bankCredit,bankDeposit,playCasino,normalizeActive,missionDetail,storyDC,duelItem,TOURNAMENTS,createTournament,joinTournament,unjoinTournament,prepareTournaments,finishTournamentWeek,startTournamentMatch,continueTournament,surrenderTournament,WORLD,campaignOffer,storyCheck,storyChoice,storyAdvance,storyNode,storyBattleEnd,newsAction,issueLicense,testParty,enemyObjects,attackObject,offerSettlement,settlement,offer,ROLE_SKILLS,NARRATIONS,setRoleSkills,roleBonus,challengeSkill,enroll,cancelEnrollment,finishTurn,readyHero,nextSeason,APPROACHES,CHALLENGES,missionBricks,challengeBonus,challengeSelect,challengeRoll,challengeContinue,worldChoice,EFFECTS,ICONS,ITEMS,PACK_PRICES,SITUATIONS,choose,migrate,setSkills,buy,buyPack,moveItem,transfer,useItem,autoStep,gear,jacket,squadParty,VERSION,REGIONS,RANKS,WEAPONS,RARITIES,STANCES,SCENES,NPCS,BEASTS,AFFIXES,CONSUMABLES,WEAPON_PRICE,ORANGE_NAMES,newGame,board,start,roll,select,stance,action,boss,win,fail,leave,abandon,advance,tournament,activity,nextDay,equip,stats,mods,regionDesc,alive,genGear,affixText,affixMods,addCons,buyCons,buyWeapon,shopStock,useCons,evacuate,dropLoot,lootSlots,rankOf,sharpen,reroll,buyOrange,awardCup,renameItem,LEGENDARY,LORE_NOTES,ORANGE_PRICE};
+return {activeLook,PORTRAITS,appearance,narrateFight,CITIES,HOUSING,FOODS,homeTier,availableCoins,spend,navigate,buyHome,mallItem,mallStock,buyMall,buyFood,walkPark,bankCredit,bankDeposit,playCasino,normalizeActive,missionDetail,storyDC,duelItem,TOURNAMENTS,createTournament,joinTournament,unjoinTournament,prepareTournaments,finishTournamentWeek,startTournamentMatch,continueTournament,surrenderTournament,WORLD,campaignOffer,storyCheck,storyChoice,storyAdvance,storyNode,storyBattleEnd,newsAction,issueLicense,testParty,enemyObjects,attackObject,offerSettlement,settlement,offer,ROLE_SKILLS,NARRATIONS,setRoleSkills,roleBonus,challengeSkill,enroll,cancelEnrollment,finishTurn,readyHero,nextSeason,APPROACHES,CHALLENGES,missionBricks,challengeBonus,challengeSelect,challengeRoll,challengeContinue,worldChoice,EFFECTS,ICONS,ITEMS,PACK_PRICES,SITUATIONS,choose,migrate,setSkills,buy,buyPack,moveItem,transfer,useItem,autoStep,gear,jacket,squadParty,VERSION,REGIONS,RANKS,WEAPONS,RARITIES,STANCES,SCENES,NPCS,BEASTS,AFFIXES,CONSUMABLES,WEAPON_PRICE,ORANGE_NAMES,newGame,board,start,roll,select,stance,action,boss,win,fail,leave,abandon,advance,tournament,activity,nextDay,equip,stats,mods,regionDesc,alive,genGear,affixText,affixMods,addCons,buyCons,buyWeapon,shopStock,useCons,evacuate,dropLoot,lootSlots,rankOf,sharpen,reroll,buyOrange,awardCup,renameItem,LEGENDARY,LORE_NOTES,ORANGE_PRICE};
 });
