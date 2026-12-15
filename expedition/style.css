@@ -436,3 +436,75 @@ body.expedition-open{background:#0b1019!important;overflow-x:hidden}body.expedit
 #expedition .ex-career-nav button:last-child small{white-space:normal;line-height:1.04}
 #expedition .ex-location-heading h2{margin:0;font-size:18px}
 #expedition .ex-place-pin .ex-clock{position:absolute;right:4px;top:3px;margin:0;font-size:13px;text-shadow:0 1px 5px #000}
+
+/* STREET — coherent career and battle skin, v8.17. */
+body.expedition-open{background:#0b0b13!important}
+#expedition{--edge:#403352;--panel:#171521;--muted:#adaaC1;color:#f1eef8;font-family:system-ui,-apple-system,Arial,sans-serif}
+#expedition.ex-career-layout .ex-shell{max-width:760px;padding:12px 12px 145px}
+#expedition h1,#expedition h2,#expedition h3{font-weight:850;letter-spacing:-.025em}
+#expedition .ex-page-title{font-size:clamp(23px,5vw,36px);text-transform:uppercase;font-style:italic;display:flex;align-items:center;gap:12px}
+#expedition .ex-page-title:after{content:'//';color:#a46bff;letter-spacing:-3px;font-weight:900}
+#expedition .ex-kicker{color:#bc94ff;letter-spacing:.07em}
+#expedition .ex-panel,#expedition .ex-location,#expedition .ex-story,#expedition .ex-command-v8{background:linear-gradient(140deg,#1b1728,#11111b 85%);border:1px solid #49385d;border-radius:10px;padding:14px;box-shadow:0 6px 20px #0003}
+#expedition .ex-location{padding:0;overflow:hidden}
+#expedition .ex-btn,#expedition .ex-main-menu{background:linear-gradient(135deg,#282037,#1b1825);border:1px solid #76519a;color:#f4efff;border-radius:7px;min-height:44px;font-weight:750;box-shadow:inset 0 1px #ffffff12}
+#expedition .ex-btn:hover:not(:disabled){background:#432763;border-color:#c49cff}
+#expedition .ex-btn.primary,#expedition .ex-btn.chosen,#expedition .ex-finish-week{background:linear-gradient(115deg,#512698,#782fc2 55%,#3f1e70);border-color:#b783ff;color:#fff;box-shadow:0 0 14px #9f53fa35,inset 0 1px #ffffff29}
+#expedition .ex-btn:focus-visible,#expedition button:focus-visible{outline:2px solid #37e2ca;outline-offset:2px}
+#expedition .ex-player-panel{background:linear-gradient(110deg,#211934,#14121c);border-color:#573d70;margin-bottom:8px}
+#expedition .ex-player-wallet strong,#expedition .ex-player-rating strong{color:#45e6d0}
+#expedition .ex-strength-track i,#expedition .ex-meter.qi i{background:linear-gradient(90deg,#16bda9,#57f6d5)}
+#expedition .ex-fixed-nav{background:#100d19f7;border-color:#5b3b76;box-shadow:0 -6px 20px #09060d99}
+#expedition .ex-career-nav button.active{background:linear-gradient(145deg,#5b2996,#26183c);border-color:#9c61db;color:#fff}
+#expedition .ex-next-match,#expedition input,#expedition select,#expedition .ex-item,#expedition .ex-market-grid .ex-item{background:#12101c;border-color:#493958;color:#f2effa}
+#expedition .ex-street-art{display:block;width:100%;height:auto;max-height:300px;aspect-ratio:1.75;object-fit:cover;border-radius:7px;border:1px solid #563b73}
+#expedition .ex-location>.ex-street-art{border:0;border-radius:0}
+#expedition .ex-street-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+#expedition .ex-street-tile{min-width:0;min-height:95px;display:grid;grid-template-columns:38% minmax(0,1fr) 24px;align-items:center;text-align:left;background:linear-gradient(130deg,#231932,#12111b);border:1px solid #62447d;border-radius:9px;padding:0;overflow:hidden;color:#f4eeff;cursor:pointer;font:inherit}
+#expedition .ex-street-tile .ex-street-art{width:100%;height:100%;min-height:96px;max-height:120px;object-fit:cover;border:0;border-radius:0}
+#expedition .ex-street-tile>span{padding:8px;display:grid;gap:3px}
+#expedition .ex-street-tile b{font-size:16px;line-height:1.1;text-transform:uppercase;font-style:italic;overflow-wrap:anywhere}
+#expedition .ex-street-tile small{font-size:11px;color:#c7bdd8}
+#expedition .ex-street-tile i{color:#ba87ff;font-size:23px;font-style:normal;text-align:center}
+#expedition .ex-street-tile:hover:not(:disabled){border-color:#cb91ff;background:#352145}
+#expedition .ex-folder-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px 10px;margin:24px 0}
+#expedition .ex-folder{position:relative;min-height:115px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;border:1px solid currentColor;border-radius:4px 12px 6px 6px;background:linear-gradient(145deg,#413749,#181520 70%);color:#c3bdca;text-align:center;padding:26px 8px 10px;font:inherit;cursor:pointer;box-shadow:0 7px 12px #0005}
+#expedition .ex-folder>span:first-child{position:absolute;top:-15px;left:8px;border:1px solid currentColor;border-radius:6px 12px 0 0;background:#292333;font-size:22px;font-weight:900;padding:0 23px}
+#expedition .ex-folder b{color:#f7f4ff;text-transform:uppercase;font-size:16px;font-style:italic}
+#expedition .ex-folder[data-rank=C]{color:#44d48c}#expedition .ex-folder[data-rank=B]{color:#64b7ff}#expedition .ex-folder[data-rank=A]{color:#ba81ff}#expedition .ex-folder[data-rank=S]{color:#ffb94b}
+#expedition .ex-street-item-icon{display:block;flex-shrink:0;width:84px;aspect-ratio:1;border:1px solid #82778c;border-radius:7px;background-color:#211b2b;background-image:url(assets/v8/street/items.webp);background-size:400% 400%;background-position:var(--ix,0%) var(--iy,0%);box-shadow:inset 0 0 22px #0005}
+#expedition .ex-street-item-icon.tier-1{border-color:#4bc987;box-shadow:inset 0 0 22px #24c87950}#expedition .ex-street-item-icon.tier-2{border-color:#58aefa;box-shadow:inset 0 0 22px #338fff60}#expedition .ex-street-item-icon.tier-3{border-color:#bd70ff;box-shadow:inset 0 0 22px #a84fff70}#expedition .ex-street-item-icon.tier-4{border-color:#ffb256;box-shadow:inset 0 0 22px #ff9a3a70}
+#expedition .ex-market-grid .ex-street-item-icon,#expedition .ex-equipment .ex-street-item-icon{width:min(100%,125px);margin:auto}
+#expedition .ex-wardrobe-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#expedition .ex-wardrobe-grid .ex-inventory{display:flex;flex-direction:column;align-items:center;text-align:center;gap:7px;margin:0;padding:9px;min-width:0;background:#16121f;border:1px solid #59416b;border-radius:8px}
+#expedition .ex-wardrobe-grid .ex-inventory span{overflow-wrap:anywhere}
+#expedition .ex-wardrobe-grid .ex-btn{width:100%;font-size:12px;margin:0;min-height:36px;padding:5px}
+#expedition .ex-advanced{margin:12px 0;padding:10px;border:1px solid #4f3c62;border-radius:8px}
+#expedition .ex-advanced summary{cursor:pointer;font-weight:700}
+#expedition .ex-bag-owners{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0}
+#expedition .ex-bag-owners .ex-btn{flex:1;display:grid;justify-items:center;gap:4px;min-width:90px;padding:6px;margin:0}
+#expedition .ex-bag-owners .ex-face{width:42px;height:42px}
+#expedition .ex-bag-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:14px 0}
+#expedition .ex-bag-grid button,#expedition .ex-empty-slot{display:grid;align-content:center;justify-items:center;min-height:96px;background:#1a1524;border:1px solid #655376;border-radius:8px;color:#ece6f7;padding:5px;font:inherit;overflow:hidden}
+#expedition .ex-bag-grid .ex-street-item-icon{width:min(90%,72px)}
+#expedition .ex-bag-grid small{font-size:10px;text-align:center;overflow-wrap:anywhere}
+#expedition .ex-bag-grid button.chosen{border-color:#34ebd2;box-shadow:0 0 12px #22e8cd44}
+#expedition .ex-empty-slot{font-size:30px;color:#756585}
+#expedition .ex-story{padding:0;display:block}
+#expedition .ex-story-copy{padding:14px}
+#expedition .ex-risk{display:flex;justify-content:space-between;align-items:center;padding:10px;border:1px solid #5b867b;background:#122e28;margin:0 0 14px;border-radius:6px;color:#8ef6c9}
+#expedition .ex-risk[data-danger=medium]{color:#ffce69;border-color:#896a3b;background:#332818}
+#expedition .ex-risk[data-danger=high]{color:#ff8594;border-color:#9b4c63;background:#3a1828}
+#expedition[data-check=true] .ex-story{border-color:#b17bff;box-shadow:0 0 22px #9a55eb44;background:#100b18}
+#expedition[data-check=true] .ex-story>.ex-street-art{filter:brightness(.65)}
+#expedition .ex-choice-buttons label,#expedition .ex-member{background:#1b1729;border-color:#5a4371}
+#expedition .ex-choice-buttons label:has(input:checked),#expedition .ex-member.active{background:#39224d;border-color:#b77aff}
+#expedition .ex-ladder-me{background:#3d2459!important;outline:1px solid #a477e2}
+#expedition .ex-command-v8 .ex-actions .ex-btn{background:linear-gradient(145deg,#3b2257,#21182e);border-color:#8c57ca;color:#fff}
+#expedition .ex-stage-v8{border-color:#654683}
+@media(max-width:600px){#expedition .ex-street-tiles{grid-template-columns:1fr}#expedition .ex-street-tile{min-height:88px}#expedition .ex-street-tile .ex-street-art{min-height:88px;max-height:100px}#expedition .ex-market-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#expedition .ex-market-grid .ex-item{padding:8px;gap:5px}#expedition .ex-market-grid h3{font-size:15px}#expedition .ex-market-grid .ex-btn{font-size:12px;padding:6px}#expedition .ex-street-art{max-height:240px}#expedition .ex-story-copy{padding:12px}#expedition .ex-risk{gap:6px;font-size:13px}}
+#expedition .ex-mission-bag{position:sticky;top:6px;z-index:10;float:right;margin:4px 0 8px}
+#expedition[data-check=true] .ex-shell{background:#090710}
+#expedition[data-check=true] .ex-story{clear:both;position:relative;max-width:680px;margin:12px auto;box-shadow:0 0 0 100vmax #05030955,0 0 25px #a36aff55;isolation:isolate}
+#expedition[data-check=true] .ex-story-copy form{border-top:1px solid #6c4598;padding-top:10px}
+#expedition .ex-story{clear:both}
