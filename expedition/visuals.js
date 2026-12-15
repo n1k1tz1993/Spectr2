@@ -21,9 +21,49 @@ for(const style of personal){
  const id=ROSTER.length,base='expedition/assets/v8/players/'+id;
  ROSTER.push({...style,id,file:base+'.webp',motion:base+'-motion.webp'});
 }
-const choices=[...ROSTER.slice(names.length),...ROSTER.slice(0,names.length)];
+// The first row contains the stance, wind-up and impact. The second is recoil.
+const regularSheets=[
+ {name:'Фиолетовая прядь',reach:0.5,hitHeight:0.71,sheet:[[0,0,512,512,254,497,488],[512,0,512,512,237,495,488],[1024,0,512,512,234,493,488],[0,512,512,512,285,494,488],[512,512,512,512,263,494,488],[1024,512,512,512,244,494,488]]},
+ {name:'Две косы',reach:0.488,hitHeight:0.74,sheet:[[0,0,512,512,248,497,490],[512,0,512,512,247,494,490],[1024,0,512,512,253,495,490],[0,512,512,512,261,501,490],[512,512,512,512,247,500,490],[1024,512,512,512,258,500,490]]},
+ {name:'Рыжий в зелёном',reach:0.565,hitHeight:0.68,sheet:[[0,0,512,512,258,500,490],[512,0,512,512,226,499,490],[1024,0,512,512,211,498,490],[0,512,512,512,253,499,490],[512,512,512,512,238,499,490],[1024,512,512,512,220,499,490]]},
+ {name:'Синий бомбер',reach:0.577,hitHeight:0.75,sheet:[[0,0,512,512,259,501,489],[512,0,495,512,214,501,489],[1007,0,529,512,224,501,489],[0,512,512,512,288,501,489],[512,512,512,512,255,501,489],[1024,512,512,512,234,501,489]]},
+ {name:'Светлый чуб',reach:0.52,hitHeight:0.76,sheet:[[0,0,512,512,249,500,492],[512,0,512,512,222,490,492],[1024,0,512,512,220,489,492],[0,512,512,512,267,498,492],[512,512,512,512,257,500,492],[1024,512,512,512,229,497,492]]},
+ {name:'Высокий ворот',reach:0.469,hitHeight:0.73,sheet:[[0,0,512,512,261,503,497],[512,0,512,512,240,501,497],[1024,0,512,512,261,500,497],[0,512,512,512,260,502,497],[512,512,512,512,254,500,497],[1024,512,512,512,250,500,497]]},
+ {name:'Кепка назад',reach:0.538,hitHeight:0.73,sheet:[[0,0,512,512,260,501,491],[512,0,512,512,224,498,491],[1024,0,512,512,219,499,491],[0,512,512,512,248,500,491],[512,512,512,512,254,501,491],[1024,512,512,512,221,501,491]]},
+ {name:'Мятная прядь',reach:0.503,hitHeight:0.73,sheet:[[0,0,512,512,256,501,491],[512,0,512,512,239,500,491],[1024,0,512,512,239,498,491],[0,512,512,512,273,501,491],[512,512,512,512,266,501,491],[1024,512,512,512,233,501,491]]},
+ {name:'Золотые бусины',reach:0.51,hitHeight:0.74,sheet:[[0,0,512,512,269,500,492],[512,0,512,512,228,500,492],[1024,0,512,512,236,499,492],[0,512,512,512,270,502,492],[512,512,512,512,240,502,492],[1024,512,512,512,238,501,492]]},
+ {name:'Рыжие усы',reach:0.543,hitHeight:0.71,sheet:[[0,0,512,512,251,503,495],[512,0,512,512,232,501,495],[1024,0,512,512,226,498,495],[0,512,512,512,266,502,495],[512,512,512,512,240,502,495],[1024,512,512,512,236,502,495]]},
+ {name:'Бирюзовая чёлка',reach:0.574,hitHeight:0.7,sheet:[[0,0,512,512,266,502,495],[512,0,505,512,229,502,495],[1017,0,519,512,203,501,495],[0,512,512,512,286,500,495],[512,512,512,512,248,500,495],[1024,512,512,512,226,500,495]]},
+ {name:'Синий кулон',reach:0.536,hitHeight:0.73,sheet:[[0,0,512,512,273,500,489],[512,0,512,512,242,500,489],[1024,0,512,512,220,499,489],[0,512,512,512,287,501,489],[512,512,512,512,260,501,489],[1024,512,512,512,230,501,489]]},
+ {name:'Малиновая форма',reach:0.506,hitHeight:0.72,sheet:[[0,0,512,512,254,501,496],[512,0,512,512,230,496,496],[1024,0,512,512,230,495,496],[0,512,512,512,256,500,496],[512,512,512,512,247,500,496],[1024,512,512,512,231,500,496]]},
+ {name:'Изумрудная форма',reach:0.553,hitHeight:0.72,sheet:[[0,0,512,512,279,494,486],[512,0,512,512,240,491,486],[1024,0,512,512,220,491,486],[0,512,512,512,275,492,486],[512,512,512,512,250,494,486],[1024,512,512,512,244,493,486]]},
+ {name:'Серебряный ёжик',reach:0.564,hitHeight:0.75,sheet:[[0,0,512,512,253,496,489],[512,0,512,512,217,496,489],[1024,0,512,512,204,495,489],[0,512,512,512,267,497,489],[512,512,512,512,251,497,489],[1024,512,512,512,214,497,489]]},
+ {name:'Коричневая куртка',reach:0.556,hitHeight:0.76,sheet:[[0,0,512,512,259,501,491],[512,0,512,512,234,501,491],[1024,0,512,512,218,501,491],[0,512,512,512,268,500,491],[512,512,512,512,246,501,491],[1024,512,512,512,238,500,491]]},
+ {name:'Медные кудри',reach:0.534,hitHeight:0.75,sheet:[[0,0,512,512,257,497,485],[512,0,512,512,236,497,485],[1024,0,512,512,234,496,485],[0,512,512,512,253,498,485],[512,512,512,512,246,498,485],[1024,512,512,512,226,498,485]]},
+ {name:'Очки и бирюза',reach:0.538,hitHeight:0.74,sheet:[[0,0,512,512,269,501,489],[512,0,512,512,240,501,489],[1024,0,512,512,219,502,489],[0,512,512,512,274,494,489],[512,512,512,512,249,494,489],[1024,512,512,512,226,494,489]]}
+];
+for(const {name,reach,hitHeight,sheet} of regularSheets){
+ const id=ROSTER.length,file='expedition/assets/v8/players/'+id+'.webp';
+ const [still,wind,hit,...hurt]=sheet;
+ // Close the remaining gap to the other fighter's guard at the contact frame.
+ const lunge=.605-reach*.92;
+ ROSTER.push({id,name,reach,lunge,hitHeight,file,motion:file,still,frames:[wind,hit,wind,...hurt]});
+}
+const choices=[...ROSTER.slice(25),...ROSTER.slice(15,25),...ROSTER.slice(0,15)];
+// The ring row of each original atlas is its unarmed, close-range move set.
+const iconPaths={
+ sword:['Двуручный меч','M7 16 17 3 22 2 21 7 8 17M4 13l7 7M7 17l-5 5M2 19l3 3'],
+ ring:['Кольцо','M6 9a9 8 0 1 0 12 0M6 9l-2-4 4-3h8l4 3-2 4-6 4zM4 5h16M8 5l4 8 4-8M8 13a5 5 0 1 0 8 0'],
+ katana:['Катана','M8 15Q17 10 21 2 21 9 10 17ZM6 13l6 6M8 17l-5 5-1-2 5-5'],
+ daggers:['Кинжалы','M5 15 3 9 4 2l5 6-1 6M2 16l9-2M6 15l2 7M16 14l-1-6 5-6 1 7-2 6M13 14l9 2M18 15l-2 7'],
+ spear:['Копьё','M2 22 15 9M12 9l2-4 8-3-3 8-4 2zM15 9l6-6M10 10l4 4']
+};
+function attackIcon(type){
+ const key=WEAPONS.includes(type)?type:'sword',[label,path]=iconPaths[key];
+ return '<svg class="ex-weapon-icon" data-weapon="'+key+'" role="img" aria-label="'+label+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><title>'+label+'</title><path d="'+path+'"/></svg>';
+}
 function pose(id,w,a,p){
- if(!ROSTER[id]?.motion)return frameAt(w,a,p);
+ if(!ROSTER[id]?.motion)return frameAt('ring',a,p);
  if(a==='hurt')return p<.30?3:p<.66?4:5;
  if(['attack','qi','skill','super'].includes(a))return p<.4?0:p<.64?1:p<.9?2:null;
  return null;
@@ -52,14 +92,14 @@ function plan(before,after,requested){const q=before.quest,aq=after.quest||{},du
 }
 const images=new Map();
 function load(url){if(images.has(url))return images.get(url);while(images.size>=8)images.delete(images.keys().next().value);const p=new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>{images.delete(url);resolve(null);};img.src=url;});images.set(url,p);return p;}
-function preview(canvas,id,w){if(!canvas?.getContext)return;const ctx=canvas.getContext('2d');if(!ctx)return;let dead=false;load(ROSTER[skin({skin:id})].file).then(img=>{if(dead||!img)return;const meta=window.SpectrAtlas?.[id],box=ROSTER[id]?.still||meta?.rects[frameAt(w,'idle',0)];ctx.clearRect(0,0,canvas.width,canvas.height);if(box){const [sx,sy,sw,sh,ax,ay]=box,scale=canvas.width*.85/(box[6]||meta.unit);ctx.drawImage(img,sx,sy,sw,sh,canvas.width/2-ax*scale,canvas.height*.95-ay*scale,sw*scale,sh*scale);}});return ()=>{dead=true;};}
+function preview(canvas,id,w){if(!canvas?.getContext)return;const ctx=canvas.getContext('2d');if(!ctx)return;let dead=false;load(ROSTER[skin({skin:id})].file).then(img=>{if(dead||!img)return;const meta=window.SpectrAtlas?.[id],box=ROSTER[id]?.still||meta?.rects[pose(id,w,'idle',0)];ctx.clearRect(0,0,canvas.width,canvas.height);if(box){const [sx,sy,sw,sh,ax,ay]=box,scale=canvas.width*.85/(box[6]||meta.unit);ctx.drawImage(img,sx,sy,sw,sh,canvas.width/2-ax*scale,canvas.height*.95-ay*scale,sw*scale,sh*scale);}});return ()=>{dead=true;};}
 function mount(canvas,s,replay,onDone){if(!canvas?.getContext)return ()=>{};const ctx=canvas.getContext('2d');if(!ctx)return ()=>{};
  let dead=false,raf=0,start=null,last=-Infinity,done=false,began=false;const textures=new Array(6);ctx.clearRect(0,0,canvas.width,canvas.height);
  const pair=replay||combatants(s),left=pair.left,right=pair.right;
  const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
  const duration=replay?(reduced?250:replay.duration):0;
  const paths=[ROSTER[skin(left)].file,ROSTER[skin(right)].file,'expedition/assets/v8/aura.png','expedition/assets/v8/effects.png'];
- // Keep motion sheets out of creation previews and idle battles.
+ // Shared sheets reuse the cached idle texture. Separate motion files load on demand.
  const styles=[ROSTER[skin(left)],ROSTER[skin(right)]];
  if(replay)styles.forEach((style,i)=>{
   const acting=replay.actor===(i===0?'left':'right');
@@ -77,7 +117,7 @@ function mount(canvas,s,replay,onDone){if(!canvas?.getContext)return ()=>{};cons
  const a=acting?replay.action:receiving?'hurt':fighter.guard?'guard':'idle';let phase=acting?p:receiving?(p-impact)/(.95-impact):0;
  if(acting&&replay.series)phase=Math.min(.999,(p*5)%1);
  const style=styles[i];
- const move=acting&&!reduced&&['attack','qi','skill','super'].includes(a)?Math.sin((style.motion?phase:p)*Math.PI)*size*(style.motion ? .075 : .09):0;
+ const move=acting&&!reduced&&['attack','qi','skill','super'].includes(a)?Math.sin((style.motion?phase:p)*Math.PI)*size*(style.lunge??(style.motion ? .075 : .09)):0;
  const x=layout[side]+(i===0?1:-1)*move+(receiving&&!reduced?Math.sin(p*70)*3:0);
  const aura=auraFrame(fighter.stance||'bal',reduced?0:now);tile(textures[2],aura.col,aura.row,6,3,x,floor+size*.24,size*.95,false,.72);
  const f=pose(style.id,weapon(fighter),a,phase),meta=window.SpectrAtlas?.[style.id];
@@ -95,13 +135,13 @@ function mount(canvas,s,replay,onDone){if(!canvas?.getContext)return ()=>{};cons
  });
  // Composite the impact over both fighters, at the height of the actual strike.
  if(replay&&['qi','skill','super','attack'].includes(replay.action)){
-  const i=replay.actor==='left'?0:1,attacker=i?right:left;
+  const i=replay.actor==='left'?0:1;
   const phase=replay.series?(p*5)%1:p;
   if(phase>=impact&&phase<.9){
    const f=Math.min(4,Math.floor((phase-impact)/(.9-impact)*5)),style=styles[i];
-   const tx=layout[i===0?'right':'left']+(i===0?-1:1)*size*(style.motion ? .08 : .18);
+   const tx=layout[i===0?'right':'left']+(i===0?-1:1)*size*(style.reach ? .035 : style.motion ? .08 : .18);
    const ty=floor-size*(style.motion?style.hitHeight*.92-.16:.28);
-   tile(textures[3],f,WEAPONS.indexOf(weapon(attacker)),5,5,tx,ty,size*(replay.action==='super'?.65:.45),i===1,replay.action==='attack'?.45:.9);
+   tile(textures[3],f,WEAPONS.indexOf('ring'),5,5,tx,ty,size*(replay.action==='super'?.65:.45),i===1,replay.action==='attack'?.45:.9);
   }
  }
  if(activeHit){const target=layout[replay.actor==='left'?'right':'left'];ctx.textAlign='center';ctx.font='bold '+Math.max(20,size*.15)+'px system-ui';ctx.strokeStyle='#171b22';ctx.lineWidth=4;ctx.fillStyle='#f0d7a4';const y=floor-size*1.04-(p-impact)*24;ctx.strokeText('−'+replay.damage,target,y);ctx.fillText('−'+replay.damage,target,y);}
@@ -114,5 +154,5 @@ function mount(canvas,s,replay,onDone){if(!canvas?.getContext)return ()=>{};cons
  if(!replay)begin();
  return ()=>{dead=true;clearTimeout(waiting);clearTimeout(fallback);cancelAnimationFrame(raf);};
 }
-return {WEAPONS,ROSTER,choices,pose,frames,frameAt,stageLayout,auraFrame,combatants,plan,mount,preview,skin,weapon};
+return {WEAPONS,ROSTER,choices,attackIcon,pose,frames,frameAt,stageLayout,auraFrame,combatants,plan,mount,preview,skin,weapon};
 });

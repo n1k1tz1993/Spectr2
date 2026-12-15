@@ -1,7 +1,7 @@
 const test=require('node:test'),a=require('node:assert/strict');
 const V=require('../visuals.js'),E=require('../engine.js');
 test('15 independent appearances each support all five weapons and real animation frames',()=>{
- a.equal(V.ROSTER.length,25);a.equal(new Set(V.ROSTER.map(x=>x.file)).size,25);
+ a.equal(V.ROSTER.length,43);a.equal(new Set(V.ROSTER.map(x=>x.file)).size,43);
  for(let skin=0;skin<15;skin++)for(const weapon of V.WEAPONS){
   a.equal(V.frames(weapon,'attack').length,4);a.equal(V.frames(weapon,'super').length,5);
   a.deepEqual(V.frames(weapon,'qi'),V.frames(weapon,'attack'));
@@ -59,7 +59,7 @@ test('slow images become visible even after animation loading fallback expires',
 });
 test('10 personal styles use their own drawn attack and hurt in both directions with any gear',()=>{
  const fs=require('node:fs'),path=require('node:path');
- const fighters=V.ROSTER.slice(15);a.equal(fighters.length,10);
+ const fighters=V.ROSTER.slice(15,25);a.equal(fighters.length,10);
  for(const f of fighters){
   a.equal(V.skin({skin:f.id}),f.id);a.equal(V.ROSTER[f.id],f);
   for(const w of V.WEAPONS){
@@ -80,6 +80,53 @@ test('10 personal styles use their own drawn attack and hurt in both directions 
    }
   }
  }
- for(let i=0;i<15;i++)a.equal(V.pose(i,'spear','attack',.48),V.frameAt('spear','attack',.48));
+ for(let i=0;i<15;i++)a.equal(V.pose(i,'spear','attack',.48),V.frameAt('ring','attack',.48));
  a.ok(V.skin({name:'NPC'})<15);
+});
+test('18 new sheets contain separate ready, wind-up, contact and three recoil frames',()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ a.equal(V.choices.length,43);
+ a.equal(new Set(V.choices.map(f=>f.id)).size,43);
+ a.deepEqual(V.choices.slice(0,18).map(f=>f.id),Array.from({length:18},(_,i)=>25+i));
+ for(const f of V.ROSTER.slice(25)){
+  a.equal(f.file,f.motion);
+  const bytes=fs.readFileSync(path.resolve(__dirname,'../..',f.file));
+  a.equal(bytes.toString('ascii',8,12),'WEBP');a.ok(bytes[20]&16);
+  const w=bytes.readUIntLE(24,3)+1,h=bytes.readUIntLE(27,3)+1;
+  const poses=[f.still,...[.2,.48].map(p=>f.frames[V.pose(f.id,'sword','attack',p)]),...[.1,.5,.9].map(p=>f.frames[V.pose(f.id,'sword','hurt',p)])];
+  a.equal(new Set(poses.map(r=>r.slice(0,2).join(','))).size,6);
+  for(const [x,y,cw,ch,ax,ay,u] of poses){
+   a.ok(x>=0&&y>=0&&x+cw<=w&&y+ch<=h&&ax>0&&ax<cw&&ay>0&&ay<=ch&&u>0);
+  }
+  a.equal(V.pose(f.id,'sword','attack',.95),null);
+ }
+});
+test('weapon changes never select another set of poses',()=>{
+ for(const {id} of V.ROSTER)for(const action of ['idle','attack','qi','skill','super','hurt','guard','item','focus']){
+  for(const phase of [0,.28,.48,.73,.96]){
+   a.equal(new Set(V.WEAPONS.map(w=>V.pose(id,w,action,phase))).size,1);
+  }
+ }
+});
+test('ordinary opponents use the selectable roster without clones or CN pros',()=>{
+ const seen=new Set();
+ for(let week=1;week<=10;week++){
+  const s=E.newGame(['Игрок'],['katana'],'Север',[25]);s.week=week;
+  E.joinTournament(s,'rookie',0);E.finishTurn(s,0);
+  const t=s.tournaments[0],npc=t.participants.filter(p=>p.human==null);
+  const ids=npc.map(p=>p.fighter.skin);
+  a.equal(new Set(ids).size,31);a.ok(!ids.includes(25));
+  for(const id of ids){seen.add(id);a.ok(V.choices.some(f=>f.id===id&&!f.file.includes('npc-cn')));}
+  const m=E.TOURNAMENTS.pending(t)[0];E.startTournamentMatch(s,t.id,m.id);
+  const q=JSON.parse(JSON.stringify(s)).quest;
+  q.entrants.forEach((p,i)=>a.equal(q.duel[i].skin,p.human==null?p.fighter.skin:25));
+ }
+ a.equal(seen.size,42);
+});
+test('new contact fists reach the opponent in portrait and wide layouts',()=>{
+ for(const fighter of V.ROSTER.slice(25))for(const width of [320,390,540,1100]){
+  const layout=V.stageLayout(width,420,true);
+  const reach=layout.size*(fighter.lunge+fighter.reach*.92);
+  a.ok(reach>=layout.right-layout.left-.06*layout.size && reach<=layout.right-layout.left);
+ }
 });

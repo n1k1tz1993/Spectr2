@@ -183,3 +183,5 @@ body.expedition-open{background:#0b1019!important;overflow-x:hidden}body.expedit
 #expedition .ex-look-row .ex-look{display:block;width:100%;height:auto;margin:auto}
 #expedition .ex-picker select{width:100%}
 @media(max-width:680px){#expedition .ex-appearance{grid-template-columns:minmax(0,1fr)}}
+
+#expedition .ex-weapon-icon{display:inline-block;width:1.45em;height:1.45em;margin-right:.38em;vertical-align:-.34em;pointer-events:none}

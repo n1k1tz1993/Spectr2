@@ -8,21 +8,54 @@ function mount(s){let done,scheduled;const handlers={},values=new Map(s?[['spect
 function battle(){const s=E.newGame(['Первый','Второй','На базе'],['katana','ring','sword'],'Север',[0,1,2]);s.board=[E.campaignOffer('c2')];E.start(s,0,[0,1]);E.advance(s);E.storyCheck(s,0,'wits',20);E.advance(s);E.storyChoice(s,'fight');return s;}
 test('UI holds attacker until playback completes and rejects another action during playback',()=>{const ui=mount(battle());ui.click('action','attack');a.match(ui.root.innerHTML,/Действие выполняется/);a.match(ui.root.innerHTML,/Бой: Первый против/);a.equal(ui.saved().active,1);const saved=JSON.stringify(ui.saved());ui.click('action','attack');ui.click('select','2');a.equal(JSON.stringify(ui.saved()),saved);ui.finish();a.match(ui.root.innerHTML,/Ход: Второй/);a.doesNotMatch(ui.root.innerHTML,/На базе/);});
 test('last hit finishes visually before story outcome replaces combat',()=>{const s=battle();s.quest.enemy.hp=1;const ui=mount(s);ui.click('action','attack');a.match(ui.root.innerHTML,/ex-combat-canvas/);a.notEqual(ui.saved().quest.stage,'battle');ui.finish();a.doesNotMatch(ui.root.innerHTML,/ex-combat-canvas/);a.match(ui.root.innerHTML,/После столкновения/);});
-test('25 looks are selectable at creation',()=>{const ui=mount(null);a.equal((ui.root.innerHTML.match(/<select name="skin">([\s\S]*?)<\/select>/)[1].match(/<option/g)||[]).length,25);});
+test('43 looks are selectable at creation',()=>{const ui=mount(null);a.equal((ui.root.innerHTML.match(/<select name="skin">([\s\S]*?)<\/select>/)[1].match(/<option/g)||[]).length,43);});
 test('changing appearance in wardrobe preserves equipment and stats',()=>{const s=E.newGame(['А'],['sword'],'Север',[0]),ui=mount(s);ui.click('gear');a.match(ui.root.innerHTML,/ex-appearance/);ui.submit('ex-appearance',{skin:'14'});a.equal(ui.saved().party[0].skin,14);a.deepEqual(ui.saved().party[0].weapon,s.party[0].weapon);});
 
 test('autoplay animates its selected actor even if player selected a different hero',()=>{const s=battle();s.active=1;const ui=mount(s);ui.click('auto');ui.tick();a.match(ui.root.innerHTML,/Бой: Первый против/);a.match(ui.root.innerHTML,/Действие выполняется/);});
 test('new appearances are offered first and saved at creation and in the wardrobe',()=>{
  const roles=Object.fromEntries(Object.keys(E.ROLE_SKILLS).map(k=>['role_'+k,2]));
- for(let i=15;i<25;i++){
+ for(let i=15;i<43;i++){
   const ui=mount(null);
-  a.match(ui.root.innerHTML,/data-look="15"/);
+  a.match(ui.root.innerHTML,/data-look="25"/);
   ui.submit('ex-setup',{heroName:'Ника',region:'Азия',skin:String(i),weapon:'ring',effect:'stun',skillName:'Эхо',skillIcon:E.ICONS[0],ultName:'Пик',ultIcon:E.ICONS[1],mode:'solo',...roles});
   const s=ui.saved();a.equal(s.party[0].skin,i);
   const old=mount(s);old.click('gear');a.match(old.root.innerHTML,new RegExp('data-look="'+i+'"'));
-  const before=old.saved().party[0];const next=15+(i-14)%10;
+  const before=old.saved().party[0];const next=15+(i-14)%28;
   old.submit('ex-appearance',{skin:String(next)});
   a.deepEqual(old.saved().party[0],{...before,skin:next});
-  old.submit('ex-appearance',{skin:'25'});a.equal(old.saved().party[0].skin,next);
+  old.submit('ex-appearance',{skin:'43'});a.equal(old.saved().party[0].skin,next);
  }
+});
+test('mission attack and rage series show the equipped weapon icon',()=>{
+ const paths=new Set();
+ for(const {id,name} of E.WEAPONS){
+  const s=battle();s.party[s.active].weapon.type=id;
+  for(const stance of ['rage','bal']){
+   s.party[s.active].stance=stance;
+   const ui=mount(s),btn=ui.root.innerHTML.match(/data-ex="action" data-value="attack"[^>]*>(.*?)<\/button>/)[1];
+   a.ok(btn.includes('data-weapon="'+id+'"'));a.ok(btn.includes(name));
+   a.ok(btn.includes(stance==='rage'?'Серия':'Атака'));paths.add(btn.match(/<path d="([^"]+)/)[1]);
+  }
+ }
+ a.equal(paths.size,5);
+});
+test('in a duel the acting player owns the attack icon on either side',()=>{
+ const s=E.newGame(['Л','П'],['ring','spear'],'Север',[25,42]);
+ const tid=E.createTournament(s,{format:'knockout',size:4,bo:3});
+ E.joinTournament(s,tid,0);E.joinTournament(s,tid,1);
+ E.finishTurn(s,0);E.finishTurn(s,1);
+ const t=s.tournaments[0];E.startTournamentMatch(s,tid,E.TOURNAMENTS.pending(t)[0].id);
+ for(const side of [0,1]){
+  s.quest.side=side;s.quest.turn='party';s.quest.duel[side]=s.party[side];
+  a.ok(mount(s).root.innerHTML.includes('data-weapon="'+s.party[side].weapon.type+'"'));
+ }
+});
+test('sprite viewer cycles all appearances both ways and previews attack icons',()=>{
+ const script=fs.readFileSync(require.resolve('../../sprites.html'),'utf8').split('<script>').pop().split('</script>')[0];
+ const skin={selectedIndex:0,get value(){return V.choices[this.selectedIndex].id}},weapon={value:'sword'},attack={dataset:{action:'attack'}},prev={dataset:{step:'-1'}},next={dataset:{step:'1'}};
+ const selectors={'#skin':skin,'#stance':{value:'bal'},'#weapon':weapon,'[data-action="attack"]':attack};
+ let current;
+ vm.runInNewContext(script,{SpectrVisuals:{...V,mount:(_,s)=>{current=s.party[0].skin}},document:{querySelector:q=>selectors[q],querySelectorAll:q=>q==='select'?[weapon,skin]:q==='[data-step]'?[prev,next]:[attack]}});
+ a.equal(current,25);prev.onclick();a.equal(current,14);next.onclick();a.equal(current,25);
+ for(const id of V.WEAPONS){weapon.value=id;weapon.onchange();a.ok(attack.innerHTML.includes('data-weapon="'+id+'"'));a.equal(current,25);}
 });
