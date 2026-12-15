@@ -84,6 +84,39 @@ function attackIcon(type){
  const key=WEAPONS.includes(type)?type:'sword',[label,path]=iconPaths[key];
  return '<svg class="ex-weapon-icon" data-weapon="'+key+'" role="img" aria-label="'+label+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><title>'+label+'</title><path d="'+path+'"/></svg>';
 }
+// Source-space rectangles on the single transparent rank sheet.
+const crests={D:[1,149,384,478],C:[386,137,414,491],B:[797,121,440,523],A:[1235,108,460,536],S:[1696,51,476,604]};
+function rankBadge(rank){
+ const code=Object.hasOwn(crests,rank)?rank:'D';
+ return `<svg class="ex-crest" data-rank="${code}" role="img" aria-label="Ранг ${code}" viewBox="${crests[code].join(' ')}" overflow="hidden" preserveAspectRatio="none"><image width="2172" height="724" href="expedition/assets/v8/ranks.webp"/></svg>`;
+}
+const safeText=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function gauge(key,value,limit){
+ const max=Math.max(1,Math.round(limit)||1),v=Math.min(max,Math.max(0,Math.round(value)||0)),hp=key==='hp';
+ return `<div class="ex-gauge ${key}" role="meter" aria-label="${hp?'Здоровье':'Ци'}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${v}" style="--level:${100*v/max}%"><div class="ex-track"><i></i></div><div class="ex-reading"><b>${hp?'HP':'Ци'}</b><span><strong>${v}</strong> / ${max}</span></div></div>`;
+}
+function fighterHud(f,side,rank,status=''){
+ const rogue=f.npc?.status==='R',bounty=f.npc?.bounty;
+ const title=rogue?'Награда':'Рейтинг',score=rogue?bounty:f.rating;
+ const value=Number.isFinite(score)?score:'—',suffix=rogue&&value!=='—'?' крипты':'';
+ return `<div class="ex-hud ${side==='right'?'right':'left'}">
+  <div class="ex-bio">${rankBadge(rank)}<div class="ex-id"><b title="${safeText(f.name)}">${safeText(f.name)}</b><small aria-label="${title} ${value}${suffix}">${title} <strong>${value}${suffix}</strong></small></div></div>
+  ${gauge('hp',f.hp,f.maxHp??f.hp)}${gauge('qi',f.qi,100)}
+  ${status?'<div class="ex-effects" title="'+safeText(status)+'">'+safeText(status)+'</div>':''}
+ </div>`;
+}
+// Only present a hit once its contact frame is on screen. Never change combat state.
+function showHit(stage,replay){
+ const bar=stage?.querySelector?.('.ex-hud.'+(replay.actor==='left'?'right':'left')+' .ex-gauge.hp');
+ if(!bar)return;
+ const before=Number(bar.getAttribute('aria-valuenow')),max=Number(bar.getAttribute('aria-valuemax'));
+ const hp=Math.max(0,before-replay.damage);
+ bar.style.setProperty('--before',100*before/max+'%');
+ bar.style.setProperty('--level',100*hp/max+'%');
+ bar.setAttribute('aria-valuenow',hp);
+ bar.querySelector('strong').textContent=hp;
+ bar.classList.add('ex-loss');
+}
 function pose(id,w,a,p){
  if(a==='guard')return 'guard';
  if(a==='focus'||a==='item'){
@@ -156,13 +189,13 @@ function mount(canvas,s,replay,onDone){if(!canvas?.getContext)return ()=>{};cons
   if((acting?typeof f==='number':replay?.damage>0))paths[4+i]=style.motion;
  });
  const waiting=setTimeout(()=>{if(!dead){canvas.setAttribute('aria-label','Загрузка спрайтов. Проверьте соединение.');}},3000);
- function begin(){if(dead||began)return;began=true;
+ function begin(){if(dead||began)return;began=true;let hitShown=false;
  function tile(img,col,row,cols,rows,x,y,size,flip=false,alpha=1){if(!img)return;const sw=img.width/cols,sh=img.height/rows;ctx.save();ctx.globalAlpha=alpha;ctx.translate(x,y);if(flip)ctx.scale(-1,1);ctx.drawImage(img,col*sw+.5,row*sh+.5,sw-1,sh-1,-size/2,-size,size,size);ctx.restore();}
  function render(now){if(dead)return;raf=requestAnimationFrame(render);if(document.hidden)return;if(now-last<(replay?30:65))return;last=now;if(start===null)start=now;
  const elapsed=now-start,p=replay?Math.min(1,elapsed/duration):0,rect=canvas.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1),w=rect.width,h=rect.height;
  if(!w||!h)return;if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
  const layout=stageLayout(w,h,true),{size,floor}=layout,impact=.48,activeHit=replay&&replay.damage>0&&p>=impact&&p<.95;
- const stage=canvas.closest('.ex-stage-v8');if(stage)stage.dataset.impact=activeHit&&!reduced&&replay.action==='super'?'true':'false';
+ const stage=canvas.closest('.ex-stage-v8');if(!hitShown&&replay?.damage>0&&p>=impact){showHit(stage,replay);hitShown=true;}if(stage)stage.dataset.impact=activeHit&&!reduced&&replay.action==='super'?'true':'false';
  [left,right].forEach((fighter,i)=>{const side=i===0?'left':'right',acting=replay?.actor===side,receiving=replay&&replay.actor!==side&&activeHit;
  const a=acting?replay.action:fighter.guard?'guard':receiving?'hurt':'idle';let phase=acting?p:receiving?(p-impact)/(.95-impact):0;
  if(acting&&replay.series)phase=Math.min(.999,(p*5)%1);
@@ -205,5 +238,5 @@ function mount(canvas,s,replay,onDone){if(!canvas?.getContext)return ()=>{};cons
  if(!replay)begin();
  return ()=>{dead=true;clearTimeout(waiting);clearTimeout(fallback);cancelAnimationFrame(raf);};
 }
-return {WEAPONS,ROSTER,choices,attackIcon,pose,stageLayout,auraFrame,combatants,plan,mount,preview,skin,weapon};
+return {WEAPONS,ROSTER,choices,rankBadge,fighterHud,attackIcon,pose,stageLayout,auraFrame,combatants,plan,mount,preview,skin,weapon};
 });

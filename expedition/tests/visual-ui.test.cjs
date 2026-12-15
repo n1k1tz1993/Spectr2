@@ -68,3 +68,32 @@ test('pose controls are available at creation and in the wardrobe, without retir
   a.doesNotMatch(opts,/value="(?:[0-9]|1[0-4]|41)"|Медные кудри/);a.match(opts,/value="42"/);
  }
 });
+test('combat HUD uses the fighter rank, official rating, HP and Qi on both sides',()=>{
+ for(const [xp,rank] of [[0,'D'],[100,'C'],[300,'B'],[600,'A'],[1000,'S']]){
+  const s=battle(),h=s.party[s.active];
+  Object.assign(h,{xp,rating:1432,qi:38,hp:123,name:'<Герой>'});
+  Object.assign(s.quest.enemy,{class:'A+',maxHp:500,hp:310,qi:0});
+  const html=mount(s).root.innerHTML.split('<div class="ex-stage-v8">')[1].split('<canvas')[0];
+  a.deepEqual([...html.matchAll(/data-rank="([DCBAS])"/g)].map(m=>m[1]),[rank,'A']);
+  a.ok(html.includes('Рейтинг 1432'));a.ok(html.includes('Рейтинг —'));
+  a.ok(html.includes('&lt;Герой&gt;'));a.ok(!html.includes('<Герой>'));
+  a.deepEqual([...html.matchAll(/aria-valuemax="(\d+)" aria-valuenow="(\d+)"/g)].map(m=>m.slice(1).map(Number)),[[E.stats(h).hp,123],[100,38],[500,310],[100,0]]);
+ }
+});
+test('tournament HUD keeps the two competitors and their ratings in place across turns',()=>{
+ const s=E.newGame(['Р','Л'],['ring','spear'],'Азия',[25,42]);
+ s.party[0].rating=1255;s.party[1].rating=988;s.party[1].xp=600;
+ const id=E.createTournament(s,{format:'knockout',size:4,bo:1,finalBo:3});
+ E.joinTournament(s,id,0);E.joinTournament(s,id,1);E.finishTurn(s,0);E.finishTurn(s,1);
+ E.startTournamentMatch(s,id,E.TOURNAMENTS.pending(s.tournaments[0])[0].id);
+ s.quest.duel.forEach((f,i)=>{f.rating=s.party[i].rating;});
+ for(const side of [0,1]){
+  s.quest.side=side;
+  const html=mount(s).root.innerHTML;
+  a.deepEqual([...html.matchAll(/aria-label="Рейтинг (\d+)"/g)].map(m=>+m[1]),s.quest.duel.map(f=>f.rating));
+ }
+});
+test('a renegade bounty takes the place of rating',()=>{
+ const s=battle();s.quest.enemy.npc={status:'R',class:'B',bounty:1200};s.quest.enemy.class='B';
+ a.match(mount(s).root.innerHTML,/Награда 1200 крипты/);
+});

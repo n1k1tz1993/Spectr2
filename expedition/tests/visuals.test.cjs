@@ -206,3 +206,26 @@ test('guard stays visible during an incoming hit, both sides load the correct ro
   stop();
  }
 });
+test('five rank emblems are available offline, health loss is clamped',()=>{
+ const fs=require('node:fs'),path=require('node:path'),base=path.join(__dirname,'../..');
+ const file='expedition/assets/v8/ranks.webp';
+ a.ok(fs.readFileSync(path.join(base,'sw.js'),'utf8').includes(file));
+ a.equal(fs.readFileSync(path.join(base,file)).toString('ascii',8,12),'WEBP');
+ const css=fs.readFileSync(path.join(base,'expedition/style.css'),'utf8');
+ for(const rank of 'DCBAS')a.ok(css.includes('[data-rank="'+rank+'"]'));
+ const html=V.fighterHud({name:'<b>',hp:-10,qi:150,maxHp:300,rating:0},'left','D');
+ a.ok(html.includes('Рейтинг 0'));a.ok(html.includes('aria-valuenow="0"'));a.ok(html.includes('aria-valuenow="100"'));
+});
+test('one visible HP change at contact on the target side leaves combat data alone',async()=>{
+ const vm=require('node:vm'),fs=require('node:fs');let raf;
+ const bar={attrs:{'aria-valuenow':72,'aria-valuemax':100},getAttribute(k){return this.attrs[k]},setAttribute(k,v){this.attrs[k]=v},style:{setProperty(){}},querySelector(){return {}},classList:{add(){}}};
+ const stage={dataset:{},querySelector(s){a.ok(s.includes('.right'));return bar}};
+ const ctx={save(){},restore(){},translate(){},scale(){},setTransform(){},clearRect(){},fillText(){},strokeText(){},drawImage(){}};
+ const canvas={width:360,height:320,getContext:()=>ctx,getBoundingClientRect:()=>({width:360,height:320}),closest:()=>stage,setAttribute(){}};
+ const env={module:{exports:{}},Image:class{set src(url){this.width=1536;this.height=1024;this.onload();}},window:{devicePixelRatio:1},document:{hidden:false},setTimeout:()=>0,clearTimeout(){},requestAnimationFrame:fn=>{raf=fn;return 1},cancelAnimationFrame(){}};
+ vm.runInNewContext(fs.readFileSync(require.resolve('../visuals.js'),'utf8'),env);
+ const right={skin:42,hp:72};
+ const stop=env.module.exports.mount(canvas,{},{left:{skin:15},right,actor:'left',duration:1000,action:'attack',damage:42},()=>{});
+ await new Promise(resolve=>setImmediate(resolve));raf(0);raf(400);a.equal(bar.attrs['aria-valuenow'],72);
+ raf(500);raf(700);a.equal(bar.attrs['aria-valuenow'],30);a.equal(right.hp,72);stop();
+});
