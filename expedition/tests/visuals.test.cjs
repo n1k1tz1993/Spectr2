@@ -1,15 +1,27 @@
 const test=require('node:test'),a=require('node:assert/strict');
 const V=require('../visuals.js'),E=require('../engine.js');
-test('15 independent appearances each support all five weapons and real animation frames',()=>{
- a.equal(V.ROSTER.length,42);a.equal(new Set(V.ROSTER.map(x=>x.file)).size,42);
- for(let skin=0;skin<15;skin++)for(const weapon of V.WEAPONS){
-  a.equal(V.frames(weapon,'attack').length,4);a.deepEqual(V.frames(weapon,'super'),V.frames(weapon,'attack'));
-  a.deepEqual(V.frames(weapon,'qi'),V.frames(weapon,'attack'));
-  a.equal(V.frames(weapon,'item').length,3);a.equal(V.frames(weapon,'hurt').length,3);
-  for(const action of ['idle','attack','qi','super','item','hurt','guard','focus'])for(const f of V.frames(weapon,action))a.ok(f>=0&&f<60);
+const ids=[...Array.from({length:26},(_,i)=>15+i),42];
+test('the 27 remaining styles keep their save IDs, with a working fallback for mission enemies',()=>{
+ a.deepEqual(V.ROSTER.map(f=>f.id),ids);
+ a.equal(new Set(V.ROSTER.map(x=>x.file)).size,27);
+ for(let i=0;i<100;i++)a.ok(ids.includes(V.skin({name:'NPC'+i})));
+ for(const {id} of V.ROSTER)for(const w of V.WEAPONS){
+  for(const p of [0,.28,.48,.73,.96])for(const action of ['qi','skill','super'])a.equal(V.pose(id,w,action,p),V.pose(id,w,'attack',p));
  }
- a.notDeepEqual(V.frames('sword','attack'),V.frames('ring','attack'));
- a.deepEqual(V.frames('sword','item'),V.frames('spear','item'));
+});
+test('retired appearances migrate consistently in all saved battles and preserve progress',()=>{
+ for(let id=0;id<15;id++){
+  const s=E.newGame(['Р','А'],['ring','spear'],'Азия',[25,42]);
+  Object.assign(s.party[0],{skin:id,xp:888,coins:232,pack:['med']});
+  const fighter={skin:id,name:'A'},q={duel:[fighter,{skin:42}],templates:[fighter],entrants:[{fighter}],enemy:fighter};
+  s.quest=q;s.tournaments=[{participants:[{fighter}]}];
+  const out=E.migrate(JSON.parse(JSON.stringify(s))),look=out.party[0].skin;
+  a.ok(ids.includes(look));a.equal(look,V.skin({skin:id}));
+  a.equal(out.party[1].skin,42);
+  for(const k of ['name','weapon','xp','coins','pack'])a.deepEqual(out.party[0][k],s.party[0][k]);
+  for(const h of [out.quest.duel[0],out.quest.templates[0],out.quest.entrants[0].fighter,out.tournaments[0].participants[0].fighter,out.quest.enemy])a.equal(h.skin,look);
+  a.equal(E.migrate(out).party[0].skin,look);
+ }
 });
 test('playback retains the actual attacker while engine selects the next participant',()=>{
  const s=E.newGame(['Не участник','Первый','Второй'],['sword','katana','ring'],'Север');
@@ -24,10 +36,9 @@ test('boss hits show the struck squad member, not unrelated selected hero',()=>{
  const p=V.plan(before,after,'boss');a.equal(p.actor,'right');a.equal(p.left.name,'B');a.equal(p.damage,30);
 });
 test('victory transition preserves last strike animation and frame boundaries',()=>{
- const before={active:0,party:[{name:'A',skin:14,hp:100,weapon:{type:'ring'}}],quest:{stage:'battle',turn:'party',enemy:{name:'B',hp:30,maxHp:30}}};
+ const before={active:0,party:[{name:'A',skin:24,hp:100,weapon:{type:'ring'}}],quest:{stage:'battle',turn:'party',enemy:{name:'B',hp:30,maxHp:30}}};
  const after=structuredClone(before);after.quest.stage='outcome';after.quest.enemy.hp=0;
- const p=V.plan(before,after,'super');a.equal(p.action,'super');a.equal(p.damage,30);a.equal(p.left.skin,14);
- a.equal(V.frameAt('ring','super',0),11);a.equal(V.frameAt('ring','super',.999),14);
+ const p=V.plan(before,after,'super');a.equal(p.action,'super');a.equal(p.damage,30);a.equal(p.left.skin,24);
  a.equal(V.auraFrame('rage',0).row,0);a.equal(V.auraFrame('bal',0).row,1);a.equal(V.auraFrame('guard',0).row,2);
 });
 test('tournament view keeps the same screen sides across alternating turns',()=>{
@@ -37,9 +48,16 @@ test('tournament view keeps the same screen sides across alternating turns',()=>
  const after=structuredClone(s);after.quest.side=0;after.quest.duel[0].hp=80;
  const p=V.plan(s,after,'qi');a.equal(p.actor,'right');a.equal(p.damage,20);
 });
-test('all 15 PNG atlases have 60 valid calibrated rectangles and transparent PNG headers',()=>{
- const fs=require('node:fs'),path=require('node:path'),meta=require('../atlas-metadata.js');a.equal(Object.keys(meta).length,15);
- for(const c of V.ROSTER.slice(0,15)){const png=fs.readFileSync(path.join(__dirname,'../..',c.file)),w=png.readUInt32BE(16),h=png.readUInt32BE(20);a.equal(png.toString('hex',0,8),'89504e470d0a1a0a');a.equal(png[25],6);a.equal(meta[c.id].rects.length,60);for(const [x,y,cw,ch,ax,ay] of meta[c.id].rects){a.ok(x>=0&&y>=0&&cw>0&&ch>0&&x+cw<=w&&y+ch<=h);a.ok(ax>=0&&ax<=cw&&ay>0&&ay<=ch);}}
+test('old atlases, their metadata and retired support sheets are gone',()=>{
+ const fs=require('node:fs'),path=require('node:path'),base=path.join(__dirname,'../..');
+ for(const file of ['index.html','sprites.html','sw.js'])a.doesNotMatch(fs.readFileSync(path.join(base,file),'utf8'),/atlas-metadata/);
+ a.ok(!fs.readdirSync(path.join(base,'expedition/assets/v8')).some(x=>/^hero-/.test(x)));
+ const sheets=fs.readdirSync(path.join(base,'expedition/assets/v8/players')).filter(x=>x.startsWith('poses-'));
+ a.equal(sheets.length,14);
+ for(const sheet of sheets){
+  const styles=V.choices.filter(f=>f.support.endsWith('/'+sheet));
+  a.ok(styles.length>0);a.equal(Math.min(...styles.map(f=>f.poses.item[1])),0);
+ }
 });
 test('portrait orientation is the default and no turn-device gate remains',()=>{const fs=require('node:fs'),path=require('node:path'),base=path.join(__dirname,'../..');a.equal(JSON.parse(fs.readFileSync(path.join(base,'manifest.webmanifest'))).orientation,'portrait');for(const file of ['expedition/style.css','expedition/npc-demo.css'])a.doesNotMatch(fs.readFileSync(path.join(base,file),'utf8'),/visibility:hidden|pointer-events:none.*ex-shell/);for(const file of ['npc-demo.html','sprites.html','expedition/ui.js'])a.doesNotMatch(fs.readFileSync(path.join(base,file),'utf8'),/Поверните (устройство|экран)/);});
 test('melee spacing follows sprite scale, including narrow portrait canvases',()=>{
@@ -59,9 +77,9 @@ test('slow images become visible even after animation loading fallback expires',
 });
 test('10 personal styles use their own drawn attack and hurt in both directions with any gear',()=>{
  const fs=require('node:fs'),path=require('node:path');
- const fighters=V.ROSTER.slice(15,25);a.equal(fighters.length,10);
+ const fighters=V.ROSTER.slice(0,10);a.equal(fighters.length,10);
  for(const f of fighters){
-  a.equal(V.skin({skin:f.id}),f.id);a.equal(V.ROSTER[f.id],f);
+  a.equal(V.skin({skin:f.id}),f.id);a.equal(V.ROSTER[f.id-15],f);
   for(const w of V.WEAPONS){
    for(const action of ['attack','skill','qi','super']) {
     a.deepEqual([.2,.48,.8].map(p=>V.pose(f.id,w,action,p)),[0,1,2]);
@@ -80,15 +98,13 @@ test('10 personal styles use their own drawn attack and hurt in both directions 
    }
   }
  }
- for(let i=0;i<15;i++)a.equal(V.pose(i,'spear','attack',.48),V.frameAt('ring','attack',.48));
- a.ok(V.skin({name:'NPC'})<15);
 });
 test('17 new sheets contain separate ready, wind-up, contact and three recoil frames',()=>{
  const fs=require('node:fs'),path=require('node:path');
- a.equal(V.choices.length,42);
- a.equal(new Set(V.choices.map(f=>f.id)).size,42);
+ a.equal(V.choices.length,27);
+ a.equal(new Set(V.choices.map(f=>f.id)).size,27);
  a.deepEqual(V.choices.slice(0,17).map(f=>f.id),[...Array.from({length:16},(_,i)=>25+i),42]);
- for(const f of V.ROSTER.slice(25)){
+ for(const f of V.ROSTER.slice(10)){
   a.equal(f.file,f.motion);
   const bytes=fs.readFileSync(path.resolve(__dirname,'../..',f.file));
   a.equal(bytes.toString('ascii',8,12),'WEBP');a.ok(bytes[20]&16);
@@ -108,23 +124,24 @@ test('weapon changes never select another set of poses',()=>{
   }
  }
 });
-test('ordinary opponents use the selectable roster without clones or CN pros',()=>{
+test('ordinary opponents use the selectable roster before repeating and never copy the player or CN pros',()=>{
  const seen=new Set();
  for(let week=1;week<=10;week++){
   const s=E.newGame(['Игрок'],['katana'],'Север',[25]);s.week=week;
   E.joinTournament(s,'rookie',0);E.finishTurn(s,0);
   const t=s.tournaments[0],npc=t.participants.filter(p=>p.human==null);
   const ids=npc.map(p=>p.fighter.skin);
-  a.equal(new Set(ids).size,31);a.ok(!ids.includes(25));
+  a.equal(ids.length,31);a.equal(new Set(ids).size,26);
+  for(const id of ids)a.ok(ids.filter(n=>n===id).length<=2);a.ok(!ids.includes(25));
   for(const id of ids){seen.add(id);a.ok(V.choices.some(f=>f.id===id&&!f.file.includes('npc-cn')));}
   const m=E.TOURNAMENTS.pending(t)[0];E.startTournamentMatch(s,t.id,m.id);
   const q=JSON.parse(JSON.stringify(s)).quest;
   q.entrants.forEach((p,i)=>a.equal(q.duel[i].skin,p.human==null?p.fighter.skin:25));
  }
- a.equal(seen.size,41);
+ a.equal(seen.size,26);
 });
 test('new contact fists reach the opponent in portrait and wide layouts',()=>{
- for(const fighter of V.ROSTER.slice(25))for(const width of [320,390,540,1100]){
+ for(const fighter of V.ROSTER.slice(10))for(const width of [320,390,540,1100]){
   const layout=V.stageLayout(width,420,true);
   const reach=layout.size*(fighter.lunge+fighter.reach*.92);
   a.ok(reach>=layout.right-layout.left-.06*layout.size && reach<=layout.right-layout.left);
@@ -134,8 +151,12 @@ test('every selectable fighter has three unique, transparent auxiliary poses and
  const fs=require('node:fs'),path=require('node:path'),seen=new Set();
  for(const f of V.choices){
   const buf=fs.readFileSync(path.resolve(__dirname,'../..',f.support));
-  a.equal(buf.toString('ascii',8,12),'WEBP');a.ok(buf[20]&16);
-  const w=buf.readUIntLE(24,3)+1,h=buf.readUIntLE(27,3)+1;
+  a.equal(buf.toString('ascii',8,12),'WEBP');
+  // The split, single-row sheet uses lossless VP8L. Paired sheets use VP8X.
+  const lossless=buf.toString('ascii',12,16)==='VP8L',bits=buf.readUInt32LE(21);
+  a.ok(lossless?bits&(1<<28):buf[20]&16);
+  const w=1+(lossless?bits&16383:buf.readUIntLE(24,3));
+  const h=1+(lossless?(bits>>>14)&16383:buf.readUIntLE(27,3));
   for(const action of ['item','focus','guard']){
    a.equal(V.pose(f.id,'spear',action,.5),action);
    const [x,y,cw,ch,ax,ay,unit]=f.poses[action];
@@ -145,7 +166,7 @@ test('every selectable fighter has three unique, transparent auxiliary poses and
   for(const p of [0,.16,.4,.52,.78,1])a.equal(V.pose(f.id,'ring','attack',p),V.pose(f.id,'sword','super',p));
   a.equal(V.pose(f.id,'ring','guard',0),'guard');
  }
- a.equal(seen.size,126);
+ a.equal(seen.size,81);
 });
 test('retired 41 maps to 23 in saves, 42 stays intact including mid-series',()=>{
  const s=E.newGame(['Р','А'],['ring','spear'],'Азия',[23,42]);s.party[0].skin=41;
@@ -172,15 +193,15 @@ test('guard stays visible during an incoming hit, both sides load the correct ro
  let raf;
  const ctx={save(){},restore(){},translate(){},scale(){},setTransform(){},clearRect(){},fillText(){},strokeText(){},drawImage(img,...args){if(img.url.includes('poses-'))calls.push([img.url,...args.slice(0,4)]);}};
  const canvas={width:360,height:320,getContext:()=>ctx,getBoundingClientRect:()=>({width:360,height:320}),closest:()=>null,setAttribute(){}};
- const env={module:{exports:{}},Image:class{set src(url){this.url=url;this.width=1536;this.height=1024;this.onload();}},window:{devicePixelRatio:1,SpectrAtlas:require('../atlas-metadata.js')},document:{hidden:false},setTimeout:()=>0,clearTimeout(){},requestAnimationFrame:fn=>{raf=fn;return 1},cancelAnimationFrame(){}};
+ const env={module:{exports:{}},Image:class{set src(url){this.url=url;this.width=1536;this.height=1024;this.onload();}},window:{devicePixelRatio:1},document:{hidden:false},setTimeout:()=>0,clearTimeout(){},requestAnimationFrame:fn=>{raf=fn;return 1},cancelAnimationFrame(){}};
  vm.runInNewContext(fs.readFileSync(require.resolve('../visuals.js'),'utf8'),env);
- const api=env.module.exports,left={skin:0,guard:60},right={skin:42};
+ const api=env.module.exports,left={skin:15,guard:60},right={skin:42};
  for(const action of ['guard','item','focus','attack']){
   calls.length=0;
   const stop=api.mount(canvas,{}, {left,right,actor:'right',duration:900,damage:action==='attack'?21:0,action},()=>{});
   await new Promise(resolve=>setImmediate(resolve));raf(0);calls.length=0;raf(450);
   const expected=(id,key)=>{const f=V.choices.find(x=>x.id===id);return [f.support,...f.poses[key].slice(0,4)];};
-  a.deepEqual(calls[0],expected(0,'guard'));
+  a.deepEqual(calls[0],expected(15,'guard'));
   if(action!=='attack')a.deepEqual(calls[1],expected(42,action));
   stop();
  }
