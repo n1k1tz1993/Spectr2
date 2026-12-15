@@ -1,14 +1,14 @@
 // Scope-specific cache: never remove the original Spectr caches.
 const PREFIX = 'spectr2-' + new URL(self.registration.scope).pathname + '-';
-const CACHE = PREFIX + 'shell-v24';
-const FILES = ['./', './index.html', './manifest.webmanifest', './expedition/world.js?v=8.11', './expedition/tournaments.js?v=8.11', './expedition/portraits.js?v=8.11', './expedition/engine.js?v=8.11', './expedition/visuals.js?v=8.11', './expedition/ui.js?v=8.11', './expedition/style.css?v=8.11', './expedition/assets/v8/ranks.webp', ...Array.from({length:9},(_,i)=>'./expedition/assets/v8/faces/'+i+'.webp'), './expedition/assets/fighters.png', './expedition/assets/scenes.png'];
+const CACHE = PREFIX + 'shell-v35';
+const FILES = ['./', './index.html', './manifest.webmanifest', './expedition/world.js?v=8.12', './expedition/tournaments.js?v=8.12', './expedition/portraits.js?v=8.12', './expedition/engine.js?v=8.16', './expedition/visuals.js?v=8.12', './expedition/ui.js?v=8.16', './expedition/style.css?v=8.16', './expedition/assets/v8/ranks.webp', './expedition/assets/v8/bureau-bosses.png', './expedition/assets/v8/arenas/daily.webp', './expedition/assets/v8/arenas/league.webp', './expedition/assets/v8/arenas/world.webp', './expedition/assets/v8/arenas/forest.webp', ...Array.from({length:9},(_,i)=>'./expedition/assets/v8/faces/'+i+'.webp'), './expedition/assets/fighters.png', './expedition/assets/scenes.png', './data/teams.json'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith(PREFIX) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || !url.href.startsWith(self.registration.scope)) return;
   e.respondWith(fetch(e.request).then(async response => {
-    if (response.ok && (FILES.some(p => new URL(p, self.registration.scope).href === url.href) || url.pathname.startsWith(new URL('./expedition/assets/v8/', self.registration.scope).pathname))) {
+    if (response.ok && (FILES.some(p => new URL(p, self.registration.scope).href === url.href) || (url.pathname.startsWith(new URL('./expedition/assets/v8/', self.registration.scope).pathname) || url.pathname.startsWith(new URL('./img/team/', self.registration.scope).pathname)))) {
       const cache = await caches.open(CACHE); await cache.put(e.request, response.clone());
     }
     return response;

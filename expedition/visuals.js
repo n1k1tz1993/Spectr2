@@ -139,6 +139,9 @@ function pose(id,w,a,p){
  return null;
 }
 function hash(s){return Array.from(String(s||'')).reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,7);}
+const BOSS_SHEETS=[[[0,0,290,307,183,303,295],[290,0,420,307,280,301,295],[710,0,314,307,178,301,295]],[[0,307,290,306,185,302,296],[290,307,420,306,289,299,296],[710,307,314,306,170,300,296]],[[0,613,290,305,183,300,296],[290,613,420,305,281,299,296],[710,613,314,305,112,299,296]],[[0,918,290,310,184,305,302],[290,918,420,310,288,301,302],[710,918,314,310,138,301,302]],[[0,1228,290,308,143,300,298],[290,1228,420,308,280,300,298],[710,1228,314,308,121,299,298]]];
+const bossStyles=BOSS_SHEETS.map(([idle,attack,hurt],i)=>({id:'inside'+i,file:'expedition/assets/v8/bureau-bosses.png',motion:'expedition/assets/v8/bureau-bosses.png',still:idle,frames:[idle,attack,idle,hurt,hurt,hurt],reach:.46,lunge:.02,hitHeight:.74}));
+function fighterStyle(f){const k=f?.npc?.id;return (typeof k==='string'&&/^inside[0-4]$/.test(k)?bossStyles[Number(k.slice(-1))]:null)||byId.get(skin(f));}
 function skin(f){
  if(byId.has(f?.skin))return f.skin;
  if(f?.skin!=null)return catalog.activeLook(f.skin);
@@ -188,7 +191,7 @@ function mount(canvas,s,replay,onDone){if(!canvas?.getContext)return ()=>{};cons
  const pair=replay||combatants(s),left=pair.left,right=pair.right;
  const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
  const duration=replay?(reduced?250:replay.duration):0;
- const styles=[byId.get(skin(left)),byId.get(skin(right))];
+ const styles=[fighterStyle(left),fighterStyle(right)];
  const paths=[styles[0].file,styles[1].file,'expedition/assets/v8/aura.png','expedition/assets/v8/effects.png'];
  // Shared sheets reuse the cached idle texture. Separate motion files load on demand.
  styles.forEach((style,i)=>{
@@ -249,5 +252,5 @@ function mount(canvas,s,replay,onDone){if(!canvas?.getContext)return ()=>{};cons
  if(!replay)begin();
  return ()=>{dead=true;clearTimeout(waiting);clearTimeout(fallback);cancelAnimationFrame(raf);};
 }
-return {WEAPONS,ROSTER,choices,portraits,options:catalog.options,portrait,rankBadge,fighterHud,attackIcon,pose,stageLayout,auraFrame,combatants,plan,mount,preview,skin,weapon};
+return {WEAPONS,ROSTER,bossStyles,fighterStyle,choices,portraits,options:catalog.options,portrait,rankBadge,fighterHud,attackIcon,pose,stageLayout,auraFrame,combatants,plan,mount,preview,skin,weapon};
 });
