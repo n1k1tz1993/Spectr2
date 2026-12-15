@@ -174,3 +174,12 @@ body.expedition-open{background:#0b1019!important;overflow-x:hidden}body.expedit
 #expedition .ex-command-v8{flex:1;min-height:0;overflow:hidden}
 #expedition .ex-command-content{overflow:auto;overscroll-behavior:contain}
 @media(max-height:600px){#expedition.ex-in-combat .ex-shell{height:auto;min-height:100dvh;overflow:visible}#expedition .ex-command-v8{flex:none;overflow:visible}#expedition .ex-command-content{overflow:visible}}
+
+/* Portrait selector shared by creation and wardrobe. */
+#expedition .ex-appearance{grid-template-columns: minmax(0,320px) minmax(0,420px)}
+#expedition .ex-picker{width:min(100%,320px);margin:8px auto 16px}
+#expedition .ex-look-row{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;align-items:center}
+#expedition .ex-look-row .ex-btn{width:44px;height:48px;line-height:1;font-size:28px!important;padding:0}
+#expedition .ex-look-row .ex-look{display:block;width:100%;height:auto;margin:auto}
+#expedition .ex-picker select{width:100%}
+@media(max-width:680px){#expedition .ex-appearance{grid-template-columns:minmax(0,1fr)}}

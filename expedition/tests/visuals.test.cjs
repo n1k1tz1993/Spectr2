@@ -1,7 +1,7 @@
 const test=require('node:test'),a=require('node:assert/strict');
 const V=require('../visuals.js'),E=require('../engine.js');
 test('15 independent appearances each support all five weapons and real animation frames',()=>{
- a.equal(V.ROSTER.length,15);a.equal(new Set(V.ROSTER.map(x=>x.file)).size,15);
+ a.equal(V.ROSTER.length,25);a.equal(new Set(V.ROSTER.map(x=>x.file)).size,25);
  for(let skin=0;skin<15;skin++)for(const weapon of V.WEAPONS){
   a.equal(V.frames(weapon,'attack').length,4);a.equal(V.frames(weapon,'super').length,5);
   a.deepEqual(V.frames(weapon,'qi'),V.frames(weapon,'attack'));
@@ -39,7 +39,7 @@ test('tournament view keeps the same screen sides across alternating turns',()=>
 });
 test('all 15 PNG atlases have 60 valid calibrated rectangles and transparent PNG headers',()=>{
  const fs=require('node:fs'),path=require('node:path'),meta=require('../atlas-metadata.js');a.equal(Object.keys(meta).length,15);
- for(const c of V.ROSTER){const png=fs.readFileSync(path.join(__dirname,'../..',c.file)),w=png.readUInt32BE(16),h=png.readUInt32BE(20);a.equal(png.toString('hex',0,8),'89504e470d0a1a0a');a.equal(png[25],6);a.equal(meta[c.id].rects.length,60);for(const [x,y,cw,ch,ax,ay] of meta[c.id].rects){a.ok(x>=0&&y>=0&&cw>0&&ch>0&&x+cw<=w&&y+ch<=h);a.ok(ax>=0&&ax<=cw&&ay>0&&ay<=ch);}}
+ for(const c of V.ROSTER.slice(0,15)){const png=fs.readFileSync(path.join(__dirname,'../..',c.file)),w=png.readUInt32BE(16),h=png.readUInt32BE(20);a.equal(png.toString('hex',0,8),'89504e470d0a1a0a');a.equal(png[25],6);a.equal(meta[c.id].rects.length,60);for(const [x,y,cw,ch,ax,ay] of meta[c.id].rects){a.ok(x>=0&&y>=0&&cw>0&&ch>0&&x+cw<=w&&y+ch<=h);a.ok(ax>=0&&ax<=cw&&ay>0&&ay<=ch);}}
 });
 test('portrait orientation is the default and no turn-device gate remains',()=>{const fs=require('node:fs'),path=require('node:path'),base=path.join(__dirname,'../..');a.equal(JSON.parse(fs.readFileSync(path.join(base,'manifest.webmanifest'))).orientation,'portrait');for(const file of ['expedition/style.css','expedition/npc-demo.css'])a.doesNotMatch(fs.readFileSync(path.join(base,file),'utf8'),/visibility:hidden|pointer-events:none.*ex-shell/);for(const file of ['npc-demo.html','sprites.html','expedition/ui.js'])a.doesNotMatch(fs.readFileSync(path.join(base,file),'utf8'),/Поверните (устройство|экран)/);});
 test('melee spacing follows sprite scale, including narrow portrait canvases',()=>{
@@ -56,4 +56,30 @@ test('slow images become visible even after animation loading fallback expires',
  for(const t of timers.filter(t=>t.ms>=8000))t.fn();await Promise.resolve();await Promise.resolve();
  for(const img of imgs)img.onload();await Promise.resolve();await Promise.resolve();await Promise.resolve();
  a.ok(rafs.length);rafs.shift()(100);a.ok(draws>=4,'late arriving textures must still be rendered');
+});
+test('10 personal styles use their own drawn attack and hurt in both directions with any gear',()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const fighters=V.ROSTER.slice(15);a.equal(fighters.length,10);
+ for(const f of fighters){
+  a.equal(V.skin({skin:f.id}),f.id);a.equal(V.ROSTER[f.id],f);
+  for(const w of V.WEAPONS){
+   for(const action of ['attack','skill','qi','super']) {
+    a.deepEqual([.2,.48,.8].map(p=>V.pose(f.id,w,action,p)),[0,1,2]);
+   }
+   a.deepEqual([.05,.5,.95].map(p=>V.pose(f.id,w,'hurt',p)),[3,4,5]);
+   for(const action of ['idle','focus','guard','item'])a.equal(V.pose(f.id,w,action,0),null);
+  }
+  for(const asset of [f.file,f.motion]){
+   const buf=fs.readFileSync(path.join(__dirname,'../..',asset));a.equal(buf.toString('ascii',8,12),'WEBP');a.ok(buf[20]&16,'alpha');
+   const [width,height]=[buf.readUIntLE(24,3)+1,buf.readUIntLE(27,3)+1];
+   const boxes=asset===f.file?[f.still]:f.frames;
+   a.equal(boxes.length,asset===f.file?1:6);
+   for(const [x,y,w,h,ax,ay,unit] of boxes){
+    a.ok(x>=0&&y>=0&&w>0&&h>0&&x+w<=width&&y+h<=height);
+    a.ok(ax>0&&ax<w&&ay>0&&ay<=h&&unit>0);
+   }
+  }
+ }
+ for(let i=0;i<15;i++)a.equal(V.pose(i,'spear','attack',.48),V.frameAt('spear','attack',.48));
+ a.ok(V.skin({name:'NPC'})<15);
 });
