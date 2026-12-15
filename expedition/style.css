@@ -182,7 +182,8 @@ body.expedition-open{background:#0b1019!important;overflow-x:hidden}body.expedit
 #expedition .ex-picked small{color:#8fdae8;font-size:12px;margin-bottom:3px}
 #expedition .ex-picked strong{font-size:16px}
 #expedition #ex-look-preview .ex-portrait.ex-look{display:block;width:100%;height:auto;margin:auto}
-#expedition .ex-look-card .ex-pose-grid{width:100%;margin-bottom:0}
+#expedition .ex-look-card .ex-pose-grid{width:100%;margin-bottom:0;grid-template-columns:1fr 1.28fr 1fr;container-type:inline-size}
+#expedition .ex-look-card .ex-pose-grid .ex-btn{font-size:clamp(11px,5cqi,14px)}
 @media(max-width:700px){
  #expedition .ex-picker{grid-template-columns:minmax(0,1fr);gap:12px;margin:10px auto 16px}
  #expedition .ex-face-grid{grid-template-columns:repeat(auto-fill,minmax(52px,1fr));max-height:clamp(176px,29svh,280px);padding:7px;gap:7px}
