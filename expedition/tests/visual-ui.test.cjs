@@ -8,22 +8,22 @@ function mount(s){let done,scheduled;const handlers={},values=new Map(s?[['spect
 function battle(){const s=E.newGame(['Первый','Второй','На базе'],['katana','ring','sword'],'Север',[0,1,2]);s.board=[E.campaignOffer('c2')];E.start(s,0,[0,1]);E.advance(s);E.storyCheck(s,0,'wits',20);E.advance(s);E.storyChoice(s,'fight');return s;}
 test('UI holds attacker until playback completes and rejects another action during playback',()=>{const ui=mount(battle());ui.click('action','attack');a.match(ui.root.innerHTML,/Действие выполняется/);a.match(ui.root.innerHTML,/Бой: Первый против/);a.equal(ui.saved().active,1);const saved=JSON.stringify(ui.saved());ui.click('action','attack');ui.click('select','2');a.equal(JSON.stringify(ui.saved()),saved);ui.finish();a.match(ui.root.innerHTML,/Ход: Второй/);a.doesNotMatch(ui.root.innerHTML,/На базе/);});
 test('last hit finishes visually before story outcome replaces combat',()=>{const s=battle();s.quest.enemy.hp=1;const ui=mount(s);ui.click('action','attack');a.match(ui.root.innerHTML,/ex-combat-canvas/);a.notEqual(ui.saved().quest.stage,'battle');ui.finish();a.doesNotMatch(ui.root.innerHTML,/ex-combat-canvas/);a.match(ui.root.innerHTML,/После столкновения/);});
-test('43 looks are selectable at creation',()=>{const ui=mount(null);a.equal((ui.root.innerHTML.match(/<select name="skin">([\s\S]*?)<\/select>/)[1].match(/<option/g)||[]).length,43);});
+test('42 looks are selectable at creation',()=>{const ui=mount(null);a.equal((ui.root.innerHTML.match(/<select name="skin">([\s\S]*?)<\/select>/)[1].match(/<option/g)||[]).length,42);});
 test('changing appearance in wardrobe preserves equipment and stats',()=>{const s=E.newGame(['А'],['sword'],'Север',[0]),ui=mount(s);ui.click('gear');a.match(ui.root.innerHTML,/ex-appearance/);ui.submit('ex-appearance',{skin:'14'});a.equal(ui.saved().party[0].skin,14);a.deepEqual(ui.saved().party[0].weapon,s.party[0].weapon);});
 
 test('autoplay animates its selected actor even if player selected a different hero',()=>{const s=battle();s.active=1;const ui=mount(s);ui.click('auto');ui.tick();a.match(ui.root.innerHTML,/Бой: Первый против/);a.match(ui.root.innerHTML,/Действие выполняется/);});
 test('new appearances are offered first and saved at creation and in the wardrobe',()=>{
  const roles=Object.fromEntries(Object.keys(E.ROLE_SKILLS).map(k=>['role_'+k,2]));
- for(let i=15;i<43;i++){
+ for(const {id:i} of V.choices){
   const ui=mount(null);
   a.match(ui.root.innerHTML,/data-look="25"/);
   ui.submit('ex-setup',{heroName:'Ника',region:'Азия',skin:String(i),weapon:'ring',effect:'stun',skillName:'Эхо',skillIcon:E.ICONS[0],ultName:'Пик',ultIcon:E.ICONS[1],mode:'solo',...roles});
   const s=ui.saved();a.equal(s.party[0].skin,i);
   const old=mount(s);old.click('gear');a.match(old.root.innerHTML,new RegExp('data-look="'+i+'"'));
-  const before=old.saved().party[0];const next=15+(i-14)%28;
+  const before=old.saved().party[0];const next=i===42?0:i===40?42:i+1;
   old.submit('ex-appearance',{skin:String(next)});
   a.deepEqual(old.saved().party[0],{...before,skin:next});
-  old.submit('ex-appearance',{skin:'43'});a.equal(old.saved().party[0].skin,next);
+  old.submit('ex-appearance',{skin:'41'});a.equal(old.saved().party[0].skin,next);
  }
 });
 test('mission attack and rage series show the equipped weapon icon',()=>{
@@ -58,4 +58,13 @@ test('sprite viewer cycles all appearances both ways and previews attack icons',
  vm.runInNewContext(script,{SpectrVisuals:{...V,mount:(_,s)=>{current=s.party[0].skin}},document:{querySelector:q=>selectors[q],querySelectorAll:q=>q==='select'?[weapon,skin]:q==='[data-step]'?[prev,next]:[attack]}});
  a.equal(current,25);prev.onclick();a.equal(current,14);next.onclick();a.equal(current,25);
  for(const id of V.WEAPONS){weapon.value=id;weapon.onchange();a.ok(attack.innerHTML.includes('data-weapon="'+id+'"'));a.equal(current,25);}
+});
+test('pose controls are available at creation and in the wardrobe, without retired look 41',()=>{
+ const ui=mount(null),gear=mount(E.newGame(['А'],['sword'],'Север',[42]));
+ gear.click('gear');
+ for(const {root} of [ui,gear]){
+  for(const id of ['idle','attack','hurt','item','focus','guard'])a.ok(root.innerHTML.includes('data-ex="lookPose" data-value="'+id+'"'));
+  const opts=root.innerHTML.match(/<select name="skin">([\s\S]*?)<\/select>/)[1];
+  a.doesNotMatch(opts,/value="41"|Медные кудри/);a.match(opts,/value="42"/);
+ }
 });
