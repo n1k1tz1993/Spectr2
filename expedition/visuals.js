@@ -95,12 +95,20 @@ function gauge(key,value,limit){
  const max=Math.max(1,Math.round(limit)||1),v=Math.min(max,Math.max(0,Math.round(value)||0)),hp=key==='hp';
  return `<div class="ex-gauge ${key}" role="meter" aria-label="${hp?'Здоровье':'Ци'}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${v}" style="--level:${100*v/max}%"><div class="ex-track"><i></i></div><div class="ex-reading"><b>${hp?'HP':'Ци'}</b><span><strong>${v}</strong> / ${max}</span></div></div>`;
 }
+// Rows follow the active sprite atlas, independent of character picker order.
+function portrait(f){
+ const row=ROSTER.findIndex(r=>r.id===skin(f));
+ const i=Number.isInteger(f.portrait)&&f.portrait>=0&&f.portrait<4?f.portrait:hash(f.name)%4;
+ const path='expedition/assets/v8/faces/'+Math.floor(row/3)+'.webp';
+ const style='background-image:url('+path+');background-position:'+(i*100/3)+'% '+(row%3*50)+'%';
+ return '<span class="ex-face" aria-hidden="true" style="'+style+'"></span>';
+}
 function fighterHud(f,side,rank,status=''){
  const rogue=f.npc?.status==='R',bounty=f.npc?.bounty;
  const title=rogue?'Награда':'Рейтинг',score=rogue?bounty:f.rating;
  const value=Number.isFinite(score)?score:'—',suffix=rogue&&value!=='—'?' крипты':'';
  return `<div class="ex-hud ${side==='right'?'right':'left'}">
-  <div class="ex-bio">${rankBadge(rank)}<div class="ex-id"><b title="${safeText(f.name)}">${safeText(f.name)}</b><small aria-label="${title} ${value}${suffix}">${title} <strong>${value}${suffix}</strong></small></div></div>
+  <div class="ex-bio"><span class="ex-insignia">${portrait(f)}${rankBadge(rank)}</span><div class="ex-id"><b title="${safeText(f.name)}">${safeText(f.name)}</b><small aria-label="${title} ${value}${suffix}">${title} <strong>${value}${suffix}</strong></small></div></div>
   ${gauge('hp',f.hp,f.maxHp??f.hp)}${gauge('qi',f.qi,100)}
   ${status?'<div class="ex-effects" title="'+safeText(status)+'">'+safeText(status)+'</div>':''}
  </div>`;
@@ -238,5 +246,5 @@ function mount(canvas,s,replay,onDone){if(!canvas?.getContext)return ()=>{};cons
  if(!replay)begin();
  return ()=>{dead=true;clearTimeout(waiting);clearTimeout(fallback);cancelAnimationFrame(raf);};
 }
-return {WEAPONS,ROSTER,choices,rankBadge,fighterHud,attackIcon,pose,stageLayout,auraFrame,combatants,plan,mount,preview,skin,weapon};
+return {WEAPONS,ROSTER,choices,portrait,rankBadge,fighterHud,attackIcon,pose,stageLayout,auraFrame,combatants,plan,mount,preview,skin,weapon};
 });

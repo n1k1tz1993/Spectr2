@@ -32,7 +32,7 @@ test('UI: одна проверка выбранного героя, три на
  ui.submit('ex-story',{hero:'1',skill:'wits',dice:'1'});assert.match(ui.root.innerHTML,/Осложнение/);assert.match(ui.root.innerHTML,/Б: d20/);assert.doesNotMatch(ui.root.innerHTML,/id="ex-story"/);ui.click('advance');assert.match(ui.root.innerHTML,/Развитие/);assert.doesNotMatch(ui.root.innerHTML,/role="alert"/);
 });
 test('UI: сюжетный бой и отступление возвращают к рассказчику',()=>{
- const s=make();s.board=[E.campaignOffer('c1')];E.start(s,0);E.advance(s);E.storyCheck(s,0,'wits',20);E.advance(s);const ui=mount(s);ui.click('storyFight');assert.match(ui.root.innerHTML,/Решение принято/);ui.click('advance');assert.match(ui.root.innerHTML,/Поток/);ui.click('retreat');assert.match(ui.root.innerHTML,/После столкновения/);ui.click('advance');assert.match(ui.root.innerHTML,/Кульминация/);
+ const s=make();s.board=[E.campaignOffer('c1')];E.start(s,0);E.advance(s);E.storyCheck(s,0,'wits',20);E.advance(s);const ui=mount(s);ui.click('storyFight');assert.match(ui.root.innerHTML,/Решение принято/);ui.click('advance');assert.match(ui.root.innerHTML,/Импульс/);ui.click('retreat');assert.match(ui.root.innerHTML,/После столкновения/);ui.click('advance');assert.match(ui.root.innerHTML,/Кульминация/);
 });
 
 test('UI: сезон завершается после подтверждения, отмена сохраняет влияние',()=>{

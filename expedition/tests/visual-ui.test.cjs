@@ -1,7 +1,7 @@
 const test=require('node:test'),a=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const E=require('../engine.js'),V=require('../visuals.js');
-function mount(s){let done,scheduled;const handlers={},values=new Map(s?[['spectr2.expedition.v7',JSON.stringify(s)]]:[]),root={innerHTML:'',addEventListener:(k,f)=>handlers[k]=f,querySelector:k=>k==='#ex-combat-canvas'&&root.innerHTML.includes('ex-combat-canvas')?{}:null};
- const context={window:{Expedition:E,SpectrVisuals:{...V,mount:(canvas,shown,plan,cb)=>{done=plan?cb:null;return ()=>{};}}},document:{createElement:()=>root,body:{appendChild(){},classList:{add(){},remove(){}}},addEventListener(){}},localStorage:{getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)},setTimeout:f=>{scheduled=f;return 1;},clearTimeout(){scheduled=null;},FormData:class{constructor(f){this.v=f.values}get(k){return this.v[k]}}};
+function mount(s,preview=false){let done,scheduled;const handlers={},values=new Map(s?[['spectr2.expedition.v7',JSON.stringify(s)]]:[]),root={innerHTML:'',addEventListener:(k,f)=>handlers[k]=f,querySelector:k=>k==='#ex-combat-canvas'&&root.innerHTML.includes('ex-combat-canvas')?{}:null};
+ const context={window:{location:{search:preview?'?demo=bracket':''},Expedition:E,SpectrVisuals:{...V,mount:(canvas,shown,plan,cb)=>{done=plan?cb:null;return ()=>{};}}},document:{createElement:()=>root,body:{appendChild(){},classList:{add(){},remove(){}}},addEventListener(){}},localStorage:{getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)},setTimeout:f=>{scheduled=f;return 1;},clearTimeout(){scheduled=null;},FormData:class{constructor(f){this.v=f.values}get(k){return this.v[k]}}};
  vm.runInNewContext(fs.readFileSync(require.resolve('../ui.js'),'utf8'),context);
  return {root,click:(ex,value='')=>handlers.click({target:{closest:()=>({dataset:{ex,value}})}}),finish:()=>done?.(),tick:()=>scheduled?.(),saved:()=>JSON.parse(values.get('spectr2.expedition.v7')),submit:(id,values)=>handlers.submit({preventDefault(){},target:{id,values}})};
 }
@@ -97,3 +97,80 @@ test('a renegade bounty takes the place of rating',()=>{
  const s=battle();s.quest.enemy.npc={status:'R',class:'B',bounty:1200};s.quest.enemy.class='B';
  a.match(mount(s).root.innerHTML,/Награда 1200 крипты/);
 });
+
+function tour89(key='rookie'){
+ const s=E.newGame(['Игрок'],['ring'],'Север',[25]);
+ s.party[0].portrait=3;
+ E.joinTournament(s,key,0);s.weekPhase='tournaments';E.prepareTournaments(s,()=>.42);
+ return s;
+}
+test('108 distinct portrait addresses, local 4 by 3 sheets and HUD',()=>{
+ const images=new Set();
+ for(const h of V.ROSTER)for(let portrait=0;portrait<4;portrait++){
+  const html=V.portrait({...h,skin:h.id,portrait});
+  const file=html.match(/assets\/v8\/faces\/\d+\.webp/)[0];
+  a.ok(fs.statSync(require.resolve('../'+file)).size>5000);
+  images.add(html.match(/style="([^"]+)"/)[1]);
+  a.ok(V.fighterHud({skin:h.id,portrait,name:'Тест',hp:50},'left','B').includes(html));
+ }
+ a.equal(images.size,108);
+});
+test('four choices in setup and closet, selected face and ability edit survive reload',()=>{
+ a.equal((mount(null).root.innerHTML.match(/name="portrait"/g)||[]).length,4);
+ const s=E.newGame(['Я'],['ring'],'Север',[25]),ui=mount(s);
+ ui.click('gear');a.match(ui.root.innerHTML,/name="impulseName"/);
+ ui.submit('ex-appearance',{skin:'42',portrait:'2'});
+ ui.submit('ex-skills',{skillName:'Ветер',effect:'drain',skillIcon:'⚡',ultName:'Пик',ultIcon:'✹',impulseName:'  Заря  '});
+ const saved=E.migrate(ui.saved()),h=saved.party[0];
+ a.deepEqual([h.skin,h.portrait,h.impulseName,h.skill.name,h.skill.eff,h.ultimate.name],[42,2,'Заря','Ветер','drain','Пик']);
+ a.ok(mount(saved).root.innerHTML.includes(V.portrait(h)));
+});
+test('Импульс и аватар следуют за героем в бою и сюжетной сцене',()=>{
+ const s=battle(),h=s.party[0];h.impulseName='Всплеск';h.portrait=2;
+ a.match(mount(s).root.innerHTML,/Всплеск · /);
+ E.action(s,'qi');a.match(s.quest.log.join(' '),/Всплеск/);
+ const n=battle();n.quest.enemy.hp=1;E.action(n,'attack');
+ a.match(mount(n).root.innerHTML,/ex-story-faces/);
+});
+test('v7 migration, active tournament, repeated sprites and BO series keep their faces',()=>{
+ const s=tour89(),t=s.tournaments[0],npc=t.participants.filter(p=>p.fighter);
+ a.equal(new Set(npc.map(p=>p.fighter.skin+'-'+p.fighter.portrait)).size,31);
+ E.startTournamentMatch(s,t.id,E.TOURNAMENTS.pending(t)[0].id);
+ s.version=7;for(const p of npc)delete p.fighter.portrait;
+ for(const f of [...s.quest.duel,...s.quest.templates,...s.party]){delete f.portrait;delete f.impulseName}
+ const saved=E.migrate(JSON.parse(JSON.stringify(s)));
+ a.equal(saved.version,8);a.equal(saved.party[0].impulseName,'Импульс');
+ saved.quest.entrants.forEach((p,i)=>{
+  const f=p.human===0?saved.party[0]:E.TOURNAMENTS.participant(saved.tournaments[0],p.id).fighter;
+  a.ok(Number.isInteger(f.portrait));a.equal(saved.quest.duel[i].portrait,f.portrait);a.equal(saved.quest.templates[i].portrait,f.portrait);
+ });
+ a.deepEqual(E.migrate(JSON.parse(JSON.stringify(saved))),JSON.parse(JSON.stringify(saved)));
+});
+test('bracket has five seeded rounds, pending match CTA, groups and ranked results',()=>{
+ const s=tour89(),ui=mount(s);
+ a.match(ui.root.innerHTML,/1\/16 финала/);a.match(ui.root.innerHTML,/Полуфинал/);
+ a.match(ui.root.innerHTML,/Ваши матчи/);a.match(ui.root.innerHTML,/Победитель пары/);
+ a.match(ui.root.innerHTML,/data-ex="tournamentMatch"/);
+ const group=mount(tour89('semi')).root.innerHTML;
+ a.match(group,/Группа A/);a.match(group,/ex-qualified/);
+ a.match(group,/ex-face/);
+});
+
+
+test('tournament preview never reads or overwrites the active player',()=>{
+ const s=E.newGame(['Реальный игрок'],['ring'],'Север',[25]),ui=mount(s,true);
+ a.ok(ui.root.innerHTML.includes('Ваши матчи'));
+ a.ok(!ui.root.innerHTML.includes('Реальный игрок'));
+ ui.click('gear');
+ a.deepEqual(ui.saved(),JSON.parse(JSON.stringify(s)));
+});
+test('all knockout, group and Swiss stages remain accessible at the end of the championship',()=>{
+ const s=tour89('regional'),t=s.tournaments[0],T=E.TOURNAMENTS;
+ while(t.status==='active'){
+  const m=T.pending(t)[0];if(m)T.mapResult(t,m.id,m.a);else T.progress(t);
+ }
+ const html=mount(s).root.innerHTML;
+ for(const label of ['Группа E','Швейцарка','Раунд 4 из 4','Полуфинал','Финал','ex-champion'])a.ok(html.includes(label),label);
+ a.ok(!html.includes('data-ex="tournamentMatch"'));
+});
+

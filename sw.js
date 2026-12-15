@@ -1,7 +1,7 @@
 // Scope-specific cache: never remove the original Spectr caches.
 const PREFIX = 'spectr2-' + new URL(self.registration.scope).pathname + '-';
-const CACHE = PREFIX + 'shell-v21';
-const FILES = ['./', './index.html', './manifest.webmanifest', './expedition/world.js?v=8.8', './expedition/tournaments.js?v=8.8', './expedition/engine.js?v=8.8', './expedition/visuals.js?v=8.8', './expedition/ui.js?v=8.8', './expedition/style.css?v=8.8', './expedition/assets/v8/ranks.webp', './expedition/assets/fighters.png', './expedition/assets/scenes.png'];
+const CACHE = PREFIX + 'shell-v22';
+const FILES = ['./', './index.html', './manifest.webmanifest', './expedition/world.js?v=8.9', './expedition/tournaments.js?v=8.9', './expedition/engine.js?v=8.9', './expedition/visuals.js?v=8.9', './expedition/ui.js?v=8.9', './expedition/style.css?v=8.9', './expedition/assets/v8/ranks.webp', ...Array.from({length:9},(_,i)=>'./expedition/assets/v8/faces/'+i+'.webp'), './expedition/assets/fighters.png', './expedition/assets/scenes.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith(PREFIX) && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
