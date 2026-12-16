@@ -28,7 +28,7 @@ test('every available icon chooses its sprite at creation and in the closet',()=
    E.startTournamentMatch(s,t.id,m.id);for(let n=0;n<310&&s.quest.stage==='battle';n++)E.autoStep(s,()=>.4);E.continueTournament(s,()=>.4);
   }
   const old=mount(s);old.click('gear');a.match(old.root.innerHTML,new RegExp('data-look="'+i+'"'));
-  const before=old.saved().party[0];const next=E.PORTRAITS[(E.PORTRAITS.findIndex(x=>x.key===key)+1)%117];
+  const before=old.saved().party[0];const next=E.PORTRAITS[(E.PORTRAITS.findIndex(x=>x.key===key)+1)%111];
   old.submit('ex-appearance',{faceId:next.key});
   a.deepEqual(old.saved().party[0],{...before,skin:next.skin,portrait:next.portrait});
   for(const key of ['41.0','22.1','39.2','15.2','']){old.submit('ex-appearance',{faceId:key});a.deepEqual(old.saved().party[0],{...before,skin:next.skin,portrait:next.portrait});}
@@ -112,7 +112,7 @@ function tour89(key='rookie'){
  E.joinTournament(s,key,0);s.weekPhase='tournaments';E.prepareTournaments(s,()=>.42);
  return s;
 }
-test('117 distinct approved portrait addresses, local 4 by 3 sheets and HUD',()=>{
+test('111 distinct approved portrait addresses, local 4 by 3 sheets and HUD',()=>{
  const images=new Set();
  for(const {skin:id,portrait} of E.PORTRAITS){const h={id};
   const html=V.portrait({...h,skin:h.id,portrait});
@@ -121,10 +121,10 @@ test('117 distinct approved portrait addresses, local 4 by 3 sheets and HUD',()=
   images.add(html.match(/style="([^"]+)"/)[1]);
   a.ok(V.fighterHud({skin:h.id,portrait,name:'Тест',hp:50},'left','B').includes(html));
  }
- a.equal(images.size,117);
+ a.equal(images.size,111);
 });
 test('gallery in setup and closet, selected face and ability edit survive reload',()=>{
- a.equal((mount(null).root.innerHTML.match(/name="faceId"/g)||[]).length,117);
+ a.equal((mount(null).root.innerHTML.match(/name="faceId"/g)||[]).length,111);
  const s=E.newGame(['Я'],['ring'],'Север',[25]),ui=mount(s);
  ui.click('gear');a.match(ui.root.innerHTML,/name="impulseName"/);
  ui.submit('ex-appearance',{faceId:'42.2'});
@@ -196,7 +196,7 @@ test('the 8 marked sheets lose exactly 30 faces and keep the original atlas coor
    a.ok(html.includes('background-position:'+(n*100/3)+'% '+(row%3*50)+'%'));
   }
  }
- for(let id=43;id<=55;id++)for(let n=0;n<3;n++)keys.push(id+'.'+n);
+ for(let id=43;id<=55;id++)for(let n=0;n<3;n++)if(!["46.1","46.2","47.1","48.2","52.1","54.1"].includes(id+"."+n))keys.push(id+'.'+n);
  a.deepEqual(E.PORTRAITS.map(f=>f.key).sort(),keys.sort());
  const html=mount(null).root.innerHTML;
  a.deepEqual([...html.matchAll(/name="faceId" value="([^"]+)"/g)].map(m=>m[1]).sort(),keys);
@@ -238,7 +238,7 @@ test('all bots pick legal faces even when the draw reuses a sprite',()=>{
 
 test('portrait gallery demo previews the complete selection without loading an existing game',()=>{
  const s=E.newGame(['Не трогать'],['ring'],'Север',[25]),ui=mount(s,'portraits');
- a.equal((ui.root.innerHTML.match(/name="faceId"/g)||[]).length,117);
+ a.equal((ui.root.innerHTML.match(/name="faceId"/g)||[]).length,111);
  a.doesNotMatch(ui.root.innerHTML,/Не трогать|Начать игру/);
  a.deepEqual(ui.saved(),JSON.parse(JSON.stringify(s)));
 });

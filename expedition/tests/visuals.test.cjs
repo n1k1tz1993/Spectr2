@@ -257,17 +257,26 @@ test('lunge compensates for scaled reach so short and tall strikers still connec
   a.ok(reach>=.60499&&reach<=.65,f.name+' '+reach);
  }
 });
-test('each Street appearance has three persistent faces and nine distinct poses',()=>{
+test('each Street appearance has approved persistent faces and nine distinct poses',()=>{
  for(let skin=43;skin<=55;skin++){
   const f=V.fighterStyle({skin});
   const cells=[f.still,...f.frames,...Object.values(f.poses)];
   a.equal(new Set(cells.map(b=>b.slice(0,2).join(','))).size,9);
-  a.deepEqual(V.options(skin).map(p=>p.portrait),[0,1,2]);
+  a.deepEqual(V.options(skin).map(p=>p.portrait),{46:[0],47:[0,2],48:[0,1],52:[0,2],54:[0,2]}[skin]??[0,1,2]);
   for(const {portrait} of V.options(skin)){
    const s=E.newGame(['Тест'],['ring'],'Север',[skin]);
    s.party[0].portrait=portrait;
    const h=E.migrate(JSON.parse(JSON.stringify(s))).party[0];
    a.deepEqual([h.skin,h.portrait],[skin,portrait]);
   }
+ }
+});
+test('removed Street faces migrate to the first face of the same fighter',()=>{
+ for(const [skin,portrait] of [[46,1],[46,2],[47,1],[48,2],[52,1],[54,1]]){
+  const s=E.newGame(['Тест'],['ring'],'Север',[skin]);
+  s.party[0].portrait=portrait;
+  const h=E.migrate(s).party[0];
+  a.deepEqual([h.skin,h.portrait],[skin,0]);
+  a.equal(V.portrait({skin,portrait,name:h.name}),V.portrait({skin,portrait:null,name:h.name}));
  }
 });
