@@ -316,12 +316,12 @@ test('introduction immediately shows the upcoming match in the compact player ca
  a.match(ui.root.innerHTML,/ex-combat-canvas/);a.doesNotMatch(ui.root.innerHTML,/Сдать карту/);
 });
 
-test('full knockout grid keeps all rounds visible and shows rating, rank, weapon and portrait',()=>{
+test('full knockout grid keeps all rounds visible and shows rating, rank and portrait without equipment',()=>{
  const s=tour89();s.party[0].rating=1800;
  const html=mount(s).root.innerHTML;
  a.match(html,/ex-tree-scroll/);a.match(html,/ex-tree-link join/);a.match(html,/--cols:5;--rows:16/);
  a.match(html,/data-rank="A" aria-label="Ранг A"/);a.match(html,/aria-label="Рейтинг 1800"/);
- a.match(html,/ex-entry-weapon/);a.match(html,/ex-face/);a.match(html,/2600\+/);
+ a.doesNotMatch(html,/ex-entry-weapon/);a.match(html,/ex-face/);a.match(html,/2600\+/);
  for(const label of ['1/16 финала','1/8 финала','Четвертьфинал','Полуфинал','Финал'])a.ok(html.includes(label),label);
 });
 test('daily double elimination shows both branches and actual feeder labels before matches exist',()=>{

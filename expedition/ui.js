@@ -186,7 +186,7 @@ function tourName(t,id){
  if(!p)return '';
  const local=p.human!=null,h=local?state.party[p.human]:p.fighter;
  const rating=local?(h?.rating??0):(p.rating??h?.rating??0),rank=E.careerRank({rating});
- return `<span class="ex-entry ${local?'ex-human':''}" title="${esc(p.name)}">${face(h)||'<span class="ex-face ex-face-empty">?</span>'}<span class="ex-entry-id"><b>${esc(p.name)}${local?'<small> • Вы</small>':''}</b><span class="ex-entry-rating"><span class="ex-rank-badge" data-rank="${rank}" aria-label="Ранг ${rank}">${rank}</span><strong aria-label="Рейтинг ${rating}">${rating}</strong></span></span>${h?.weapon?'<span class="ex-entry-weapon" title="'+esc(h.weapon.customName||h.weapon.name)+'" aria-label="Оружие: '+esc(h.weapon.name)+'">'+iconArt(h.weapon)+'</span>':''}</span>`;
+ return `<span class="ex-entry ${local?'ex-human':''}" title="${esc(p.name)}">${face(h)||'<span class="ex-face ex-face-empty">?</span>'}<span class="ex-entry-id"><b>${esc(p.name)}${local?'<small> • Вы</small>':''}</b><span class="ex-entry-rating"><span class="ex-rank-badge" data-rank="${rank}" aria-label="Ранг ${rank}">${rank}</span><strong aria-label="Рейтинг ${rating}">${rating}</strong></span></span></span>`;
 }
 function tourBracket(t){
  if(!t.participants.length)return '';
