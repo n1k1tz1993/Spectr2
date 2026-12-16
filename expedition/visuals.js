@@ -121,6 +121,12 @@ function gauge(key,value,limit){
 }
 // Rows follow the active sprite atlas, independent of character picker order.
 function portrait(f){
+ const art=encounterStyles.get(f.art);
+ if(art)return '<span class="ex-face" aria-hidden="true" style="background-image:url('+art.file+');background-size:'+(art.poses.item?'625% 625%':'300% 100%')+';background-position:'+(art.poses.item?'11% 1%':'0% 50%')+'"></span>';
+ if(/^arb(?:[0-9]|1[0-9])$/.test(f.npc?.id)){
+  const i=Number(f.npc.id.slice(3));
+  return '<span class="ex-face" aria-hidden="true" style="background-image:url(expedition/assets/v8/intro/arbiters.webp);background-size:400% 500%;background-position:'+i%4*100/3+'% '+Math.floor(i/4)*25+'%"></span>';
+ }
  const {row,portrait:i}=catalog.resolve(skin(f),f.portrait,hash(f.name));
  const path='expedition/assets/v8/faces/'+Math.floor(row/3)+'.webp'+(row>=27?'?v=825':'');
  const style='background-image:url('+path+');background-position:'+(i*100/3)+'% '+(row%3*50)+'%';
@@ -161,7 +167,14 @@ function pose(id,w,a,p){
 function hash(s){return Array.from(String(s||'')).reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,7);}
 const BOSS_SHEETS=[[[0,0,290,307,183,303,295],[290,0,420,307,280,301,295],[710,0,314,307,178,301,295]],[[0,307,290,306,185,302,296],[290,307,420,306,289,299,296],[710,307,314,306,170,300,296]],[[0,613,290,305,183,300,296],[290,613,420,305,281,299,296],[710,613,314,305,112,299,296]],[[0,918,290,310,184,305,302],[290,918,420,310,288,301,302],[710,918,314,310,138,301,302]],[[0,1228,290,308,143,300,298],[290,1228,420,308,280,300,298],[710,1228,314,308,121,299,298]]];
 const bossStyles=BOSS_SHEETS.map(([idle,attack,hurt],i)=>({id:'inside'+i,file:'expedition/assets/v8/bureau-bosses.png',motion:'expedition/assets/v8/bureau-bosses.png',still:idle,frames:[idle,attack,idle,hurt,hurt,hurt],reach:.46,lunge:.02,hitHeight:.74,heightScale:[1.07,1.02,1.13,1.05,1.10][i]}));
-function fighterStyle(f){const k=f?.npc?.id;return (typeof k==='string'&&/^inside[0-4]$/.test(k)?bossStyles[Number(k.slice(-1))]:null)||byId.get(skin(f));}
+const encounterStyles=new Map(['renegade','spectre','hunter','agent','agent-f','wolf','bear','lynx'].map((id,i)=>{
+ const file='expedition/assets/v8/gm/'+id+'.webp',animal=i>=5;
+ const baseline=[[243,244,249,245],[244,244,248,244],[246,244,249,246],[240,244,244,242],[243,244,244,242],[220,214,220],[233,246,236],[221,214,221]][i];
+ const cell=n=>[n%3*256,Math.floor(n/3)*256,256,256,n===(animal?1:2)?101:128,baseline[n]||246,animal?228:n===0||n===2||n===3?224:234];
+ return [id,{id,file,motion:file,support:file,heightScale:[1,1.02,1.01,1.02,.985,.99,1.22,.91][i],reach:.56,lunge:.075,hitHeight:animal?.52:.72,
+  still:cell(0),frames:(animal?[0,1,0,2,2,2]:[1,2,1,3,4,5]).map(cell),poses:animal?{}:{item:cell(6),focus:cell(7),guard:cell(8)}}];
+}));
+function fighterStyle(f){if(encounterStyles.has(f.art))return encounterStyles.get(f.art);const k=f?.npc?.id;return (typeof k==='string'&&/^inside[0-4]$/.test(k)?bossStyles[Number(k.slice(-1))]:null)||byId.get(skin(f));}
 function skin(f){
  if(byId.has(f?.skin))return f.skin;
  if(f?.skin!=null)return catalog.activeLook(f.skin);

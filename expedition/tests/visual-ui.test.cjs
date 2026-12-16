@@ -1,9 +1,9 @@
 const test=require('node:test'),a=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const E=require('../engine.js'),V=require('../visuals.js');
 function mount(s,preview=false){let done,scheduled,talk,menuVisits=0;const handlers={},values=new Map(s?[['spectr2.expedition.v7',JSON.stringify(s)]]:[]),root={innerHTML:'',addEventListener:(k,f)=>handlers[k]=f,querySelector:k=>k==='.in-talk'&&root.innerHTML.includes('in-talk')?{}:k==='#ex-combat-canvas'&&root.innerHTML.includes('ex-combat-canvas')?{}:null};
- const context={window:{SpectrDialogue:{mount:(host,actors,lines,next)=>{talk={actors,lines,next}}},showSpectreMainMenu:()=>menuVisits++,location:{search:preview==='combat'?'?demo=combat':preview==='portraits'?'?demo=portraits':preview?'?demo=bracket':''},Expedition:E,SpectrVisuals:{...V,mount:(canvas,shown,plan,cb)=>{done=plan?cb:null;return ()=>{};}}},document:{createElement:()=>root,body:{appendChild(){},classList:{add(){},remove(){}}},addEventListener(){}},localStorage:{getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)},setTimeout:f=>{scheduled=f;return 1;},clearTimeout(){scheduled=null;},FormData:class{constructor(f){this.v=f.values}get(k){return this.v[k]}}};
+ const context={window:{SpectrDialogue:{mount:(host,actors,lines,next)=>{talk={actors,lines,next}}},showSpectreMainMenu:()=>menuVisits++,location:{search:preview==='combat'?'?demo=combat':preview==='portraits'?'?demo=portraits':preview?'?demo=bracket':''},Expedition:E,SpectrVisuals:{...V,mount:(canvas,shown,plan,cb)=>{done=plan?cb:null;return ()=>{};}}},document:{createElement:()=>root,body:{appendChild(){},classList:{add(){},remove(){}}},addEventListener(){}},localStorage:{getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)},setTimeout:f=>{scheduled=f;return 1;},clearTimeout(){scheduled=null;},FormData:class{constructor(f){this.v=f.values}get(k){return this.v[k]}getAll(k){return this.v[k]}}};
  vm.runInNewContext(fs.readFileSync(require.resolve('../ui.js'),'utf8'),context);
- return {root,talk:()=>talk,menuVisits:()=>menuVisits,open:()=>context.window.openExpedition(),click:(ex,value='')=>handlers.click({target:{closest:()=>({dataset:{ex,value}})}}),finish:()=>done?.(),tick:()=>scheduled?.(),saved:()=>JSON.parse(values.get('spectr2.expedition.v7')),submit:(id,values)=>handlers.submit({preventDefault(){},target:{id,values}})};
+ return {root,gm:()=>context.window.spectrGmToggle(),talk:()=>talk,menuVisits:()=>menuVisits,open:()=>context.window.openExpedition(),click:(ex,value='')=>handlers.click({target:{closest:()=>({dataset:{ex,value}})}}),finish:()=>done?.(),tick:()=>scheduled?.(),saved:()=>JSON.parse(values.get('spectr2.expedition.v7')),submit:(id,values)=>handlers.submit({preventDefault(){},target:{id,values}})};
 }
 function battle(){const s=E.newGame(['Первый','Второй','На базе'],['katana','ring','sword'],'Север',[0,1,2]);s.board=[E.campaignOffer('c2')];E.start(s,0,[0,1]);E.advance(s);E.storyCheck(s,0,'wits',20);E.advance(s);E.storyChoice(s,'fight');return s;}
 test('UI holds attacker until playback completes and rejects another action during playback',()=>{const ui=mount(battle());ui.click('action','attack');a.match(ui.root.innerHTML,/Действие выполняется/);a.match(ui.root.innerHTML,/Бой: Первый против/);a.equal(ui.saved().active,1);const saved=JSON.stringify(ui.saved());ui.click('action','attack');ui.click('select','2');a.equal(JSON.stringify(ui.saved()),saved);ui.finish();a.match(ui.root.innerHTML,/Ход: Второй/);a.doesNotMatch(ui.root.innerHTML,/На базе/);});
@@ -382,4 +382,14 @@ test('full registration, tournament and regional escort with reloads',()=>{
   a.ok(ui.talk().actors[0].name.includes(master.name));ui.talk().next();
   a.equal(ui.saved().view,'room');a.ok(!ui.saved().induction);a.equal(ui.saved().region,r.label);
  }
+});
+test('ГМ включается отдельно, бой отряда не меняет карьеру',()=>{
+ const s=E.enableCareer(E.newGame(['Юля','Дима'],['ring','katana'],'Азия',[1,2])),ui=mount(s);
+ a.ok(!ui.root.innerHTML.includes('data-ex="gm"'));ui.gm();ui.open();a.ok(ui.root.innerHTML.includes('data-ex="gm"'));
+ ui.click('gm');const original=ui.saved();a.ok(ui.root.innerHTML.includes('Охотник в белом капюшоне'));
+ ui.submit('gm-scene',{member:['0','1'],opponent:'hunter'});
+ a.ok(ui.root.innerHTML.includes('ГМ · РАНГ A'));a.deepEqual(ui.saved(),original);
+ ui.click('fast');a.ok(ui.root.innerHTML.includes('ПОВЕРЖЕН'));ui.click('victoryNext');
+ a.ok(ui.root.innerHTML.includes('gm-scene'));a.deepEqual(ui.saved(),original);
+ ui.gm();ui.open();a.ok(!ui.root.innerHTML.includes('gm-scene'));
 });
