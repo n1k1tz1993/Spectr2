@@ -56,6 +56,19 @@ const BODY_SCALE={15:1.10,16:.99,17:1.14,18:1.02,19:1.04,20:1.13,21:1.06,23:1.02
  25:.98,26:.93,27:.90,28:1,29:.97,30:1.09,31:.94,32:1.03,33:1.10,34:.96,35:.93,
  36:1.01,37:1.06,38:.95,39:1.09,40:1.14,42:.96};
 for(const f of ROSTER)f.heightScale=BODY_SCALE[f.id]||1;
+// Street sheets use bottom-aligned 360×320 cells in three rows.
+const street=[
+ ['Жёлтая молния',.98],['Аметист',1.06],['Изумруд',1.12],['Янтарь',.93],
+ ['Кардиган',1.04],['Неон',1.08],['Вольный стиль',1.03],['Орбита',1.01],
+ ['Рыжий шторм',1.13],['Чёрная кожа',1.05],['Ежевика',.95],['Деним',1.07],['Фиолетовая прядь',1]
+];
+street.forEach(([name,heightScale],i)=>{
+ const id=43+i,file='expedition/assets/v8/players/street-'+id+'.webp';
+ const cell=n=>[n%3*360,Math.floor(n/3)*320,360,320,n===2?158:180,318,300];
+ const reach=.54;
+ ROSTER.push({id,name,heightScale,file,motion:file,support:file,reach,lunge:.605-reach*.92,hitHeight:.72,
+  still:cell(0),frames:[1,2,1,3,4,5].map(cell),poses:{item:cell(6),focus:cell(7),guard:cell(8)}});
+});
 const byId=new Map(ROSTER.map(f=>[f.id,f]));
 // One row per fighter: item, meditation, guard. Look 15 has its own sheet.
 const supportRows=[

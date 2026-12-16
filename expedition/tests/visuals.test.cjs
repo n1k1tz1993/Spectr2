@@ -1,9 +1,9 @@
 const test=require('node:test'),a=require('node:assert/strict');
 const V=require('../visuals.js'),E=require('../engine.js');
-const ids=[...Array.from({length:26},(_,i)=>15+i),42].filter(id=>id!==22);
-test('the 26 remaining styles keep their save IDs, with a working fallback for mission enemies',()=>{
+const ids=[...Array.from({length:26},(_,i)=>15+i),42,...Array.from({length:13},(_,i)=>43+i)].filter(id=>id!==22);
+test('the 39 playable styles keep their save IDs, with a working fallback for mission enemies',()=>{
  a.deepEqual(V.ROSTER.map(f=>f.id),ids);
- a.equal(new Set(V.ROSTER.map(x=>x.file)).size,26);
+ a.equal(new Set(V.ROSTER.map(x=>x.file)).size,39);
  for(let i=0;i<100;i++)a.ok(ids.includes(V.skin({name:'NPC'+i})));
  for(const {id} of V.ROSTER)for(const w of V.WEAPONS){
   for(const p of [0,.28,.48,.73,.96])for(const action of ['qi','skill','super'])a.equal(V.pose(id,w,action,p),V.pose(id,w,'attack',p));
@@ -99,10 +99,10 @@ test('9 personal styles use their own drawn attack and hurt in both directions w
   }
  }
 });
-test('17 new sheets contain separate ready, wind-up, contact and three recoil frames',()=>{
+test('30 sheets contain separate ready, wind-up, contact and three recoil frames',()=>{
  const fs=require('node:fs'),path=require('node:path');
- a.equal(V.choices.length,26);
- a.equal(new Set(V.choices.map(f=>f.id)).size,26);
+ a.equal(V.choices.length,39);
+ a.equal(new Set(V.choices.map(f=>f.id)).size,39);
  a.deepEqual(V.choices.slice(0,17).map(f=>f.id),[...Array.from({length:16},(_,i)=>25+i),42]);
  for(const f of V.ROSTER.slice(9)){
   a.equal(f.file,f.motion);
@@ -131,14 +131,14 @@ test('ordinary opponents use the selectable roster before repeating and never co
   E.joinTournament(s,'rookie',0);E.finishTurn(s,0);
   const t=s.tournaments[0],npc=t.participants.filter(p=>p.human==null);
   const ids=npc.map(p=>p.fighter.skin);
-  a.equal(ids.length,31);a.equal(new Set(ids).size,25);
+  a.equal(ids.length,31);a.equal(new Set(ids).size,31);
   for(const id of ids)a.ok(ids.filter(n=>n===id).length<=2);a.ok(!ids.includes(25));
   for(const id of ids){seen.add(id);a.ok(V.choices.some(f=>f.id===id&&!f.file.includes('npc-cn')));}
   const m=E.TOURNAMENTS.pending(t)[0];E.startTournamentMatch(s,t.id,m.id);
   const q=JSON.parse(JSON.stringify(s)).quest;
   q.entrants.forEach((p,i)=>a.equal(q.duel[i].skin,p.human==null?p.fighter.skin:25));
  }
- a.equal(seen.size,25);
+ a.equal(seen.size,38);
 });
 test('new contact fists reach the opponent in portrait and wide layouts',()=>{
  for(const fighter of V.ROSTER.slice(9))for(const width of [320,390,540,1100]){
@@ -166,7 +166,7 @@ test('every selectable fighter has three unique, transparent auxiliary poses and
   for(const p of [0,.16,.4,.52,.78,1])a.equal(V.pose(f.id,'ring','attack',p),V.pose(f.id,'sword','super',p));
   a.equal(V.pose(f.id,'ring','guard',0),'guard');
  }
- a.equal(seen.size,78);
+ a.equal(seen.size,117);
 });
 test('retired 41 maps to 23 in saves, 42 stays intact including mid-series',()=>{
  const s=E.newGame(['Р','А'],['ring','spear'],'Азия',[23,42]);s.party[0].skin=41;
@@ -255,5 +255,19 @@ test('lunge compensates for scaled reach so short and tall strikers still connec
  for(const f of V.ROSTER.filter(f=>f.id>=25)){
   const reach=V.contactLunge(f)+f.reach*.92*f.heightScale;
   a.ok(reach>=.60499&&reach<=.65,f.name+' '+reach);
+ }
+});
+test('each Street appearance has three persistent faces and nine distinct poses',()=>{
+ for(let skin=43;skin<=55;skin++){
+  const f=V.fighterStyle({skin});
+  const cells=[f.still,...f.frames,...Object.values(f.poses)];
+  a.equal(new Set(cells.map(b=>b.slice(0,2).join(','))).size,9);
+  a.deepEqual(V.options(skin).map(p=>p.portrait),[0,1,2]);
+  for(const {portrait} of V.options(skin)){
+   const s=E.newGame(['Тест'],['ring'],'Север',[skin]);
+   s.party[0].portrait=portrait;
+   const h=E.migrate(JSON.parse(JSON.stringify(s))).party[0];
+   a.deepEqual([h.skin,h.portrait],[skin,portrait]);
+  }
  }
 });

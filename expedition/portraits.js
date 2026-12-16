@@ -16,11 +16,11 @@
   ['1234','1234','1234'], // 33–35
   ['14','14','1234'],     // 36–38
   ['124','124','1234']    // 39, 40, 42
- ].flat();
+ ].flat().concat(Array(13).fill('123'));
  const bySkin=new Map();
  for(const [row,columns] of rows.entries()){
   if(!columns)continue;
-  const skin=row===26?42:15+row;
+  const skin=row>=26?16+row:15+row;
   const list=Array.from(columns,c=>{
    const portrait=Number(c)-1;
    return Object.freeze({skin,portrait,row,key:skin+'.'+portrait});
