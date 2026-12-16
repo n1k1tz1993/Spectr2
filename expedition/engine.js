@@ -364,6 +364,7 @@ function clearBonus(h){
 }
 function blockedItem(h,id){
  const it=CONSUMABLES.find(c=>c.id===id);
+ if(h.noQi&&['stab','batt'].includes(id))return 'Цы подавлена';
  if(!it||!h.pack.includes(id))return 'Нет в рюкзаке';
  if(h.stun&&id!=='neut')return 'Герой оглушён';
  if(it.quick&&h.fatigue)return 'Сначала восстановитесь';
@@ -474,6 +475,7 @@ function detonate(e,q){
 function performMove(s,h,e,a,rng){
  const discount=h.weapon.type==='ring'?5:0,q=s.quest;
  const cost=({qi:QI_BLAST,skill:SKILL,super:SUPER})[a];
+ if(h.noQi&&(cost||a==='focus'))throw Error('Семёрка подавляет Цы');
  if(h.lock&&cost)throw Error('Печать блокирует способности');
  if(h.effects.seal&&['skill','super'].includes(a))throw Error('Контроль нарушен: выберите «'+h.impulseName+'» или обычную атаку');
  if(cost&&(h.qi<cost-discount||a==='super'&&h.ult))throw Error('Недостаточно Ци или разрушительная уже использована');
@@ -490,7 +492,7 @@ function performMove(s,h,e,a,rng){
   q.fx.total=strike(s,h,e,a,rng);
   if(a==='skill')applySkill(s,h,e,rng);
  }
- if(h.qi===0)h.fatigue=1;
+ if(h.noQi){h.qi=0;h.fatigue=0;}else if(h.qi===0)h.fatigue=1;
 }
 function action(s,a,rng=Math.random){
  const q=s.quest;
@@ -505,6 +507,10 @@ function action(s,a,rng=Math.random){
 }
 function finishAction(s){const q=s.quest;endQuick(s.party[s.active]);if(!q.acted.includes(s.active))q.acted.push(s.active);const next=alive(s).find(h=>!q.acted.includes(s.party.indexOf(h)));if(next)s.active=s.party.indexOf(next);else q.turn='boss';}
 function boss(s,rng=Math.random){if(s.quest?.tournamentMatch){if(s.quest.turn!=='boss'||s.quest.stage!=='battle')return false;return duelAuto(s,rng);}const q=s.quest;if(!q||q.stage!=='battle'||q.turn!=='boss')return false;const e=q.enemy;q.penalty=null;
+ if(q.seven)for(const h of alive(s))if(h.cinder){
+  const n=Math.min(h.cinder,h.hp);delete h.cinder;h.hp-=n;
+  log(q,h.name+' · '+(q.seven==='snake'?'Яд':'Ожог')+' −'+n+' HP');
+ }
  if(e.mods)for(const h of alive(s))if(h.gmPoison){
   const damage=Math.min(h.hp,h.gmPoison);h.hp-=damage;delete h.gmPoison;
   log(q,h.name+' теряет '+damage+' HP от яда.');
@@ -516,8 +522,20 @@ function boss(s,rng=Math.random){if(s.quest?.tournamentMatch){if(s.quest.turn!==
  if(!alive(s).length){fail(s,'Партия выведена из боя.');return true;}
  if(e.stun>0){e.stun--;log(q,`${e.name} оглушён и пропускает ответ.`);q.fx={kind:'stun'};}
  else{
-  const originalDamage=e.damage;if(e.weak)e.damage=Math.round(e.damage*.66);if(e.smoke)e.damage=Math.round(e.damage*.75);squadParty(s).forEach(h=>h.lastTaken=0);
-  if(e.qi>=60&&!e.lock){e.qi=0;const targets=alive(s);let dealt=0;targets.forEach(h=>{let d=guardReduce(h,Math.round(e.damage*0.68*(e.seal?.5:1)));dealt+=dealToHero(h,d,rng,log.bind(null,q),e.name);});log(q,`${e.name} выпускает волну Ци по всей партии: суммарно ${dealt} урона.`);q.fx={kind:'boss',total:dealt};}
+  const originalDamage=e.damage;
+  if(q.seven==='abbadon'&&q.round%3===0){e.damage=Math.round(e.damage*1.5);log(q,'Гордыня · тяжёлый удар');}
+  if(q.seven==='master'){
+   e.armor=e.baseArmor+(q.round%2?14:0);
+   if(q.round%2)e.damage=Math.round(e.damage*1.25);
+   log(q,q.round%2?'Тело из стали · усиление защиты':'Лёгкое тело · выброс Цы');
+  }
+  if(e.weak)e.damage=Math.round(e.damage*.66);if(e.smoke)e.damage=Math.round(e.damage*.75);squadParty(s).forEach(h=>h.lastTaken=0);
+  if(q.seven==='duke'||e.art==='satori1'){
+   const h=pick(rng,alive(s));let total=0;
+   for(let i=0;i<2&&h.hp>0;i++)total+=dealToHero(h,guardReduce(h,Math.max(1,Math.round((e.damage*1.13-stats(h).defense)/2))),rng,t=>log(q,t),e.name);
+   h.lastTaken=total;q.fx={kind:'boss',target:h.name,total};
+   log(q,(q.seven==='duke'?'Двойной выстрел Цы':'Парные катаны')+' · '+h.name+' −'+total+' HP');
+  }else if(e.qi>=60&&!e.lock){e.qi=0;const targets=alive(s);let dealt=0;targets.forEach(h=>{let d=guardReduce(h,Math.round(e.damage*0.68*(e.seal?.5:1)));dealt+=dealToHero(h,d,rng,log.bind(null,q),e.name);});log(q,`${e.name} выпускает волну Ци по всей партии: суммарно ${dealt} урона.`);q.fx={kind:'boss',total:dealt};}
   else{
    const h=e.frostTarget!=null?s.party[e.frostTarget]:pick(rng,alive(s));
    const control=q.round%4===0||e.frostTarget!=null;delete e.frostTarget;
@@ -531,6 +549,7 @@ function boss(s,rng=Math.random){if(s.quest?.tournamentMatch){if(s.quest.turn!==
     return guardReduce(h,Math.max(1,Math.round(e.damage*mult*bonus*(crit?m.critDamage/100:1)-armor)));
    };
    const d=h.effects.veil&&rng()<.55?0:dealToHero(h,basic(q.round%4===0?1.2:1),rng,t=>log(q,t),e.name);
+   if(q.seven)sevenHit(q,h,d);
    if(d&&e.mods){
     e.hp=Math.min(e.maxHp,e.hp+Math.round(d*e.mods.lifeOnHit/100));
     e.qi=Math.min(100,e.qi+e.mods.capacitor);
@@ -544,7 +563,7 @@ function boss(s,rng=Math.random){if(s.quest?.tournamentMatch){if(s.quest.turn!==
    }
   }
   delete e.frostTarget;
-  e.qi=Math.min(100,e.qi+30);e.damage=originalDamage;squadParty(s).forEach(h=>reflect(e,h,h.lastTaken,q));
+  e.qi=q.seven&&q.seven!=='master'?0:Math.min(100,e.qi+(q.seven==='master'?60:30));e.damage=originalDamage;squadParty(s).forEach(h=>reflect(e,h,h.lastTaken,q));
  }
  if(!alive(s).length){fail(s,'Партия выведена из боя.');return true;}
  detonate(e,q);['mark','weak','seal','lock','tag','smoke','fracture'].forEach(k=>{if(e[k])e[k]--;});squadParty(s).forEach(h=>{h.guard=0;if(h.hp>0&&h.effects.regen)h.hp=Math.min(stats(h).hp,h.hp+Math.round(stats(h).hp*.08));for(const k of ['regen','weak','seal','vulnerable'])if(h.effects[k])h.effects[k]--;endResponse(h);});if(e.hp<=0){win(s,rng);return true;}q.round++;if(q.missionId||e.mechanic)enemyIntent(s);q.acted=[];q.turn='party';s.active=s.party.indexOf(alive(s)[0]);
@@ -556,7 +575,7 @@ function dealToHero(h,d,rng,logFn,name,sure=false){const m=affixMods(h);
  if(!sure&&m.dodge>0&&rng()*100<m.dodge){logFn(`${h.name} уклоняется от ${name}!`);return 0;}
  if(m.block>0&&rng()*100<m.block){const nd=Math.max(1,Math.round(d*.4));logFn(`${h.name} блокирует удар ${name}: ${nd} вместо ${d}.`);d=nd;}
  const absorbed=Math.min(d,h.effects.barrier||0);h.effects.barrier=Math.max(0,(h.effects.barrier||0)-absorbed);d=Math.min(h.hp,d-absorbed);h.hp=Math.max(0,h.hp-d);h.lastTaken=d;return d;}
-function win(s,rng=Math.random){if(s.quest?.tournamentMatch)return false;const q=s.quest;if(!q||q.stage!=='battle')return false;if(q.kind==='gm')return gmEnd(s,true);if(q.missionId)return storyBattleEnd(s,true,rng);squadParty(s).forEach(clearBonus);const kind=q.type==='rescue'?1:0.5;pay(s,RANKS[q.rank].reward,10+q.rank*5,Math.max(1,Math.round(RANKS[q.rank].fame*kind)));q.turn='none';q.fx={kind:'win'};if(q.bricks){s.stones++;q.battleIndex++;if(q.enemy.final){dropLoot(s,rng);giveCons(s,rng);}q.challengeBattle=false;q.stage='brickComplete';return;}s.stones=(s.stones||0)+1;if(q.kind==='tournament'){q.battleIndex++;if(q.battleIndex<3){afterTournamentHeal(s);q.stage='tournamentLore';}else{if(q.official){awardCup(s,rng);squadParty(s).forEach(h=>{if(!s.career)ratingChange(h,100);});addNews(s,'Кубок Бюро: победа отряда',squadParty(s).map(h=>h.name).join(', ')+(s.career?'. Официальный выставочный результат.':'. Официальный результат; +100 рейтинга.'),'interview');}giveCons(s,rng);q.stage='complete';pay(s,60,25,4);}return;}
+function win(s,rng=Math.random){if(s.quest?.tournamentMatch)return false;const q=s.quest;if(!q||q.stage!=='battle')return false;if(q.kind==='gm')return nextBody(s)||gmEnd(s,true);if(q.missionId)return storyBattleEnd(s,true,rng);squadParty(s).forEach(clearBonus);const kind=q.type==='rescue'?1:0.5;pay(s,RANKS[q.rank].reward,10+q.rank*5,Math.max(1,Math.round(RANKS[q.rank].fame*kind)));q.turn='none';q.fx={kind:'win'};if(q.bricks){s.stones++;q.battleIndex++;if(q.enemy.final){dropLoot(s,rng);giveCons(s,rng);}q.challengeBattle=false;q.stage='brickComplete';return;}s.stones=(s.stones||0)+1;if(q.kind==='tournament'){q.battleIndex++;if(q.battleIndex<3){afterTournamentHeal(s);q.stage='tournamentLore';}else{if(q.official){awardCup(s,rng);squadParty(s).forEach(h=>{if(!s.career)ratingChange(h,100);});addNews(s,'Кубок Бюро: победа отряда',squadParty(s).map(h=>h.name).join(', ')+(s.career?'. Официальный выставочный результат.':'. Официальный результат; +100 рейтинга.'),'interview');}giveCons(s,rng);q.stage='complete';pay(s,60,25,4);}return;}
  if(q.kind!=='tournament')log(q,'С босса выпал камень заточки.');
  if(q.enemy.final){s.stones++;giveCons(s,rng);if(q.kind==='tournament')awardCup(s,rng);if(q.rank===4){s.worldShift=(s.worldShift||0)+1;log(q,'Миссия S-ранга завершена. Баланс мира сместился ('+s.worldShift+').');}q.stage='complete';pay(s,RANKS[q.rank].reward,20,RANKS[q.rank].fame);return;}q.battleIndex++;if(q.battleIndex<q.minis){q.stage='interlude';}else{q.stage='encounter';dropLoot(s,rng);pay(s,20+q.rank*10,8,1);}}
 /* ==== РАНГИ (для магазина Бюро): Мастер с 1000 опыта ==== */
@@ -663,7 +682,7 @@ function consume(s,h,e,id,rng){
   for(const k of [...NEGATIVE_EFFECTS,'lock','tag','charge','fracture','smoke','snare','marked']){
    if(k in h)h[k]=0;if(k!=='smoke')delete f[k];
   }
-  delete f.rage;break;
+  delete h.cinder;delete f.rage;break;
  case 'veil':case 'ins':case 'vamp':case 'crit':case 'serum':f[id]=1;break;
  case 'tag':e.tag=2;break;
  case 'flash':if(applyStun(e,q,rng,.15))penalty(s,h,e,rng);break;
@@ -687,7 +706,7 @@ function useCons(s,idx,id,rng=Math.random){
 function evacuate(s){const q=s.quest;q.stage='defeat';q.reason='Эвакуация по экстренному вызову: рюкзаки и снаряжение сохранены.';q.turn='none';return s;}
 function equip(s,i){const h=s.party[s.active],item=h.bag[i];if(!item)throw Error('Предмет не найден');if(item.consumable)throw Error('Расходники не надеваются');if(s.quest)throw Error('Нельзя менять снаряжение во время контракта');h.bag.splice(i,1);h.bag.push(item.slot==='weapon'?h.weapon:h.jacket);if(item.slot==='weapon')h.weapon=item;else h.jacket=item;h.hp=Math.min(h.hp,stats(h).hp);return s;}
 function migrate(s){if(!s||!Array.isArray(s.party)||s.party.length<1||s.party.length>6)throw Error('Некорректное сохранение');if(s.version>VERSION)throw Error('Нужна новая версия игры');s.region=({Россия:'Север',Китай:'Азия'})[s.region]||s.region;s.week=s.week||s.day||1;s.weekPhase=s.weekPhase||'actions';s.registration=s.registration||null;s.stones=s.stones||0;s.cups=s.cups||[];s.lore=s.lore||[];s.worldShift=s.worldShift||0;s.season=s.season||1;initSeasonCalendar(s);s.worldBalance=s.worldBalance||{bureau:0,corporations:0,underground:0};s.mode=s.mode||'hotseat';s.party.forEach(h=>{h.roleSkills=normalizeRoles(h.roleSkills||defaultRoles());h.license=h.license||'C';h.rating=h.rating||0;h.fameBuff=h.fameBuff||null;h.sanction=h.sanction||null;h.storage=h.storage||[];h.pack=h.pack||[];h.capacity=h.capacity||1;h.fame=h.fame||0;h.effects=h.effects||{};h.skill=h.skill||{eff:'stun',name:'Сотрясающий удар',icon:'⚡'};h.ultimate=h.ultimate||{name:'Спектральный разлом',icon:'✹'};(h.bag||[]).filter(x=>x.consumable).forEach(x=>addCons(h,x.consumable,x.qty||1));h.bag=(h.bag||[]).filter(x=>!x.consumable);h.storage=h.storage.map(id=>id==='qi'?'stab':id);h.pack=h.pack.map(id=>id==='qi'?'stab':id);});if(!s.shop)shopStock(s);if(s.quest){const q=s.quest;q.squad=q.squad||s.party.map((_,i)=>i);q.acted=q.acted||[];q.drops=q.drops||[];q.log=q.log||[];q.type=q.type||'hunt';if(q.kind==='bureau'&&q.rank===0&&!q.bricks&&!['complete','defeat'].includes(q.stage)){q.bricks=[{kind:'errand'}];q.brickIndex=0;q.stage='errand';q.turn='none';}else if(q.stage==='clue')situation(s);}s.party.forEach(h=>{h.storage=h.storage.map(migrateItem);h.pack=h.pack.map(migrateItem);});s.news=s.news||[];s.npcState=s.npcState||{};tournamentState(s);migrateLooks(s);refreshHandles(s);s.party.forEach(h=>h.trophies=h.trophies||[]);if(s.version<6){if(s.quest?.missionId==='c2'&&!s.quest.cargo&&!s.quest.storyNodes){s.quest.storyNodes=JSON.parse(JSON.stringify(WORLD.legacyMissions.c2.nodes));}s.board=(s.board||[]).map(o=>o.missionId==='c2'?campaignOffer('c2'):o);if(s.registration?.offer.missionId==='c2')s.registration.offer=campaignOffer('c2');}cityState(s);if(s.version<7&&!s.quest&&['city','board','shop','cafe','club','lore','tournaments','prepare'].includes(s.view))s.party[s.active].location='city';normalizeActive(s);s.version=VERSION;return s;}
-function autoStep(s,rng=Math.random){if(s.quest?.tournamentMatch){if(s.quest.stage!=='battle')return false;return duelAuto(s,rng);}const q=s.quest;if(!q||q.stage!=='battle')return false;if(q.turn==='boss')return boss(s,rng);const h=alive(s).find(x=>!q.acted.includes(s.party.indexOf(x)));if(!h){q.turn='boss';return true;}s.active=s.party.indexOf(h);h.stance='bal';if((h.stun||h.effects.seal)&&!h.quickSpent&&h.pack.includes('neut')){useCons(s,s.active,'neut');return true;}if(h.effects.seal)return action(s,h.qi>=20?'qi':'attack',rng);if(q.enemy.objects>0&&['regen','nodes'].includes(q.enemy.mechanic)&&q.round%2===1){attackObject(s,rng);return true;}if(!h.quickSpent&&!h.stun&&h.hp<stats(h).hp*.35&&h.pack.includes('med')){useCons(s,s.active,'med');return true;}if(!h.quickSpent&&!h.stun&&q.round===1&&h.pack.includes('smoke')&&!q.enemy.smoke){useCons(s,s.active,'smoke');return true;}if(!h.quickSpent&&!h.stun&&h.qi<20&&h.pack.includes('stab')){useCons(s,s.active,'stab');return true;}const refresh=freshSkill(h,q.enemy);return action(s,!h.ult&&h.qi>=70?'super':h.qi>=25&&refresh?'skill':h.qi>=45?'qi':'attack',rng);}
+function autoStep(s,rng=Math.random){if(s.quest?.tournamentMatch){if(s.quest.stage!=='battle')return false;return duelAuto(s,rng);}const q=s.quest;if(!q||q.stage!=='battle')return false;if(q.turn==='boss')return boss(s,rng);const h=alive(s).find(x=>!q.acted.includes(s.party.indexOf(x)));if(!h){q.turn='boss';return true;}s.active=s.party.indexOf(h);h.stance='bal';if((h.stun||h.effects.seal)&&!h.quickSpent&&h.pack.includes('neut')){useCons(s,s.active,'neut');return true;}if(h.effects.seal)return action(s,h.qi>=20?'qi':'attack',rng);if(q.enemy.objects>0&&['regen','nodes'].includes(q.enemy.mechanic)&&q.round%2===1){attackObject(s,rng);return true;}if(!h.quickSpent&&!h.stun&&h.hp<stats(h).hp*.35&&h.pack.includes('med')){useCons(s,s.active,'med');return true;}if(!h.quickSpent&&!h.stun&&q.round===1&&h.pack.includes('smoke')&&!q.enemy.smoke){useCons(s,s.active,'smoke');return true;}if(!h.quickSpent&&!h.stun&&!h.noQi&&h.qi<20&&h.pack.includes('stab')){useCons(s,s.active,'stab');return true;}const refresh=freshSkill(h,q.enemy);return action(s,!h.ult&&h.qi>=70?'super':h.qi>=25&&refresh?'skill':h.qi>=45?'qi':'attack',rng);}
 function useItem(s,index){const h=s.party[s.active],id=h.pack[index];if(!id)throw Error('Нет предмета');const q=s.quest;if(q&&q.stage!=='battle'){if(!q.squad.includes(s.active)||h.hp<=0)throw Error('Герой не участвует');if(id!=='smoke'||!['storyChoice','storyResult'].includes(q.stage)||q.preSmoke!=null)throw Error('Предмет применяется в бою; дым можно подготовить перед боем');q.preSmoke=s.active;h.pack.splice(index,1);return s;}return useCons(s,s.active,id);}
 /* Campaign transitions v4. One roll per scene, no implicit rerolls. */
 function normalizeRoles(v){if(v&&Object.keys(ROLE_SKILLS).every(k=>Number.isInteger(v[k])))return v;if(!v)return defaultRoles();if(['persuasion','tech','stealth','observation','athletics','knowledge'].every(k=>Number.isInteger(v[k]))&&Object.values(v).reduce((a,b)=>a+b,0)===6){const scores=[v.persuasion||0,(v.tech||0)+(v.observation||0)+(v.knowledge||0),(v.stealth||0)+(v.athletics||0)];const vals=[0,0,0];for(let n=0;n<6;n++){let best=0;for(let i=0;i<3;i++)if(vals[best]>=3||vals[i]<3&&scores[i]-vals[i]>scores[best]-vals[best])best=i;vals[best]++;}return Object.fromEntries(Object.keys(ROLE_SKILLS).map((k,i)=>[k,vals[i]]));}return v;}
@@ -824,6 +843,52 @@ function worldLooks(rows,player){
 function careerNpc(row,i,rng,look){const h=tournamentNpc('rookie',i,rng,look);h.portrait=catalog.resolve(look,null,(Number(row.id.split("-").pop())||0)+look).portrait;const rank=CAREER_LEVELS.findIndex(x=>x.id===row.rank),tier=rank===0?0:rank===1?1:rank===2?2:3;h.name=row.name;h.rating=row.rating;h.strength=row.strength;h.license=row.rank;h.weapon=genGear(rng,'weapon',tier,h.weapon.type);h.jacket=genGear(rng,'jacket',tier);resetFighter(h);return h;}
 // Battle presentation only: identify the environment without mutating progression.
 // GM encounters run on a disposable copy. The campaign never receives sandbox rewards.
+// The Seven are separate from the existing Inside mission bosses.
+const SEVEN=[
+ ['abbadon','Чёрный рыцарь Аббадон','Гордыня · механические доспехи, тяжёлый удар каждый третий раунд',2600,495,65,21],
+ ['satori','С.А.Т.О.Р.И.','Институт · три корпуса подряд без передышки',2610,189,69,14],
+ ['blackfire','Чёрный огонь','Чёрное пламя обжигает после удара',2790,610,75,18],
+ ['snake','Снейк','Алхимик · зелёный яд отнимает здоровье, фиолетовый — Цы',2930,675,79,18],
+ ['master','Мастер тела','Меняет массу и твёрдость рук, посылает Цы из ладоней',3070,795,100,20],
+ ['duke','Аристократ','Парные пистолеты · два выстрела Цы за ход',3220,845,108,21],
+ ['silence','Лидер Семёрки','Поле подавления · отключает Цы у всей партии',3390,880,111,22]
+].map(([id,name,ability,rating,hp,damage,armor],i)=>({id,name,ability,rating,hp,damage,armor,
+ rank:'S',class:'S',role:'№'+(7-i),faction:'7 смертных грехов',art:id}));
+const bodies=['Электрокопьё','Две катаны','Монитор'];
+function sevenEnemy(row,count,phase=0){
+ const robot=row.id==='satori',hp=Math.round((row.hp+(robot?phase*10:0))*(1+1.05*(count-1)));
+ return {...row,npc:row,art:robot?'satori'+phase:row.id,phase,
+  name:robot?row.name+' · '+(phase+1)+'/3':row.name,
+  ability:robot?bodies[phase]:row.ability,hp,maxHp:hp,baseArmor:row.armor,
+  damage:Math.round((row.damage+phase*3)*(1+(row.id==='master'? .14 : .38)*(count-1))),qi:0,stun:0,stunUsed:0,bleed:0,objects:0};
+}
+function sevenStart(s,row,squad){
+ const q=s.quest={kind:'gm',rank:4,squad:[...squad],battleIndex:0,type:'gm',arena:'forest',seven:row.id};
+ squadParty(s).forEach(resetFighter);beginBattle(s);
+ q.enemy=sevenEnemy(row,squad.length);
+ if(row.id==='silence')for(const h of squadParty(s)){h.noQi=true;h.qi=0;}
+ log(q,row.name+' · '+q.enemy.ability);
+ return s;
+}
+function nextBody(s){
+ const q=s.quest,e=q.enemy;
+ if(q.seven!=='satori'||e.phase>=2)return false;
+ q.enemy=sevenEnemy(e.npc,q.squad.length,e.phase+1);
+ log(q,'Корпус уничтожен. Подключён '+(e.phase+2)+'/3 · '+q.enemy.ability);
+ if(q.turn==='party')finishAction(s);
+ else {q.acted=[];q.turn='party';q.round++;s.active=s.party.indexOf(alive(s)[0]);}
+ return true;
+}
+function sevenHit(q,h,d){
+ if(!d)return;
+ const e=q.enemy;
+ if(q.seven==='blackfire'){h.cinder=12;log(q,'Чёрное пламя · ожог');}
+ if(q.seven==='snake'){
+  if(q.round%2){h.cinder=18;log(q,'Зелёный яд · отравление');}
+  else{h.qi=Math.max(0,h.qi-30);log(q,'Фиолетовый яд · −30 Цы');}
+ }
+ if(e.art==='satori0')h.qi=Math.max(0,h.qi-10);
+}
 const gmCast=[
  ['renegade','Ренегат','CB','katana'],['spectre','Ренегат-Спектр','BA','ring'],
  ['hunter','Охотник в белом капюшоне','A','daggers'],['agent','Агент Бюро','CB','ring'],
@@ -860,6 +925,7 @@ function gmEquip(fighter,row,group,rng){
 }
 function gmRoster(s,group,pros=[]){
  switch(group){
+ case 'seven':return SEVEN;
  case 'cast':return gmCast.map(x=>({...x,tiers:gmTiers[x.id]}));
  case 'random':return [...'DCBA'].map(rank=>({id:'random-'+rank,name:'Случайный Спектр',rank,tiers:({D:[0],C:[1,2],B:[2,3],A:[2,3]})[rank]}));
  case 'ladder':return ladderRoster(s).filter(x=>x.human==null);
@@ -884,6 +950,7 @@ function gmStart(source,group,id,squad,pros=[],rng=Math.random){
  if(squad.includes(row.human))throw Error('Уберите соперника из своего отряда');
  const s=JSON.parse(JSON.stringify(source));
  s.sandbox=true;s.registration=null;s.active=squad[0];s.view='quest';
+ if(group==='seven')return sevenStart(s,row,squad);
  if(group==='missions'){
   s.board=[id==='d'?offer(0,rng):campaignOffer(id)];
   s.launching=true;start(s,0,squad,rng);delete s.launching;return s;

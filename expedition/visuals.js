@@ -122,6 +122,7 @@ function gauge(key,value,limit){
 // Rows follow the active sprite atlas, independent of character picker order.
 function portrait(f){
  const art=encounterStyles.get(f.art);
+ if(art?.portraitStyle)return '<span class="ex-face" aria-hidden="true" style="background-image:url('+art.file+');'+art.portraitStyle+'"></span>';
  if(art)return '<span class="ex-face" aria-hidden="true" style="background-image:url('+art.file+');background-size:'+(art.poses.item?'625% 625%':'300% 100%')+';background-position:'+(art.poses.item?'11% 1%':'0% 50%')+'"></span>';
  if(/^arb(?:[0-9]|1[0-9])$/.test(f.npc?.id)){
   const i=Number(f.npc.id.slice(3));
@@ -181,6 +182,26 @@ for(const id of ['cultist','cult-spectre','cult-leader','renegade-leader']){
  encounterStyles.set(id,{id,file,motion:file,support:file,heightScale:leader?1.035:1,reach:.56,lunge:.075,hitHeight:.72,
   still:cell(0),frames:[1,2,1,3,4,5].map(cell),poses:{item:cell(6),focus:cell(7),guard:cell(8)}});
 }
+// Source rectangles and foot anchors in 1254px design coordinates.
+const demonFrames=[
+ ['seven','abbadon',1.06,365,0,391,377,[0,330,182],[344,897,596],[898,1254,1083],207,47],
+ ['seven','blackfire',1,395,393,804,800,[0,341,190],[351,908,590],[912,1254,1088],194,442],
+ ['seven','snake',.99,429,805,1254,1241,[0,331,184],[338,893,579],[894,1254,1085],179,857],
+ ['satori','satori0',1,370,0,402,400,[0,390,193],[398,951,598],[952,1254,1086],185,76],
+ ['satori','satori1',1,395,403,829,818,[0,385,188],[386,941,603],[942,1254,1087],189,487],
+ ['satori','satori2',1,390,830,1254,1236,[0,371,188],[374,857,599],[858,1254,1064],189,899],
+ ['leaders','master',1,368,0,403,385,[0,350,195],[360,918,582],[920,1254,1082],215,66],
+ ['leaders','duke',1.02,409,404,836,831,[0,322,186],[330,916,569],[917,1254,1075],175,474],
+ ['leaders','silence',1,387,837,1254,1239,[0,330,184],[347,850,571],[880,1254,1077],184,885]
+];
+for(const [sheet,id,heightScale,unit,y,end,floor,idle,attack,hurt,cx,cy] of demonFrames){
+ const file='expedition/assets/v8/gm/'+sheet+'.webp';
+ const cell=([x,right,foot])=>[x,y,right-x,end-y,foot-x,floor-y,unit].map(n=>n*2/3);
+ const span=218,offset=v=>Math.max(0,Math.min(100,(v-span/2)*100/(1254-span)));
+ encounterStyles.set(id,{id,file,motion:file,heightScale,reach:.56,lunge:id==='duke'?0:.06,hitHeight:.71,
+  portraitStyle:'background-size:'+125400/span+'%;background-position:'+offset(cx)+'% '+offset(Math.max(y+span/2,cy+48))+'%',
+  still:cell(idle),frames:[idle,attack,idle,hurt,hurt,hurt].map(cell)});
+}
 function fighterStyle(f){if(encounterStyles.has(f.art))return encounterStyles.get(f.art);const k=f?.npc?.id;return (typeof k==='string'&&/^inside[0-4]$/.test(k)?bossStyles[Number(k.slice(-1))]:null)||byId.get(skin(f));}
 function skin(f){
  if(byId.has(f?.skin))return f.skin;
@@ -210,7 +231,7 @@ function plan(before,after,requested){const q=before.quest,aq=after.quest||{},du
  let {left,right}=combatants(before),actor=duel?(q.side===0?'left':'right'):(q.turn==='boss'?'right':'left');
  if(!duel&&actor==='right'){const hit=(q.squad||before.party.map((_,i)=>i)).find(i=>before.party[i].hp>(after.party[i]?.hp??before.party[i].hp));if(hit!==undefined)left=before.party[hit];}
  const target=actor==='left'?right:left,source=actor==='left'?left:right;
- const afterTarget=duel?aq.duel?.[q.side===0?1:0]:actor==='left'?aq.enemy:after.party[before.party.indexOf(left)];
+ const afterTarget=duel?aq.duel?.[q.side===0?1:0]:actor==='left'?(q.seven==='satori'&&aq.enemy?.phase!==right.phase?{hp:0}:aq.enemy):after.party[before.party.indexOf(left)];
  const damage=Math.max(0,(target?.hp||0)-(afterTarget?.hp??target?.hp??0));
  let action=requested==='item'?'item':requested==='object'?'attack':requested;
  if(!['attack','qi','skill','super','guard','focus','item'].includes(action))action=aq.fx?.kind||'attack';
@@ -272,7 +293,7 @@ function mount(canvas,s,replay,onDone,ending=null){if(!canvas?.getContext)return
  const style=styles[i],bodySize=fighterSize(style,size);
  const move=acting&&!reduced&&['attack','qi','skill','super'].includes(a)?Math.sin(phase*Math.PI)*size*contactLunge(style):0;
  const x=layout[side]+(i===0?1:-1)*move+(receiving&&!reduced?Math.sin(p*70)*3:0);
- const aura=auraFrame(fighter.stance||'bal',reduced?0:now);tile(textures[2],aura.col,aura.row,6,3,x,floor+bodySize*.24,bodySize*.95,false,.72);
+ const aura=auraFrame(fighter.stance||'bal',reduced?0:now);if(!fighter.noQi&&right.art!=='silence')tile(textures[2],aura.col,aura.row,6,3,x,floor+bodySize*.24,bodySize*.95,false,.72);
  const f=pose(style.id,weapon(fighter),a,phase);
  const special=style.poses?.[f]&&textures[6+i];
  const animated=typeof f==='number'&&textures[4+i];
