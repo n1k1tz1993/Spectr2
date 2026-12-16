@@ -315,3 +315,25 @@ test('introduction immediately shows the upcoming match in the compact player ca
  const m=E.upcomingMatch(s);ui.click('tournamentMatch',m.tid+'|'+m.mid);
  a.match(ui.root.innerHTML,/ex-combat-canvas/);a.doesNotMatch(ui.root.innerHTML,/Сдать карту/);
 });
+
+test('full knockout grid keeps all rounds visible and shows rating, rank, weapon and portrait',()=>{
+ const s=tour89();s.party[0].rating=1800;
+ const html=mount(s).root.innerHTML;
+ a.match(html,/ex-tree-scroll/);a.match(html,/ex-tree-link join/);a.match(html,/--cols:5;--rows:16/);
+ a.match(html,/data-rank="A" aria-label="Ранг A"/);a.match(html,/aria-label="Рейтинг 1800"/);
+ a.match(html,/ex-entry-weapon/);a.match(html,/ex-face/);a.match(html,/2600\+/);
+ for(const label of ['1/16 финала','1/8 финала','Четвертьфинал','Полуфинал','Финал'])a.ok(html.includes(label),label);
+});
+test('daily double elimination shows both branches and actual feeder labels before matches exist',()=>{
+ const s=E.enableCareer(E.newGame(['Игрок'],['katana'],'Север'));s.party[0].rating=1000;E.playImmediate(s,'local',()=>.37);
+ const html=mount(s).root.innerHTML;
+ for(const label of ['Верхняя · U1','Верхняя · U2','Верхняя · U3','Нижняя · L1','Нижняя · L2','Гранд-финал','Проигравший U3','Победитель L2'])a.ok(html.includes(label),label);
+ a.match(html,/--cols:3;--rows:4/);
+ a.match(html,/data-rank="B" aria-label="Ранг B"/);
+});
+test('gallery presents all implemented weapons and rank boundaries use one source of truth',()=>{
+ const html=mount(null).root.innerHTML;
+ a.match(html,/ex-weapon-catalogue-grid/);
+ for(const w of E.WEAPONS)a.ok(html.includes(w.name));
+ for(const [i,r] of E.CAREER_LEVELS.entries()){a.equal(E.careerRank({rating:r.rating}),r.id);if(i)a.equal(E.careerRank({rating:r.rating-1}),E.CAREER_LEVELS[i-1].id);}
+});

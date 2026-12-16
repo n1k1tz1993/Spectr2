@@ -508,3 +508,53 @@ body.expedition-open{background:#0b0b13!important}
 #expedition[data-check=true] .ex-story{clear:both;position:relative;max-width:680px;margin:12px auto;box-shadow:0 0 0 100vmax #05030955,0 0 25px #a36aff55;isolation:isolate}
 #expedition[data-check=true] .ex-story-copy form{border-top:1px solid #6c4598;padding-top:10px}
 #expedition .ex-story{clear:both}
+
+/* Street tournament table — one consistent bracket grid, including future rounds. */
+#expedition .ex-rating-key{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:12px 0}
+#expedition .ex-rating-key>span{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;background:#1a1524;border:1px solid #443653;border-radius:6px}
+#expedition .ex-rating-key b{font-size:17px;font-weight:900}#expedition .ex-rating-key small{font-size:clamp(9px,2.4vw,12px);white-space:nowrap;color:inherit;font-variant-numeric:tabular-nums}
+#expedition .ex-tree-hint{font-size:12px;color:#a6a0b7;margin:6px 0}
+#expedition .ex-tree-scroll{max-width:100%;overflow:auto;overscroll-behavior-x:contain;border:1px solid #392c50;border-radius:8px;padding:10px;background:radial-gradient(ellipse at 30% 0,#21162c,#100e18);scrollbar-color:#7757a0 #1b1426}
+#expedition .ex-tree{display:grid;grid-template-columns:repeat(calc(var(--cols) - 1),232px 34px) 232px;grid-template-rows:34px repeat(var(--rows),170px);width:max-content;align-items:stretch}
+#expedition .ex-tree-heading{font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#c5a6fa;text-align:center;align-self:start;padding:4px 0;border-bottom:1px solid #634783}
+#expedition .ex-tree-node{display:flex;align-items:center;min-width:0;z-index:1}
+#expedition .ex-tree-node>.ex-pair{width:100%;box-sizing:border-box;margin:0;padding:7px;background:#181423;border-color:#55406b;border-radius:7px}
+#expedition .ex-tree-node>.ex-owned{border-color:#5ce8d9;box-shadow:inset 3px 0 #5ce8d9,0 0 12px #5ce8d91a}
+#expedition .ex-tree-node .ex-pair>header{font-size:10px;gap:3px;white-space:nowrap;margin-bottom:3px;color:#b9a7ce}
+#expedition .ex-tree-node .ex-side{min-height:44px}
+#expedition .ex-tree-node .ex-side+b{font-size:14px}
+#expedition .ex-tree-link{position:relative;--line:#9571c7}
+#expedition .ex-tree-link.join:before{content:"";position:absolute;left:0;right:50%;top:25%;bottom:25%;border:2px solid var(--line);border-left:0;border-radius:0 6px 6px 0}
+#expedition .ex-tree-link.join:after{content:"";position:absolute;top:50%;left:50%;right:0;border-top:2px solid var(--line)}
+#expedition .ex-tree-link.straight:after{content:"";position:absolute;top:50%;left:0;right:0;border-top:2px solid var(--line)}
+#expedition .ex-future{border-style:dashed!important;opacity:.85}
+#expedition .ex-future-side{font-size:12px;color:#a8a0b4;min-height:44px}
+#expedition .ex-bracket-route{font-size:10px;line-height:1.2;color:#b4a2d4;margin-top:4px}
+#expedition .ex-entry{gap:6px}
+#expedition .ex-entry .ex-face{width:36px}
+#expedition .ex-entry-id{display:grid;flex:1;min-width:0;gap:3px}
+#expedition .ex-entry-id>b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#f5eefc;max-width:100%}
+#expedition .ex-entry-id>b small{font-size:9px;color:#5ce8d9}
+#expedition .ex-entry-rating{display:flex;align-items:center;gap:6px;color:#cfc5de;font-size:12px;white-space:nowrap}
+#expedition .ex-entry-rating .ex-rank-badge{padding:1px 5px;font-size:10px}
+#expedition .ex-entry-weapon .ex-street-item-icon{width:25px;border-radius:4px}
+#expedition .ex-side.won{background:#45c59c12}
+#expedition .ex-side.won .ex-entry-id>b{color:#8ce4b5}
+#expedition .ex-weapon-tag{display:flex;align-items:center;min-width:0;gap:7px;font-size:12px;color:#c7bbd9;text-align:left}
+#expedition .ex-weapon-tag .ex-street-item-icon{width:32px;border-radius:5px}
+#expedition .ex-weapon-tag>span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#expedition .ex-player-weapon{margin:8px 0 5px;display:flex;align-items:center;justify-content:space-between;width:100%;border:1px solid #49385d;border-radius:6px;background:#151120;color:#ad9fc4;padding:4px 7px;cursor:pointer}
+#expedition .ex-player-weapon .ex-street-item-icon{width:28px}
+#expedition .ex-hud .ex-weapon-tag{flex:none}
+#expedition .ex-hud .ex-weapon-tag .ex-street-item-icon{width:27px}
+#expedition .ex-hud .ex-weapon-tag>span:last-child{display:none}
+#expedition[data-street-view=club] .ex-venue>.ex-street-art{object-position:center top}
+#expedition .ex-rounds[hidden]{display:none}
+#expedition .ex-weapon-catalogue{margin:8px 0 14px;padding:8px;border:1px solid #46375a;border-radius:8px;background:#1a1524}
+#expedition .ex-weapon-catalogue summary{cursor:pointer;color:#d9c7f3;font-weight:650;padding:5px}
+#expedition .ex-weapon-catalogue-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:7px;margin-top:8px}
+#expedition .ex-weapon-catalogue-grid article{display:flex;align-items:center;gap:10px;padding:8px;background:#100e18;border:1px solid #46375a;border-radius:6px;min-width:0}
+#expedition .ex-weapon-catalogue-grid .ex-street-item-icon{width:62px}
+#expedition .ex-weapon-catalogue-grid article>div{min-width:0}
+#expedition .ex-weapon-catalogue-grid small{display:block;color:#ceafe8;font-size:12px}
+#expedition .ex-weapon-catalogue-grid p{margin:3px 0 0;font-size:11px;color:#b8adc3;line-height:1.35}
