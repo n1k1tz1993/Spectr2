@@ -1,0 +1,29 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Спектр 2 • Диалоги</title><link rel="stylesheet" href="expedition/dialogue.css">
+<style>
+body{margin:0;display:flex;flex-direction:column;min-height:100dvh;background:linear-gradient(#05061be6,transparent 35%,#06061d88),url(expedition/assets/v8/street/city.webp) center/cover fixed #08091b;color:white;font:16px StreetTalk,sans-serif}
+nav{display:flex;align-items:center;justify-content:center;gap:5px;padding:14px 0 18px;flex-wrap:wrap}
+nav button,nav a{font:14px StreetTalk,sans-serif;color:white;padding:13px 12px;border:0;background:#111429de;text-decoration:none;cursor:pointer}
+nav [aria-pressed=true]{color:#62faff;box-shadow:inset 0 -3px #62faff}
+</style>
+<nav><button>Один герой</button><button>Два героя</button><a href="./">В игру ↗</a></nav>
+<main class="sp-demo"></main>
+<script src="expedition/portraits.js?v=8.26"></script><script src="expedition/visuals.js?v=8.27"></script><script src="expedition/dialogue.js"></script>
+<script>
+const actors=[{skin:54,portrait:0,name:'Рэй'},{skin:53,portrait:0,name:'Вега'}];
+const scenes=[
+ ['В Бюро сказали, что на этой улице давно никто не живёт.','Тогда кто каждую ночь включает свет на седьмом этаже?'],
+ ['Вега, ты видишь окно над вывеской?','Вижу. Там кто-то стоит. Рэй, отойди от стекла.','Почему?','Он повторяет каждое твоё движение. На секунду раньше.']
+];
+const buttons=document.querySelectorAll('nav button');
+function play(i){
+ buttons.forEach((b,j)=>b.setAttribute('aria-pressed',j===i));
+ const host=document.querySelector('main');
+ SpectrDialogue.mount(host,actors.slice(0,i+1),scenes[i].map((text,j)=>({speaker:i?j%2:0,text})),()=>{
+  host.innerHTML='<nav><button>Повторить сцену ↻</button></nav>';
+  host.querySelector('button').onclick=()=>play(i);
+ });
+}
+buttons.forEach((b,i)=>b.onclick=()=>play(i));
+play(location.hash==='#duo'?1:0);
+</script></html>

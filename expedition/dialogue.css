@@ -1,0 +1,25 @@
+@font-face{font-family:StreetTalk;src:url(assets/fonts/RussoOne-Regular.ttf)}
+.sp-window,.sp-demo{width:min(760px,94vw);max-width:94vw;margin:auto auto max(5dvh,env(safe-area-inset-bottom));padding:0;border:0;background:transparent;overflow:visible}
+.sp-window::backdrop{background:#040713aa;backdrop-filter:blur(3px)}
+.sp-talk{--lit:#52f6ff;--pic:clamp(72px,14vw,116px);font:16px StreetTalk,sans-serif;color:white;filter:drop-shadow(0 10px 22px #030515bb);text-align:left}
+.sp-talk[data-side="1"]{--lit:#ff74dc}
+.sp-talk header,.sp-talk footer,.sp-talk header>div{display:flex;align-items:center}
+.sp-talk header{justify-content:space-between;margin:0 4% -1px;position:relative;z-index:1}
+.sp-talk header>div{max-width:49%;flex-direction:column;opacity:.72;filter:saturate(.45);transition:.18s}
+.sp-talk header>div.speaking{filter:drop-shadow(0 0 10px color-mix(in srgb,var(--lit) 35%,transparent));opacity:1}
+.sp-talk .ex-face{display:block;width:var(--pic);aspect-ratio:1;background-size:400% 300%;border:3px solid #838da8;clip-path:polygon(13% 0,100% 0,100% 100%,0 100%,0 13%);box-sizing:border-box}
+.sp-talk .speaking .ex-face{border-color:var(--lit)}
+.sp-talk header div>span:last-child{padding:5px 10px;background:#15182e;font-size:13px;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box}
+.sp-talk header .speaking>span:last-child{background:var(--lit);color:#091226}
+.sp-line{border-top:3px solid var(--lit);padding:clamp(14px,3vw,26px) 5% 10px;background:linear-gradient(125deg,#0b1021fa,#14132ffa),#101122}
+.sp-line b{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.sp-line p{font:500 clamp(17px,2.4vw,21px)/1.46 system-ui,sans-serif;margin:0;min-height:min(4.4em,25dvh);max-height:34dvh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;scrollbar-color:var(--lit) transparent}
+.sp-talk footer{background:#101127;padding:8px 5% 16px;gap:8px;clip-path:polygon(0 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%)}
+.sp-talk small{margin-right:auto;letter-spacing:1px;color:#c0c6dd}
+.sp-talk small:before{content:"";display:inline-block;width:19px;height:11px;transform:skew(-22deg);background:repeating-linear-gradient(90deg,var(--lit) 0 4px,transparent 4px 7px);margin-right:9px}
+.sp-talk button{cursor:pointer;min-width:44px;min-height:44px;padding:0 13px;border:1px solid #535978;background:#222541;color:white;font:16px StreetTalk,sans-serif}
+.sp-talk button:last-child{background:var(--lit);color:#080f23;border:0;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px)}
+.sp-talk button:disabled{opacity:.35;cursor:default}
+.sp-talk button:focus-visible{outline:2px solid white;outline-offset:-4px}
+.sp-talk button:active{transform:translateY(2px)}
+@media(max-height:520px){.sp-talk{--pic:56px}.sp-window,.sp-demo{margin-bottom:5px;max-height:94dvh;overflow:auto}.sp-line p{min-height:2.95em;max-height:23dvh;font-size:16px}.sp-line{padding:9px 4%}.sp-talk footer{padding:4px 4% 8px}}
