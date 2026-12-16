@@ -213,7 +213,7 @@ function genGear(rng,slot,tier,type=null){tier=Math.max(0,Math.min(4,tier));if(t
  if(tier===4)item.name=slot==='weapon'?({sword:'Монолит',ring:'Резонанс',katana:'Горизонт',daggers:'Близнецы',spear:'Меридиан'})[item.type]:'Куртка Авангард';item.affixes=rollAffixes(rng,slot,tier,item.variant);if(tier===4)item.power=22;if(tier===4&&slot==='weapon')item.affixes.forEach(a=>{a.value=AFFIXES[a.id].max;});return item;}
 function affixText(item){return (item.affixes||[]).map(a=>{const d=AFFIXES[a.id];return d.name+' — '+d.fmt(a.value);});}
 function affixMods(h){const m={dmgPct:0,critPct:0,lifeOnHit:0,venom:0,sunder:0,capacitor:0,hunter:0,execute:0,takenPct:0,dodge:0,block:0,reaction:0,might:0};for(const src of [h.weapon,h.jacket]){(src.affixes||[]).forEach(a=>{const v=a.value;switch(a.id){case 'brutality':m.dmgPct+=v;break;case 'sharp':m.critPct+=v;break;case 'vampiric':m.lifeOnHit+=v;break;case 'venom':m.venom+=v;break;case 'sunder':m.sunder+=v;break;case 'capacitor':m.capacitor+=v;break;case 'hunter':m.hunter+=v;break;case 'executioner':m.execute+=v;break;case 'stability':m.takenPct+=v;break;case 'dodge':m.dodge+=v;break;case 'block':m.block+=v;break;case 'reaction':m.reaction+=v;break;case 'might':m.might+=v;break;}});}return m;}
-function stats(h){if(h.tutorialWeak)return {constitution:8,hp:58,damage:6,defense:0,crit:0,critDamage:100,qi:100,reaction:0};const w=WEAPONS.find(x=>x.id===h.weapon.type)||WEAPONS[0],t=h.weapon.tier,j=h.jacket.tier,level=h.strength==null?Math.floor(h.xp/60):Math.floor(h.strength/5),might=(h.jacket.affixes||[]).reduce((a,x)=>a+(x.id==='might'?x.value:0),0);return {constitution:20+j*6,hp:Math.round((220+j*45+level*5+(h.jacket.power||0)*3)*(h.missionFood==='vitality'?1.15:1))+(h.extraHp||0),damage:Math.round((w.damage+t*7+level*2+might+(h.weapon.sharpen||0)+(h.weapon.power||0))*(h.weapon.variant?1.06:1)*(h.weapon.legendary?1.15:1)*(h.missionFood==='power'?1.1:1)*(h.coins<0?.6:1)),defense:8+j*4+(h.jacket.power||0)+(h.jacket.variant?6:0),crit:Math.min(70,w.crit+t*2+(h.weapon.variant?5:0)),critDamage:w.critDamage+t*10,qi:100,reaction:(h.jacket.affixes||[]).reduce((a,x)=>a+(x.id==='reaction'?x.value:0),0)};}
+function stats(h){if(h.tutorialWeak)return {constitution:8,hp:58,damage:6,defense:0,crit:0,critDamage:100,qi:100,reaction:0};const w=h.weapon.type==='scythe'?{damage:30,crit:10,critDamage:160}:WEAPONS.find(x=>x.id===h.weapon.type)||WEAPONS[0],t=h.weapon.tier,j=h.jacket.tier,level=h.strength==null?Math.floor(h.xp/60):Math.floor(h.strength/5),might=(h.jacket.affixes||[]).reduce((a,x)=>a+(x.id==='might'?x.value:0),0);return {constitution:20+j*6,hp:Math.round((220+j*45+level*5+(h.jacket.power||0)*3)*(h.missionFood==='vitality'?1.15:1))+(h.extraHp||0),damage:Math.round((w.damage+t*7+level*2+might+(h.weapon.sharpen||0)+(h.weapon.power||0))*(h.weapon.variant?1.06:1)*(h.weapon.legendary?1.15:1)*(h.missionFood==='power'?1.1:1)*(h.coins<0?.6:1)),defense:8+j*4+(h.jacket.power||0)+(h.jacket.variant?6:0),crit:Math.min(70,w.crit+t*2+(h.weapon.variant?5:0)),critDamage:w.critDamage+t*10,qi:100,reaction:(h.jacket.affixes||[]).reduce((a,x)=>a+(x.id==='reaction'?x.value:0),0)};}
 function hero(name,type,skin){const h={name,skin:activeLook(skin),portrait:0,impulseName:'Импульс',xp:0,coins:0,fame:0,weapon:gear(type),jacket:genGear(Math.random,'jacket',0),bag:[],actions:3,storage:[],pack:[],capacity:1,skill:{eff:'stun',name:'Сотрясающий удар',icon:'⚡'},ultimate:{name:'Спектральный разлом',icon:'✹'},effects:{}};const st=stats(h);h.hp=st.hp;h.qi=50;h.stance='bal';h.defUses=0;h.guard=0;h.stun=0;h.fatigue=0;h.ult=false;return h;}
 function newGame(names,types,region,skins,mode){if(names.length<1||names.length>6)throw Error('Нужно от 1 до 6 игроков');if(!REGIONS.some(r=>r.label===region))throw Error('Выберите регион');const st={version:VERSION,mode:mode||'hotseat',region,day:1,week:1,weekPhase:'actions',registration:null,shop:null,stones:0,cups:[],lore:[],worldShift:0,season:1,seasonStarts:[{season:1,week:1}],worldBalance:{bureau:0,corporations:0,underground:0},party:names.map((n,i)=>hero(String(n).trim().slice(0,24)||'Спектр '+(i+1),types[i]||'sword',skins?.[i]??(25+i))),active:0,view:'room',board:[],quest:null,event:null,history:[],notice:'Личные истории начались. На миссии можно объединяться.'};st.party.forEach(h=>{h.license='C';h.rating=0;h.roleSkills=defaultRoles();});st.news=[];st.npcState={};shopStock(st);cityState(st);return st;}
 
@@ -411,6 +411,14 @@ function strike(s,h,e,a,rng,bonus=false){
  if(duel){
   if(d)dealToHero(e,guardReduce(e,d,pierce),rng,t=>log(q,t),h.name,pierce||bonus||f.ins);
  }else{
+  if(e.mods&&d>0){
+   const m=e.mods;
+   d=Math.round(d*(1-m.takenPct/100));
+   if(!pierce&&!bonus&&!f.ins){
+    if(m.dodge&&rng()*100<m.dodge){d=0;log(q,e.name+' уклоняется.');}
+    else if(m.block&&rng()*100<m.block){d=Math.round(d*.4);log(q,e.name+' блокирует удар.');}
+   }
+  }
   e.hp-=d;
   if((q.missionId||q.enemy.mechanic)&&!bonus)enemyReaction(s,a,d);
  }
@@ -496,7 +504,12 @@ function action(s,a,rng=Math.random){
  return true;
 }
 function finishAction(s){const q=s.quest;endQuick(s.party[s.active]);if(!q.acted.includes(s.active))q.acted.push(s.active);const next=alive(s).find(h=>!q.acted.includes(s.party.indexOf(h)));if(next)s.active=s.party.indexOf(next);else q.turn='boss';}
-function boss(s,rng=Math.random){if(s.quest?.tournamentMatch){if(s.quest.turn!=='boss'||s.quest.stage!=='battle')return false;return duelAuto(s,rng);}const q=s.quest;if(!q||q.stage!=='battle'||q.turn!=='boss')return false;const e=q.enemy;q.penalty=null;if((q.missionId||e.mechanic)&&!e.stun)enemyBefore(s);
+function boss(s,rng=Math.random){if(s.quest?.tournamentMatch){if(s.quest.turn!=='boss'||s.quest.stage!=='battle')return false;return duelAuto(s,rng);}const q=s.quest;if(!q||q.stage!=='battle'||q.turn!=='boss')return false;const e=q.enemy;q.penalty=null;
+ if(e.mods)for(const h of alive(s))if(h.gmPoison){
+  const damage=Math.min(h.hp,h.gmPoison);h.hp-=damage;delete h.gmPoison;
+  log(q,h.name+' теряет '+damage+' HP от яда.');
+ }
+ if((q.missionId||e.mechanic)&&!e.stun)enemyBefore(s);
  if(e.wound){e.hp-=(e.woundDamage||Math.round(e.maxHp*.022));e.wound--;}if(e.bleed>0&&e.hp>0){const d=e.bleed*8;e.hp-=d;log(q,`Кровотечение: ${d} урона.`);}
  if(e.venomDmg>0){e.hp-=e.venomDmg;log(q,`Яд разъедает противника: ${e.venomDmg} урона.`);e.venomDmg=0;}
  if(e.burn){e.hp-=e.burnDamage||0;e.burn--;log(q,'Горение: '+(e.burnDamage||0));}if(e.drain){const d=Math.min(12,e.qi);e.qi-=d;const owner=s.party[e.drainOwner];if(owner&&owner.hp>0)owner.qi=Math.min(100,owner.qi+d);e.drain--;}if(e.hp<=0){win(s,rng);return true;}
@@ -508,8 +521,21 @@ function boss(s,rng=Math.random){if(s.quest?.tournamentMatch){if(s.quest.turn!==
   else{
    const h=e.frostTarget!=null?s.party[e.frostTarget]:pick(rng,alive(s));
    const control=q.round%4===0||e.frostTarget!=null;delete e.frostTarget;
-   const basic=mult=>guardReduce(h,Math.max(1,Math.round(e.damage*mult)-stats(h).defense));
+   const basic=mult=>{
+    const m=e.mods;
+    if(!m)return guardReduce(h,Math.max(1,Math.round(e.damage*mult)-stats(h).defense));
+    const crit=rng()*100<m.crit+m.critPct;
+    const type=e.equipment.weapon.type;
+    const armor=crit?0:stats(h).defense*Math.max(0,1-m.sunder/100-(type==='spear'?.5:0));
+    const bonus=(1+m.dmgPct/100)*(h.hp<stats(h).hp*.25?1+m.execute/100:1)*(type==='sword'?1.25:1);
+    return guardReduce(h,Math.max(1,Math.round(e.damage*mult*bonus*(crit?m.critDamage/100:1)-armor)));
+   };
    const d=h.effects.veil&&rng()<.55?0:dealToHero(h,basic(q.round%4===0?1.2:1),rng,t=>log(q,t),e.name);
+   if(d&&e.mods){
+    e.hp=Math.min(e.maxHp,e.hp+Math.round(d*e.mods.lifeOnHit/100));
+    e.qi=Math.min(100,e.qi+e.mods.capacitor);
+    if(e.mods.venom)h.gmPoison=Math.round(d*e.mods.venom/100);
+   }
    log(q,e.name+' бьёт '+h.name+': '+d+' урона.');q.fx={kind:'boss',target:h.name,total:d};
    if(d&&control&&applyStun(h,q,rng,1)){
     const extra=dealToHero(h,basic(1),rng,t=>log(q,t),e.name,true);
@@ -802,13 +828,42 @@ const gmCast=[
  ['renegade','Ренегат','CB','katana'],['spectre','Ренегат-Спектр','BA','ring'],
  ['hunter','Охотник в белом капюшоне','A','daggers'],['agent','Агент Бюро','CB','ring'],
  ['agent-f','Сотрудница Бюро','CB','ring'],['wolf','Обезумевший волк','DCB','ring'],
- ['bear','Обезумевший медведь','DCB','ring'],['lynx','Обезумевшая рысь','DCB','ring']
+ ['bear','Обезумевший медведь','DCB','ring'],['lynx','Обезумевшая рысь','DCB','ring'],
+ ['cultist','Культист с катаной','CB','katana'],['cult-spectre','Культист-Спектр','BA','ring'],
+ ['cult-leader','Лидер культистов','A','scythe'],['renegade-leader','Лидер ренегатов','A','ring']
 ].map(([id,name,ranks,type])=>({id,name,ranks,type}));
+const gmTiers={
+ renegade:[1],cultist:[1],spectre:[1,2],'cult-spectre':[1,2],
+ hunter:[3],'cult-leader':[3],'renegade-leader':[3]
+};
+function randomGearTier(rank,rng){
+ switch(rank){
+ case 'D':return 0;
+ case 'C':return rng()<.05?2:1;
+ case 'B':return rng()<.5?2:3;
+ case 'A':return rng()<.05?2:3;
+ default:return 3;
+ }
+}
+function gmEquip(fighter,row,group,rng){
+ const range=group==='pros'?[3]:gmTiers[row.id];
+ const tier=()=>range?pick(rng,range):randomGearTier(row.rank,rng);
+ if(range||group==='random'){
+  const type=row.type||pick(rng,WEAPONS).id;
+  fighter.weapon=genGear(rng,'weapon',tier(),type==='scythe'?'sword':type);
+  if(type==='scythe'){
+   fighter.weapon.type='scythe';fighter.weapon.name='Коса затмения';
+   fighter.weapon.id='scythe-'+fighter.weapon.id;
+  }
+  fighter.jacket=genGear(rng,'jacket',tier());
+ }else if(row.type)fighter.weapon=genGear(rng,'weapon',fighter.weapon.tier,row.type);
+}
 function gmRoster(s,group,pros=[]){
  switch(group){
- case 'cast':return gmCast;
+ case 'cast':return gmCast.map(x=>({...x,tiers:gmTiers[x.id]}));
+ case 'random':return [...'DCBA'].map(rank=>({id:'random-'+rank,name:'Случайный Спектр',rank,tiers:({D:[0],C:[1,2],B:[2,3],A:[2,3]})[rank]}));
  case 'ladder':return ladderRoster(s).filter(x=>x.human==null);
- case 'pros':return pros.map((p,i)=>({...p,id:'pro-'+i,rank:careerRank(p)}));
+ case 'pros':return pros.map((p,i)=>({...p,id:'pro-'+i,rank:careerRank(p),tiers:[3]}));
  case 'boss':return [...WORLD.inside,...WORLD.renegades].map(n=>({...n,rank:n.class[0]}));
  case 'arbiters':return WORLD.arbiters.map(n=>({...n,rank:n.class[0]}));
  case 'party':return s.party.map((h,i)=>({id:'hero-'+i,name:h.name,rank:careerRank(h),human:i}));
@@ -819,8 +874,13 @@ function gmRoster(s,group,pros=[]){
 function gmStart(source,group,id,squad,pros=[],rng=Math.random){
  if(source.quest||source.induction||source.weekPhase!=='actions'||source.sandbox)throw Error('Завершите текущую сцену');
  if(!Array.isArray(squad)||!squad.length||new Set(squad).size!==squad.length||squad.some(i=>!Number.isInteger(i)||!source.party[i]))throw Error('Выберите участников');
- const row=gmRoster(source,group,pros).find(x=>x.id===id);
+ let row=gmRoster(source,group,pros).find(x=>x.id===id);
  if(!row)throw Error('Выберите соперника или миссию');
+ if(group==='random'){
+  const pool=ladderRoster(source).filter(x=>x.human==null&&x.rank===row.rank);
+  if(!pool.length)throw Error('Нет соперников этого ранга');
+  row=pick(rng,pool);
+ }
  if(squad.includes(row.human))throw Error('Уберите соперника из своего отряда');
  const s=JSON.parse(JSON.stringify(source));
  s.sandbox=true;s.registration=null;s.active=squad[0];s.view='quest';
@@ -836,14 +896,20 @@ function gmStart(source,group,id,squad,pros=[],rng=Math.random){
  const rating=row.rating??g.rating+Math.floor(((CAREER_LEVELS[level+1]?.rating||3400)-g.rating)*fraction);
  const named=group==='boss'||group==='arbiters';
  const fighter=group==='party'?s.party[row.human]:careerNpc({...row,rank,rating,strength:power},row.seed%5||Number(id.split('-').pop())%5||0,rng,worldLooks([row],s.party[s.active])[0]);
- if(row.type)fighter.weapon=genGear(rng,'weapon',fighter.weapon.tier,row.type);
+ gmEquip(fighter,row,group,rng);
  const st=stats(fighter);
+ const equipped=!!gmTiers[id]||group==='random'||group==='pros';
  const q=s.quest={kind:'gm',rank:level,squad:[...squad],battleIndex:0,type:'gm',arena:group==='cast'||group==='boss'?'forest':'daily'};
  squadParty(s).forEach(resetFighter);beginBattle(s);
  const hp=group==='boss'&&row.id.startsWith('inside')?Math.max(st.hp,Math.round(2400*squad.length/3)):st.hp;
  Object.assign(q.enemy,{name:row.name,skin:fighter.skin,portrait:fighter.portrait,rating: fighter.rating??rating,strength:fighter.strength??power,
   hp,maxHp:hp,damage:st.damage,armor:st.defense,baseArmor:st.defense,class:rank,objects:0,stacks:0,
   npc:named?row:null,mechanic:row.mechanic,art:group==='cast'?id:null,qi:50});
+ if(equipped){
+  const {weapon,jacket}=fighter;
+  q.enemy.equipment={weapon,jacket};
+  q.enemy.mods={...affixMods(fighter),crit:st.crit,critDamage:st.critDamage};
+ }
  if(named){enemyIntent(s);log(q,row.name+' · '+row.ability);}
  if(row.ability&&!named)log(q,row.name+' · '+row.ability);
  return s;
@@ -934,7 +1000,7 @@ function tournamentLooks(s,t){
  }
  return pool;
 }
-function tournamentNpc(kind,i,rng,skin){const tier=kind==='regional'?2:kind==='semi'?1:0;const h=hero(signatureNames[i%signatureNames.length],WEAPONS[i%5].id,skin);h.portrait=catalog.resolve(skin,null,i+skin).portrait;h.xp=tier*180;h.rating=(kind==='regional'?1800:kind==='semi'?1000:0)+((i*37+53)%240);h.license=careerRank(h);h.weapon=genGear(rng,'weapon',tier,h.weapon.type);h.jacket=genGear(rng,'jacket',tier);h.skill={eff:EFFECTS[i%EFFECTS.length][0],name:EFFECTS[i%EFFECTS.length][1],icon:ICONS[i%ICONS.length]};resetFighter(h);return h;}
+function tournamentNpc(kind,i,rng,skin){const tier=kind==='regional'?3:kind==='semi'?1:0;const h=hero(signatureNames[i%signatureNames.length],WEAPONS[i%5].id,skin);h.portrait=catalog.resolve(skin,null,i+skin).portrait;h.xp=Math.min(tier,2)*180;h.rating=(kind==='regional'?1800:kind==='semi'?1000:0)+((i*37+53)%240);h.license=careerRank(h);h.weapon=genGear(rng,'weapon',tier,h.weapon.type);h.jacket=genGear(rng,'jacket',tier);h.skill={eff:EFFECTS[i%EFFECTS.length][0],name:EFFECTS[i%EFFECTS.length][1],icon:ICONS[i%ICONS.length]};resetFighter(h);return h;}
 function rewardTournament(s,t){if(t.status!=='complete'||t.paid)return;t.paid=true;const winner=TOURNAMENTS.participant(t,t.winner);if(t.intro){if(winner?.human!=null){const h=s.party[winner.human];if(!h.introWon){h.coins+=500;h.introWon=true;h.license='D';}s.history.unshift({day:s.day,title:t.name,result:'Победа · стартовый бонус 500 крипты',coins:500});}return;}if(t.kind==='ladder'){const player=t.participants.find(p=>p.human!=null),npc=t.participants.find(p=>p.human==null),h=s.party[player.human],won=winner.id===player.id,expect=1/(1+10**((npc.rating-h.rating)/400)),delta=Math.round(40*((won?1:0)-expect)),before=h.rating;ratingChange(h,delta);s.ladderRatings[npc.worldId]=Math.max(0,npc.rating-delta);s.ladderResult={name:npc.name,won,delta:h.rating-before,rank:careerRank(h)};return;}if(s.career&&t.weeklyPrizes&&TOURNAMENTS.WEEKLY_PRIZES[t.kind]&&t.placements?.length===4){const prizes=TOURNAMENTS.WEEKLY_PRIZES[t.kind],ratings=TOURNAMENTS.WEEKLY_RATING[t.kind];t.payouts=t.placements.map((id,i)=>{const p=TOURNAMENTS.participant(t,id),base=prizes[i];let coins=base,strength=0;if(p.human!=null){const h=s.party[p.human];coins=Math.round(base*mods(s).coins*(h.sanction?.until>=s.week?h.sanction.tournament:1));h.coins+=coins;if(i===0){strength=growStrength(h,t.kind);h.trophies=h.trophies||[];if(t.reward.cup)h.trophies.push({id:t.id,name:'Кубок новичков',region:s.region,week:s.week});}ratingChange(h,ratings[i]);}return {id,name:p.name,place:i+1,coins,rating:ratings[i],strength,human:p.human};});const result=t.payouts.map(p=>p.place+' место: '+p.name+' — '+p.coins+' крипты, +'+p.rating+' рейтинга').join('; ');addNews(s,t.name+' · результаты',result,'interview');s.history.unshift({day:s.day,title:t.name,result,coins:0});return;}if(winner?.human!=null){const h=s.party[winner.human];h.coins+=Math.round(t.reward.coins*mods(s).coins*(h.sanction?.until>=s.week?h.sanction.tournament:1));if(s.career)growStrength(h,t.kind);ratingChange(h,s.career&&t.kind==='local'?0:t.reward.rating);h.trophies=h.trophies||[];if(t.reward.cup)h.trophies.push({id:t.id,name:'Кубок новичков',region:s.region,week:s.week});}addNews(s,t.name+' · результаты',winner.name+' — победитель. '+(t.kind==='custom'?'Пользовательский турнир, без рейтинговой награды.':'Награда: '+t.reward.coins+' крипты'+(s.career&&t.kind==='local'?' (без рейтинга).':' и '+t.reward.rating+' рейтинга.')),'interview');s.history.unshift({day:s.day,title:t.name,result:'Победитель: '+winner.name,coins:0});}
 function prepareTournaments(s,rng=Math.random){if(s.quest)return false;const list=tournamentState(s);for(const t of list){if(t.immediate){if(t.kind==='local'&&!t.paid){t.name='Ежедневный Турнир';t.reward.rating=0;}if(t.status==='active')processImmediate(s,t,rng);continue;}if(t.status==='complete'){rewardTournament(s,t);continue;}if(t.startWeek>s.week||s.career&&s.weekPhase!=='tournaments')continue;if(s.career&&TOURNAMENTS.WEEKLY_PRIZES[t.kind]){t.weeklyPrizes=true;t.singleWeek=true;t.due=Math.min(t.due,s.week);}if(t.status==='registration'){if(!t.entries.length&&t.kind!=='custom'){t.status='cancelled';continue;}let people=t.entries.map(i=>({id:'h'+i,human:i,name:s.party[i].name}));const looks=tournamentLooks(s,t);for(let i=people.length;i<t.size;i++){const fighter=tournamentNpc(t.kind,i,rng,looks[(i-t.entries.length)%looks.length]);if(s.career&&t.kind!=='custom'){const level=t.kind==='regional'?3:t.kind==='semi'?2:1,band=CAREER_LEVELS[level];fighter.rating=band.rating+Math.floor(rng()*200);fighter.strength=Math.round(band.cap*(.65+rng()*.3));fighter.license=careerRank(fighter);fighter.weapon=genGear(rng,'weapon',Math.max(0,level-1),fighter.weapon.type);fighter.jacket=genGear(rng,'jacket',Math.max(0,level-1));resetFighter(fighter);}people.push({id:t.id+'n'+i,human:null,name:fighter.name,fighter});}for(let i=people.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[people[i],people[j]]=[people[j],people[i]];}TOURNAMENTS.start(t,people);nameEntrants(s,t);assignFaces(t);}let guard=0;while(t.status==='active'&&t.due<=s.week&&guard++<300){const pending=TOURNAMENTS.pending(t);for(const m of pending){const a=TOURNAMENTS.participant(t,m.a),b=TOURNAMENTS.participant(t,m.b);if(a.human!=null||b.human!=null)continue;const power=h=>{const st=stats(h);return st.hp*st.damage;};const pa=power(a.fighter),pb=power(b.fighter);while(m.status==='pending')TOURNAMENTS.mapResult(t,m.id,rng()<pa/(pa+pb)?m.a:m.b);}if(TOURNAMENTS.pending(t).length)break;TOURNAMENTS.progress(t);}rewardTournament(s,t);}return list.some(t=>t.status==='active'&&t.due<=s.week);}
 function finishWeekEvents(s){s.weekPhase='tournaments';s.view='tournaments';if(!prepareTournaments(s))nextDay(s);return s;}

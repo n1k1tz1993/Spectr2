@@ -174,6 +174,13 @@ const encounterStyles=new Map(['renegade','spectre','hunter','agent','agent-f','
  return [id,{id,file,motion:file,support:file,heightScale:[1,1.02,1.01,1.02,.985,.99,1.22,.91][i],reach:.56,lunge:.075,hitHeight:animal?.52:.72,
   still:cell(0),frames:(animal?[0,1,0,2,2,2]:[1,2,1,3,4,5]).map(cell),poses:animal?{}:{item:cell(6),focus:cell(7),guard:cell(8)}}];
 }));
+// Each sheet uses a common foot line and extra width for attack trails.
+for(const id of ['cultist','cult-spectre','cult-leader','renegade-leader']){
+ const file='expedition/assets/v8/gm/'+id+'.webp',leader=id==='cult-leader';
+ const cell=n=>[n%3*320,Math.floor(n/3)*272,320,272,160,257,leader?196:216];
+ encounterStyles.set(id,{id,file,motion:file,support:file,heightScale:leader?1.035:1,reach:.56,lunge:.075,hitHeight:.72,
+  still:cell(0),frames:[1,2,1,3,4,5].map(cell),poses:{item:cell(6),focus:cell(7),guard:cell(8)}});
+}
 function fighterStyle(f){if(encounterStyles.has(f.art))return encounterStyles.get(f.art);const k=f?.npc?.id;return (typeof k==='string'&&/^inside[0-4]$/.test(k)?bossStyles[Number(k.slice(-1))]:null)||byId.get(skin(f));}
 function skin(f){
  if(byId.has(f?.skin))return f.skin;
