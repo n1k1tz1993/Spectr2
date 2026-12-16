@@ -60,7 +60,7 @@ for(const f of ROSTER)f.heightScale=BODY_SCALE[f.id]||1;
 const street=[
  ['Жёлтая молния',.98],['Аметист',1.06],['Изумруд',1.12],['Янтарь',.93],
  ['Кардиган',1.04],['Неон',1.08],['Вольный стиль',1.03],['Орбита',1.01],
- ['Рыжий шторм',1.13],['Чёрная кожа',1.05],['Ежевика',.95],['Деним',1.07],['Фиолетовая прядь',1]
+ ['Рыжий шторм',1.13],['Чёрная кожа',1.05],['Ежевика',.95],['Деним',1.07],['Ультрафиолет',1]
 ];
 street.forEach(([name,heightScale],i)=>{
  const id=43+i,file='expedition/assets/v8/players/street-'+id+'.webp';
@@ -122,7 +122,7 @@ function gauge(key,value,limit){
 // Rows follow the active sprite atlas, independent of character picker order.
 function portrait(f){
  const {row,portrait:i}=catalog.resolve(skin(f),f.portrait,hash(f.name));
- const path='expedition/assets/v8/faces/'+Math.floor(row/3)+'.webp';
+ const path='expedition/assets/v8/faces/'+Math.floor(row/3)+'.webp'+(row>=27?'?v=825':'');
  const style='background-image:url('+path+');background-position:'+(i*100/3)+'% '+(row%3*50)+'%';
  return '<span class="ex-face" aria-hidden="true" style="'+style+'"></span>';
 }
