@@ -558,3 +558,15 @@ body.expedition-open{background:#0b0b13!important}
 #expedition .ex-weapon-catalogue-grid article>div{min-width:0}
 #expedition .ex-weapon-catalogue-grid small{display:block;color:#ceafe8;font-size:12px}
 #expedition .ex-weapon-catalogue-grid p{margin:3px 0 0;font-size:11px;color:#b8adc3;line-height:1.35}
+
+/* Street display type. Keep long passages and small captions in the text face. */
+@font-face{font-family:"Russo One";src:url("assets/fonts/RussoOne-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
+.sm-menu .sm-wordmark,.sm-menu .sm-button,#expedition :is(h1,h2,h3,h4,.ex-kicker,.ex-btn,.ex-street-tile b,.ex-finish-week,.ex-player-rating strong,.ex-player-wallet strong,.ex-rank-badge,.ex-tree-heading,.ex-entry-id>b,.ex-entry-rating strong,.ex-rating-key b,.ex-side>b,.ex-id>b,.ex-rounds button,.ex-player-label select,.ex-career-nav button small){
+ font-family:"Russo One",system-ui,sans-serif!important;font-weight:400!important;font-synthesis:style
+}
+.sm-menu .sm-wordmark{letter-spacing:-.045em}
+#expedition .ex-tree-heading{letter-spacing:.04em}
+#expedition .ex-entry-id>b{font-size:12px;line-height:1.28}
+#expedition .ex-btn{overflow-wrap:anywhere;line-height:1.3}
+#expedition .ex-btn small,#expedition .ex-entry-id>b small{font-family:system-ui,sans-serif}
+#expedition .ex-career-nav button small{font-size:clamp(9px,2.4vw,10px)}
