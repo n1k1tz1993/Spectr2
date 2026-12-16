@@ -231,3 +231,29 @@ test('one visible HP change at contact on the target side leaves combat data alo
 });
 test('пять сюжетных S-боссов получают собственный атлас и отдельные позы',()=>{const V=require('../visuals.js'),W=require('../world.js'),a=require('node:assert/strict');a.equal(V.bossStyles.length,5);for(const n of W.inside){const style=V.fighterStyle({npc:n,name:n.name});a.equal(style.id,n.id);a.equal(style.file,'expedition/assets/v8/bureau-bosses.png');a.notDeepEqual(style.still,style.frames[1]);for(const [x,y,w,h,ax,ay,unit] of [style.still,...style.frames]){a.ok(x>=0&&y>=0&&x+w<=1024&&y+h<=1536);a.ok(ax<=w&&ay<=h&&unit>0);}}});
 test('arena backgrounds match mission and competition, assets present and cacheable',()=>{const E=require('../engine.js'),a=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');const q={kind:'bureau'};a.equal(E.battleArena({quest:q}),'forest');for(const [kind,arena] of Object.entries({local:'daily',ladder:'daily',rookie:'daily',semi:'league',regional:'league',world:'world',custom:'daily'})){a.equal(E.battleArena({quest:{kind:'tournament',tournamentId:1},tournaments:[{id:1,kind}]}),arena);}const root=path.join(__dirname,'..','..'),sw=fs.readFileSync(path.join(root,'sw.js'),'utf8'),css=fs.readFileSync(path.join(root,'expedition/style.css'),'utf8');for(const key of ['daily','league','world','forest']){const file='expedition/assets/v8/arenas/'+key+'.webp';a.ok(fs.statSync(path.join(root,file)).size>50000);a.ok(sw.includes(file));a.ok(css.includes('arenas/'+key+'.webp'));}});
+test('individual height scales are stable, varied and uniform across all poses',()=>{
+ const factors=new Set(V.ROSTER.map(f=>f.heightScale));
+ a.ok(factors.size>=12);
+ const tall=V.ROSTER.find(f=>f.id===17),compact=V.ROSTER.find(f=>f.id===27);
+ a.ok(tall.heightScale>1.10&&compact.heightScale<.94);
+ for(const f of [...V.ROSTER,...V.bossStyles]){
+  a.ok(f.heightScale>=.90&&f.heightScale<=1.14);
+  for(const [box,special] of [[f.still,false],...f.frames.map(b=>[b,false]),...Object.values(f.poses||{}).map(b=>[b,true])]){
+   const k=V.spriteScale(f,box,200,special);
+   a.ok(k>0);a.ok(Math.abs(V.spriteScale({...f,heightScale:1},box,200,special)*f.heightScale/k-1)<1e-10);
+   const ratio=(box[2]*k)/(box[3]*k);a.ok(Math.abs(ratio-box[2]/box[3])<1e-10);
+  }
+  for(const [w,h] of [[320,340],[390,380],[540,430],[1100,600]]){
+   const g=V.stageLayout(w,h,true,[f,tall]),scale=V.spriteScale(f,f.still,g.size);
+   a.ok(g.floor-f.still[5]*scale>=0,'head is above canvas '+f.id);
+   a.ok(g.left-f.still[4]*scale>=-2,'left edge '+f.id);
+   a.ok(g.right+f.still[4]*scale<=w+2,'right edge '+f.id);
+  }
+ }
+});
+test('lunge compensates for scaled reach so short and tall strikers still connect',()=>{
+ for(const f of V.ROSTER.filter(f=>f.id>=25)){
+  const reach=V.contactLunge(f)+f.reach*.92*f.heightScale;
+  a.ok(reach>=.60499&&reach<=.65,f.name+' '+reach);
+ }
+});

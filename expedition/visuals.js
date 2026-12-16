@@ -49,6 +49,13 @@ for(const [i,{id=25+i,name,reach,hitHeight,sheet}] of regularSheets.entries()){
  const lunge=.605-reach*.92;
  ROSTER.push({id,name,reach,lunge,hitHeight,file,motion:file,still,frames:[wind,hit,wind,...hurt]});
 }
+// Authored per appearance, rather than equalizing everyone to a single height.
+ // Small-headed / long-legged adults are taller; compact builds are shorter.
+ // One uniform factor for both axes and every pose keeps anatomy and identity intact.
+const BODY_SCALE={15:1.10,16:.99,17:1.14,18:1.02,19:1.04,20:1.13,21:1.06,23:1.02,24:1.12,
+ 25:.98,26:.93,27:.90,28:1,29:.97,30:1.09,31:.94,32:1.03,33:1.10,34:.96,35:.93,
+ 36:1.01,37:1.06,38:.95,39:1.09,40:1.14,42:.96};
+for(const f of ROSTER)f.heightScale=BODY_SCALE[f.id]||1;
 const byId=new Map(ROSTER.map(f=>[f.id,f]));
 // One row per fighter: item, meditation, guard. Look 15 has its own sheet.
 const supportRows=[
@@ -140,7 +147,7 @@ function pose(id,w,a,p){
 }
 function hash(s){return Array.from(String(s||'')).reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,7);}
 const BOSS_SHEETS=[[[0,0,290,307,183,303,295],[290,0,420,307,280,301,295],[710,0,314,307,178,301,295]],[[0,307,290,306,185,302,296],[290,307,420,306,289,299,296],[710,307,314,306,170,300,296]],[[0,613,290,305,183,300,296],[290,613,420,305,281,299,296],[710,613,314,305,112,299,296]],[[0,918,290,310,184,305,302],[290,918,420,310,288,301,302],[710,918,314,310,138,301,302]],[[0,1228,290,308,143,300,298],[290,1228,420,308,280,300,298],[710,1228,314,308,121,299,298]]];
-const bossStyles=BOSS_SHEETS.map(([idle,attack,hurt],i)=>({id:'inside'+i,file:'expedition/assets/v8/bureau-bosses.png',motion:'expedition/assets/v8/bureau-bosses.png',still:idle,frames:[idle,attack,idle,hurt,hurt,hurt],reach:.46,lunge:.02,hitHeight:.74}));
+const bossStyles=BOSS_SHEETS.map(([idle,attack,hurt],i)=>({id:'inside'+i,file:'expedition/assets/v8/bureau-bosses.png',motion:'expedition/assets/v8/bureau-bosses.png',still:idle,frames:[idle,attack,idle,hurt,hurt,hurt],reach:.46,lunge:.02,hitHeight:.74,heightScale:[1.07,1.02,1.13,1.05,1.10][i]}));
 function fighterStyle(f){const k=f?.npc?.id;return (typeof k==='string'&&/^inside[0-4]$/.test(k)?bossStyles[Number(k.slice(-1))]:null)||byId.get(skin(f));}
 function skin(f){
  if(byId.has(f?.skin))return f.skin;
@@ -148,7 +155,22 @@ function skin(f){
  return ROSTER[hash(f?.name)%ROSTER.length].id;
 }
 function weapon(f){return WEAPONS.includes(f?.weapon?.type)?f.weapon.type:WEAPONS[hash(f?.name)%5];}
-function stageLayout(w,h,wide=false){const size=Math.min(340,w*(wide ? .54 : .58),h*.68);return {size,floor:h*.92,left:w/2-size*.32,right:w/2+size*.32};}
+function stageLayout(w,h,wide=false,styles=[]){
+ // Fit the pair together, never shrink one fighter independently on narrow screens.
+ const outer=Math.max(.5,...styles.filter(Boolean).map(f=>.92*(f.heightScale||1)*f.still[4]/f.still[6]));
+ const size=Math.min(340,w*(wide?.54:.58),h*.68,styles.length?(w/2-4)/(.32+outer):Infinity);
+ return {size,floor:h*.92,left:w/2-size*.32,right:w/2+size*.32};
+}
+function fighterSize(style,base){return base*(style.heightScale||1);}
+function spriteScale(style,box,base,special=false){
+ const ay=box[5],unit=box[6],size=fighterSize(style,base);
+ return special?Math.min(size*.92/unit,size*1.04/ay):size*.92/unit;
+}
+function contactLunge(style){
+ if(style.reach&&style.lunge!=null&&typeof style.id==='number'&&style.id>=25)
+  return Math.max(0,.605-style.reach*.92*(style.heightScale||1));
+ return Math.max(0,(style.lunge??.075)+.22*(1-(style.heightScale||1)));
+}
 function auraFrame(stance,ms){return {row:stance==='rage'?0:stance==='bal'?1:2,col:Math.floor(ms/120)%6};}
 function combatants(s){const q=s.quest;if(q.tournamentMatch)return {left:q.duel[0],right:q.duel[1]};return {left:s.party[s.active],right:q.enemy};}
 function plan(before,after,requested){const q=before.quest,aq=after.quest||{},duel=!!q.tournamentMatch;
@@ -179,7 +201,8 @@ function preview(canvas,id,w,action='idle'){
  load(url).then(img=>{
   if(dead||!img||!box)return;
   const [sx,sy,sw,sh,ax,ay,unit]=box;
-  const scale=Math.min(canvas.width*.85/unit,canvas.height*.93/ay,canvas.width*.96/sw);
+  const target=fighterSize(style,Math.min(canvas.width,canvas.height)*.79);
+  const scale=Math.min(target/unit,canvas.height*.93/ay,canvas.width*.96/sw);
   const x=Math.min(canvas.width-sw*scale,Math.max(0,canvas.width/2-ax*scale));
   ctx.clearRect(0,0,canvas.width,canvas.height);
   ctx.drawImage(img,sx,sy,sw,sh,x,canvas.height*.95-ay*scale,sw*scale,sh*scale);
@@ -208,27 +231,27 @@ function mount(canvas,s,replay,onDone){if(!canvas?.getContext)return ()=>{};cons
  function render(now){if(dead)return;raf=requestAnimationFrame(render);if(document.hidden)return;if(now-last<(replay?30:65))return;last=now;if(start===null)start=now;
  const elapsed=now-start,p=replay?Math.min(1,elapsed/duration):0,rect=canvas.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1),w=rect.width,h=rect.height;
  if(!w||!h)return;if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
- const layout=stageLayout(w,h,true),{size,floor}=layout,impact=.48,activeHit=replay&&replay.damage>0&&p>=impact&&p<.95;
+ const layout=stageLayout(w,h,true,styles),{size,floor}=layout,impact=.48,activeHit=replay&&replay.damage>0&&p>=impact&&p<.95;
  const stage=canvas.closest('.ex-stage-v8');if(!hitShown&&replay?.damage>0&&p>=impact){showHit(stage,replay);hitShown=true;}if(stage)stage.dataset.impact=activeHit&&!reduced&&replay.action==='super'?'true':'false';
  [left,right].forEach((fighter,i)=>{const side=i===0?'left':'right',acting=replay?.actor===side,receiving=replay&&replay.actor!==side&&activeHit;
  const a=acting?replay.action:fighter.guard?'guard':receiving?'hurt':'idle';let phase=acting?p:receiving?(p-impact)/(.95-impact):0;
  if(acting&&replay.series)phase=Math.min(.999,(p*5)%1);
- const style=styles[i];
- const move=acting&&!reduced&&['attack','qi','skill','super'].includes(a)?Math.sin(phase*Math.PI)*size*(style.lunge??.075):0;
+ const style=styles[i],bodySize=fighterSize(style,size);
+ const move=acting&&!reduced&&['attack','qi','skill','super'].includes(a)?Math.sin(phase*Math.PI)*size*contactLunge(style):0;
  const x=layout[side]+(i===0?1:-1)*move+(receiving&&!reduced?Math.sin(p*70)*3:0);
- const aura=auraFrame(fighter.stance||'bal',reduced?0:now);tile(textures[2],aura.col,aura.row,6,3,x,floor+size*.24,size*.95,false,.72);
+ const aura=auraFrame(fighter.stance||'bal',reduced?0:now);tile(textures[2],aura.col,aura.row,6,3,x,floor+bodySize*.24,bodySize*.95,false,.72);
  const f=pose(style.id,weapon(fighter),a,phase);
  const special=style.poses?.[f]&&textures[6+i];
  const animated=typeof f==='number'&&textures[4+i];
  const img=special||animated||textures[i];
  const box=special?style.poses[f]:animated?style.frames[f]:style.still;
  if(img&&box){
-  const [sx,sy,sw,sh,ax,ay,unit]=box,scale=special?Math.min(size*.92/unit,size*1.04/ay):size*.92/unit;
+  const [sx,sy,sw,sh,ax,ay,unit]=box,scale=spriteScale(style,box,size,!!special);
   ctx.save();ctx.translate(x,floor);if(i===1)ctx.scale(-1,1);
   ctx.drawImage(img,sx,sy,sw,sh,-ax*scale,-ay*scale,sw*scale,sh*scale);ctx.restore();
  }
- if(!textures[i]){ctx.fillStyle='#eee';ctx.font='14px system-ui';ctx.textAlign='center';ctx.fillText(textures[i]===undefined?'Загрузка образа…':'Спрайт недоступен',x,floor-size*.45);}
- if(!activeHit&&(fighter.stun||fighter.fatigue)){ctx.fillStyle='#e2c47b';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(fighter.stun?'ОГЛУШЕНИЕ':'УСТАЛОСТЬ',x,floor-size*.98);}
+ if(!textures[i]){ctx.fillStyle='#eee';ctx.font='14px system-ui';ctx.textAlign='center';ctx.fillText(textures[i]===undefined?'Загрузка образа…':'Спрайт недоступен',x,floor-bodySize*.45);}
+ if(!activeHit&&(fighter.stun||fighter.fatigue)){ctx.fillStyle='#e2c47b';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(fighter.stun?'ОГЛУШЕНИЕ':'УСТАЛОСТЬ',x,Math.max(14,floor-bodySize*.98));}
 
  });
  // Composite the impact over both fighters, at the height of the actual strike.
@@ -238,11 +261,11 @@ function mount(canvas,s,replay,onDone){if(!canvas?.getContext)return ()=>{};cons
   if(phase>=impact&&phase<.9){
    const f=Math.min(4,Math.floor((phase-impact)/(.9-impact)*5)),style=styles[i];
    const tx=layout[i===0?'right':'left']+(i===0?-1:1)*size*(style.reach ? .035 : .08);
-   const ty=floor-size*(style.hitHeight*.92-.16);
+   const ty=floor-fighterSize(style,size)*(style.hitHeight*.92-.16);
    tile(textures[3],f,WEAPONS.indexOf('ring'),5,5,tx,ty,size*(replay.action==='super'?.65:.45),i===1,replay.action==='attack'?.45:.9);
   }
  }
- if(activeHit){const target=layout[replay.actor==='left'?'right':'left'];ctx.textAlign='center';ctx.font='bold '+Math.max(20,size*.15)+'px system-ui';ctx.strokeStyle='#171b22';ctx.lineWidth=4;ctx.fillStyle='#f0d7a4';const y=floor-size*1.04-(p-impact)*24;ctx.strokeText('−'+replay.damage,target,y);ctx.fillText('−'+replay.damage,target,y);}
+ if(activeHit){const target=layout[replay.actor==='left'?'right':'left'];ctx.textAlign='center';ctx.font='bold '+Math.max(20,size*.15)+'px system-ui';ctx.strokeStyle='#171b22';ctx.lineWidth=4;ctx.fillStyle='#f0d7a4';const targetStyle=styles[replay.actor==='left'?1:0];const y=Math.max(18,floor-fighterSize(targetStyle,size)*1.04-(p-impact)*24);ctx.strokeText('−'+replay.damage,target,y);ctx.fillText('−'+replay.damage,target,y);}
  if(replay&&p>=1&&!done){done=true;cancelAnimationFrame(raf);onDone?.();}
  }
  raf=requestAnimationFrame(render);
@@ -252,5 +275,5 @@ function mount(canvas,s,replay,onDone){if(!canvas?.getContext)return ()=>{};cons
  if(!replay)begin();
  return ()=>{dead=true;clearTimeout(waiting);clearTimeout(fallback);cancelAnimationFrame(raf);};
 }
-return {WEAPONS,ROSTER,bossStyles,fighterStyle,choices,portraits,options:catalog.options,portrait,rankBadge,fighterHud,attackIcon,pose,stageLayout,auraFrame,combatants,plan,mount,preview,skin,weapon};
+return {WEAPONS,ROSTER,bossStyles,fighterStyle,choices,portraits,options:catalog.options,portrait,rankBadge,fighterHud,attackIcon,pose,stageLayout,fighterSize,spriteScale,contactLunge,auraFrame,combatants,plan,mount,preview,skin,weapon};
 });
