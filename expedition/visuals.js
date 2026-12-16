@@ -52,15 +52,15 @@ for(const [i,{id=25+i,name,reach,hitHeight,sheet}] of regularSheets.entries()){
 // Authored per appearance, rather than equalizing everyone to a single height.
  // Small-headed / long-legged adults are taller; compact builds are shorter.
  // One uniform factor for both axes and every pose keeps anatomy and identity intact.
-const BODY_SCALE={15:1.10,16:.99,17:1.14,18:1.02,19:1.04,20:1.13,21:1.06,23:1.02,24:1.12,
- 25:.98,26:.93,27:.90,28:1,29:.97,30:1.09,31:.94,32:1.03,33:1.10,34:.96,35:.93,
- 36:1.01,37:1.06,38:.95,39:1.09,40:1.14,42:.96};
+const BODY_SCALE={15:1.034,16:1.01,17:1.045,18:1.018,19:1.024,20:1.042,21:1.027,23:1.018,24:1.04,
+ 25:1.011,26:.998,27:.993,28:1.015,29:1.022,30:1.043,31:1.001,32:1.021,33:1.036,34:1.006,35:1,
+ 36:1.016,37:1.03,38:1.003,39:1.034,40:1.045,42:1.006};
 for(const f of ROSTER)f.heightScale=BODY_SCALE[f.id]||1;
 // Street sheets use bottom-aligned 360×320 cells in three rows.
 const street=[
- ['Жёлтая молния',.98],['Аметист',1.06],['Изумруд',1.12],['Янтарь',.93],
- ['Кардиган',1.04],['Неон',1.08],['Вольный стиль',1.03],['Орбита',1.01],
- ['Рыжий шторм',1.13],['Чёрная кожа',1.05],['Ежевика',.95],['Деним',1.07],['Ультрафиолет',1]
+ ['Жёлтая молния',1.021],['Аметист',1.049],['Изумруд',1.055],['Янтарь',1.013],
+ ['Кардиган',1.037],['Неон',1.05],['Вольный стиль',1.032],['Орбита',1.029],
+ ['Рыжий шторм',1.056],['Чёрная кожа',1.043],['Ежевика',1.015],['Деним',1.028],['Ультрафиолет',1.038]
 ];
 street.forEach(([name,heightScale],i)=>{
  const id=43+i,file='expedition/assets/v8/players/street-'+id+'.webp';

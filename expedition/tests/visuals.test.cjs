@@ -235,7 +235,10 @@ test('individual height scales are stable, varied and uniform across all poses',
  const factors=new Set(V.ROSTER.map(f=>f.heightScale));
  a.ok(factors.size>=12);
  const tall=V.ROSTER.find(f=>f.id===17),compact=V.ROSTER.find(f=>f.id===27);
- a.ok(tall.heightScale>1.10&&compact.heightScale<.94);
+ a.ok(tall.heightScale>compact.heightScale);
+ const scales=V.ROSTER.map(f=>V.spriteScale(f,f.still,200)*f.still[6]);
+ a.ok(Math.max(...scales)/Math.min(...scales)<1.07);
+ a.ok(Math.abs(scales[ids.indexOf(54)]/scales[ids.indexOf(29)]-1)<.015);
  for(const f of [...V.ROSTER,...V.bossStyles]){
   a.ok(f.heightScale>=.90&&f.heightScale<=1.14);
   for(const [box,special] of [[f.still,false],...f.frames.map(b=>[b,false]),...Object.values(f.poses||{}).map(b=>[b,true])]){
