@@ -9,7 +9,7 @@
   panel.innerHTML='<header></header><div class="sp-line" aria-live="polite" aria-atomic="true"><b></b><p tabindex="0"></p></div><footer><small></small><button type="button" aria-label="Предыдущая реплика">←</button><button type="button"></button></footer>';
   const cards=actors.map(actor=>{
    const card=document.createElement('div');
-   card.innerHTML=root.SpectrVisuals.portrait(actor)+'<span></span>';
+   card.innerHTML=(Number.isInteger(actor.officer)?'<span aria-hidden="true" class="ex-face sp-officer" style="background-position:'+((actor.officer%4)*100/3)+'% '+(Math.floor(actor.officer/4)*25)+'%"></span>':root.SpectrVisuals.portrait(actor))+'<span></span>';
    card.lastChild.textContent=actor.name;
    panel.querySelector('header').append(card);
    return card;

@@ -1,0 +1,36 @@
+#bureau-count{display:block;width:100%;margin-top:12px;background:#110d21;color:#fff;padding:14px;border:1px solid #6be6fe;font:16px StreetTalk,sans-serif}
+#expedition .in-screen{position:fixed;inset:0;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:14px;padding:14px 12px max(16px,env(safe-area-inset-bottom));background:linear-gradient(#07091d33,#0d091bbb),url(assets/v8/street/bureau.webp) center/cover #070818}
+#expedition .in-screen>*{flex:none}
+#expedition .in-screen>.ex-btn{align-self:flex-start;width:auto;background:#0a0a1ada;font-size:13px}
+#expedition .in-locker,#expedition .in-sign,#expedition .in-cup{background:#080719 url(assets/v8/intro/locker.webp) center top/auto 100% no-repeat}
+#expedition .in-cup{background-image:url(assets/v8/intro/cup.webp)}
+#expedition .in-leagues,#expedition .in-master{background-image:linear-gradient(#0a091944,#0d091b99),url(assets/v8/street/city.webp)}
+#expedition .in-talk,#expedition .in-card{width:min(100%,680px);margin-top:auto}
+#expedition .in-talk .sp-officer{background-size:400% 500%;width:var(--pic);height:var(--pic);border-radius:0}
+#expedition .in-talk header>div{max-width:100%;align-items:flex-start}
+#expedition .in-talk .sp-talk header>div>span:last-child{font-size:clamp(13px,3vw,17px)}
+#expedition .in-talk p{margin:0;color:white}
+#expedition .in-talk footer button{width:auto;font:16px StreetTalk,sans-serif}
+#expedition .in-card{padding:clamp(14px,3vw,26px);border-top:3px solid #70f4fe;background:linear-gradient(115deg,#090e21fa,#190e29f5);box-shadow:0 12px 40px #0009;clip-path:polygon(0 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%)}
+#expedition .in-card h2{font:clamp(23px,5vw,32px) StreetTalk,sans-serif;margin:8px 0 16px}
+#expedition .in-card h3{margin:20px 0 8px;color:#ff87df}
+#expedition .in-card .primary,#expedition #ex-setup>.primary{width:100%;margin-top:16px;background:#60f6ff;color:#090c1a;font:17px StreetTalk,sans-serif}
+#expedition .in-card .in-choice,#expedition .in-card .in-league{display:flex;position:relative;align-items:center;gap:13px;background:#14152b;border:1px solid #444463;color:white;text-align:left;width:100%;cursor:pointer;margin:6px 0;padding:9px;font-size:16px;border-radius:4px;line-height:1.3}
+#expedition .in-choice input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+#expedition .in-card .in-choice:has(:checked){background:#123245;border-color:#55edff;box-shadow:inset 4px 0 #55edff}
+#expedition .in-choice:focus-within{outline:2px solid white}
+#expedition .in-card small{display:block;margin-top:3px;color:#c5cee9;font:14px/1.35 system-ui}
+#expedition .in-symbol,#expedition .in-card .ex-street-item-icon{display:inline-block;width:52px;height:52px;flex:none;border-radius:6px;vertical-align:middle}
+#expedition .in-symbol{background-image:url(assets/v8/intro/badges.webp);background-size:500% 400%}
+#expedition .in-card .in-league i{width:64px;height:64px}
+#expedition .in-icons{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
+#expedition .in-icons .in-choice{justify-content:center;margin:0;padding:8px 0;font-size:20px}
+#expedition .ex-btn:not(.in-league) .in-symbol{width:26px;height:26px}
+#expedition .in-screen [role=alert]{padding:10px;background:#4f1733;color:white}
+@media(max-width:410px){#expedition .in-icons{grid-template-columns:repeat(4,1fr)}}
+@media(max-aspect-ratio:9/16){#expedition .in-locker,#expedition .in-sign,#expedition .in-cup{background-size:cover}}
+#expedition[data-debut=true] :is(.ex-player-rating,.ex-entry-rating,.ex-insignia .ex-crest){display:none}
+#expedition[data-debut=true] .ex-player-id::after{content:"Кандидат Бюро";font-size:12px;color:#99efff}
+#expedition .in-locker .in-talk{animation:in-arrive .65s ease-out}
+@keyframes in-arrive{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#expedition .in-locker .in-talk{animation:none}}

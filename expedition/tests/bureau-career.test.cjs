@@ -22,7 +22,7 @@ test('complete missions grant rank rating once; incomplete ones grant none',()=>
 test('NPC handles survive reload and avoid player names and serial numbers',()=>{
  const s=E.enableCareer(E.newGame(['Echo'],['ring'],'Север'));E.startIntroduction(s);
  const t=s.tournaments[0],names=t.participants.map(p=>p.name);
- a.equal(new Set(names.map(n=>n.toLowerCase())).size,8);
+ a.equal(new Set(names.map(n=>n.toLowerCase())).size,4);
  for(const p of t.participants)if(p.fighter){a.equal(p.fighter.name,p.name);a.doesNotMatch(p.name,/\s|\d+$/);p.name=p.fighter.name='Aster 01';}
  a.deepEqual(E.migrate(structuredClone(s)).tournaments[0].participants.map(p=>p.name),names);
 });

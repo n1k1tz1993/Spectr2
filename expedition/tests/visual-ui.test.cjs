@@ -1,9 +1,9 @@
 const test=require('node:test'),a=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs');
 const E=require('../engine.js'),V=require('../visuals.js');
-function mount(s,preview=false){let done,scheduled,menuVisits=0;const handlers={},values=new Map(s?[['spectr2.expedition.v7',JSON.stringify(s)]]:[]),root={innerHTML:'',addEventListener:(k,f)=>handlers[k]=f,querySelector:k=>k==='#ex-combat-canvas'&&root.innerHTML.includes('ex-combat-canvas')?{}:null};
- const context={window:{showSpectreMainMenu:()=>menuVisits++,location:{search:preview==='combat'?'?demo=combat':preview==='portraits'?'?demo=portraits':preview?'?demo=bracket':''},Expedition:E,SpectrVisuals:{...V,mount:(canvas,shown,plan,cb)=>{done=plan?cb:null;return ()=>{};}}},document:{createElement:()=>root,body:{appendChild(){},classList:{add(){},remove(){}}},addEventListener(){}},localStorage:{getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)},setTimeout:f=>{scheduled=f;return 1;},clearTimeout(){scheduled=null;},FormData:class{constructor(f){this.v=f.values}get(k){return this.v[k]}}};
+function mount(s,preview=false){let done,scheduled,talk,menuVisits=0;const handlers={},values=new Map(s?[['spectr2.expedition.v7',JSON.stringify(s)]]:[]),root={innerHTML:'',addEventListener:(k,f)=>handlers[k]=f,querySelector:k=>k==='.in-talk'&&root.innerHTML.includes('in-talk')?{}:k==='#ex-combat-canvas'&&root.innerHTML.includes('ex-combat-canvas')?{}:null};
+ const context={window:{SpectrDialogue:{mount:(host,actors,lines,next)=>{talk={actors,lines,next}}},showSpectreMainMenu:()=>menuVisits++,location:{search:preview==='combat'?'?demo=combat':preview==='portraits'?'?demo=portraits':preview?'?demo=bracket':''},Expedition:E,SpectrVisuals:{...V,mount:(canvas,shown,plan,cb)=>{done=plan?cb:null;return ()=>{};}}},document:{createElement:()=>root,body:{appendChild(){},classList:{add(){},remove(){}}},addEventListener(){}},localStorage:{getItem:k=>values.get(k),setItem:(k,v)=>values.set(k,v)},setTimeout:f=>{scheduled=f;return 1;},clearTimeout(){scheduled=null;},FormData:class{constructor(f){this.v=f.values}get(k){return this.v[k]}}};
  vm.runInNewContext(fs.readFileSync(require.resolve('../ui.js'),'utf8'),context);
- return {root,menuVisits:()=>menuVisits,open:()=>context.window.openExpedition(),click:(ex,value='')=>handlers.click({target:{closest:()=>({dataset:{ex,value}})}}),finish:()=>done?.(),tick:()=>scheduled?.(),saved:()=>JSON.parse(values.get('spectr2.expedition.v7')),submit:(id,values)=>handlers.submit({preventDefault(){},target:{id,values}})};
+ return {root,talk:()=>talk,menuVisits:()=>menuVisits,open:()=>context.window.openExpedition(),click:(ex,value='')=>handlers.click({target:{closest:()=>({dataset:{ex,value}})}}),finish:()=>done?.(),tick:()=>scheduled?.(),saved:()=>JSON.parse(values.get('spectr2.expedition.v7')),submit:(id,values)=>handlers.submit({preventDefault(){},target:{id,values}})};
 }
 function battle(){const s=E.newGame(['Первый','Второй','На базе'],['katana','ring','sword'],'Север',[0,1,2]);s.board=[E.campaignOffer('c2')];E.start(s,0,[0,1]);E.advance(s);E.storyCheck(s,0,'wits',20);E.advance(s);E.storyChoice(s,'fight');return s;}
 test('UI holds attacker until playback completes and rejects another action during playback',()=>{const ui=mount(battle());ui.click('action','attack');a.match(ui.root.innerHTML,/Действие выполняется/);a.match(ui.root.innerHTML,/Бой: Первый против/);a.equal(ui.saved().active,1);const saved=JSON.stringify(ui.saved());ui.click('action','attack');ui.click('select','2');a.equal(JSON.stringify(ui.saved()),saved);ui.finish();a.match(ui.root.innerHTML,/Ход: Второй/);a.doesNotMatch(ui.root.innerHTML,/На базе/);});
@@ -23,10 +23,14 @@ test('every available icon chooses its sprite at creation and in the closet',()=
   a.match(ui.root.innerHTML,/data-look="25"/);
   ui.submit('ex-setup',{heroName:'Ника',region:'Азия',faceId:key,skin:'22',weapon:'ring',effect:'stun',skillName:'Эхо',skillIcon:E.ICONS[0],ultName:'Пик',ultIcon:E.ICONS[1],mode:'solo',...roles});
   const s=ui.saved();a.deepEqual([s.party[0].skin,s.party[0].portrait],[i,portrait]);
+  a.equal(s.induction.step,'welcome');
+  s.induction.step='kit';E.registerKit(s,'ring',1);s.induction.step='power';
+  E.registerPower(s,'stun',E.ICONS[1],'Пик','Вспышка');s.induction.step='sign';E.signEntry(s);
   while(s.tournaments.some(t=>t.intro&&t.status==='active')){
    const t=s.tournaments.find(t=>t.intro&&t.status==='active'),m=E.TOURNAMENTS.pending(t).find(m=>[m.a,m.b].includes('h0'));
    E.startTournamentMatch(s,t.id,m.id);for(let n=0;n<310&&s.quest.stage==='battle';n++)E.autoStep(s,()=>.4);E.continueTournament(s,()=>.4);
   }
+  a.equal(s.induction.step,'cup');s.induction.step='leagues';E.chooseLeague(s,'Азия');E.graduate(s);
   const old=mount(s);old.click('gear');a.match(old.root.innerHTML,new RegExp('data-look="'+i+'"'));
   const before=old.saved().party[0];const next=E.PORTRAITS[(E.PORTRAITS.findIndex(x=>x.key===key)+1)%111];
   old.submit('ex-appearance',{faceId:next.key});
@@ -334,8 +338,11 @@ test('daily double elimination shows both branches and actual feeder labels befo
 });
 test('gallery presents all implemented weapons and rank boundaries use one source of truth',()=>{
  const html=mount(null).root.innerHTML;
- a.match(html,/ex-weapon-catalogue-grid/);
- for(const w of E.WEAPONS)a.ok(html.includes(w.name));
+ a.doesNotMatch(html,/name="(weapon|region|mode|effect|ultName)"/);
+ const s=E.enableCareer(E.newGame(['Рэй'],['ring'],'Север'));E.recruit(s);s.induction.step='kit';
+ const kit=mount(s).root.innerHTML;
+ a.equal((kit.match(/name="coat"/g)||[]).length,3);
+ for(const w of E.WEAPONS)a.ok(kit.includes(w.name));
  for(const [i,r] of E.CAREER_LEVELS.entries()){a.equal(E.careerRank({rating:r.rating}),r.id);if(i)a.equal(E.careerRank({rating:r.rating-1}),E.CAREER_LEVELS[i-1].id);}
 });
 test('finale holds the defeated left fighter and names the right winner, then returns to the score',()=>{
@@ -350,4 +357,29 @@ test('fast intro pauses at the victory banner',()=>{
  const s=E.enableCareer(E.newGame(['Рэй'],['katana'],'Север'));E.startIntroduction(s);
  const t=s.tournaments[0];E.startTournamentMatch(s,t.id,E.TOURNAMENTS.pending(t)[0].id);
  const ui=mount(s);ui.click('fast');a.match(ui.root.innerHTML,/Рэй<\/b><strong>ПОБЕДИТЕЛЬ!/);
+});
+test('full registration, tournament and regional escort with reloads',()=>{
+ for(const r of E.REGIONS){
+  let ui=mount(null);
+  ui.submit('ex-setup',{faceId:'54.0',heroName:'Ника'});
+  const officers=new Set();
+  for(let i=0;i<2;i++){officers.add(ui.talk().actors[0].name);ui.talk().next();}
+  ui.submit('in-kit',{weapon:'daggers',coat:'2'});
+  officers.add(ui.talk().actors[0].name);a.equal(officers.size,3);
+  ui.talk().next();a.equal((ui.root.innerHTML.match(/name="effect"/g)||[]).length,14);
+  ui.submit('in-power',{effect:'barrier',ultName:'Пик',ultIcon:'⚡',phrase:'Привет'});
+  a.match(ui.talk().actors[0].name,/Капитан/);ui.talk().next();
+  ui.submit('in-sign',{});let s=ui.saved();
+  for(let j=0;j<2;j++){
+   const m=E.upcomingMatch(s);E.startTournamentMatch(s,m.tid,m.mid);
+   while(s.quest.stage==='battle')E.autoStep(s,()=>.4);
+   ui=mount(s);ui.click('tournamentContinue');s=ui.saved();
+  }
+  a.match(ui.root.innerHTML,/Кубок ваш/);ui.click('inLeagues');
+  for(const league of E.REGIONS)a.ok(ui.root.innerHTML.includes(league.league));
+  ui.click('inRegion',r.label);ui=mount(ui.saved());
+  const master=E.WORLD.arbiters.find(x=>x.role==='Магистр'&&x.region===r.label);
+  a.ok(ui.talk().actors[0].name.includes(master.name));ui.talk().next();
+  a.equal(ui.saved().view,'room');a.ok(!ui.saved().induction);a.equal(ui.saved().region,r.label);
+ }
 });
