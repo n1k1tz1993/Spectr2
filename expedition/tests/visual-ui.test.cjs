@@ -7,7 +7,7 @@ function mount(s,preview=false){let done,scheduled,menuVisits=0;const handlers={
 }
 function battle(){const s=E.newGame(['Первый','Второй','На базе'],['katana','ring','sword'],'Север',[0,1,2]);s.board=[E.campaignOffer('c2')];E.start(s,0,[0,1]);E.advance(s);E.storyCheck(s,0,'wits',20);E.advance(s);E.storyChoice(s,'fight');return s;}
 test('UI holds attacker until playback completes and rejects another action during playback',()=>{const ui=mount(battle());ui.click('action','attack');a.match(ui.root.innerHTML,/Действие выполняется/);a.match(ui.root.innerHTML,/Бой: Первый против/);a.equal(ui.saved().active,1);const saved=JSON.stringify(ui.saved());ui.click('action','attack');ui.click('select','2');a.equal(JSON.stringify(ui.saved()),saved);ui.finish();a.match(ui.root.innerHTML,/Ход: Второй/);a.doesNotMatch(ui.root.innerHTML,/На базе/);});
-test('last hit finishes visually before story outcome replaces combat',()=>{const s=battle();s.quest.enemy.hp=1;const ui=mount(s);ui.click('action','attack');a.match(ui.root.innerHTML,/ex-combat-canvas/);a.notEqual(ui.saved().quest.stage,'battle');ui.finish();a.doesNotMatch(ui.root.innerHTML,/ex-combat-canvas/);a.match(ui.root.innerHTML,/После столкновения/);});
+test('last hit finishes visually before story outcome replaces combat',()=>{const s=battle();s.quest.enemy.hp=1;const ui=mount(s);ui.click('action','attack');a.match(ui.root.innerHTML,/ex-combat-canvas/);a.notEqual(ui.saved().quest.stage,'battle');ui.finish();a.match(ui.root.innerHTML,/ПОВЕРЖЕН/);a.match(ui.root.innerHTML,/ПОБЕДИТЕЛЬ!/);a.match(ui.root.innerHTML,/Первый/);ui.click('victoryNext');a.doesNotMatch(ui.root.innerHTML,/ex-combat-canvas/);a.match(ui.root.innerHTML,/После столкновения/);});
 test('creation starts from the icon gallery, no separate sprite field',()=>{
  const html=mount(null).root.innerHTML;
  a.doesNotMatch(html,/name="skin"|name="portrait"|cycleLook/);
@@ -336,4 +336,17 @@ test('gallery presents all implemented weapons and rank boundaries use one sourc
  a.match(html,/ex-weapon-catalogue-grid/);
  for(const w of E.WEAPONS)a.ok(html.includes(w.name));
  for(const [i,r] of E.CAREER_LEVELS.entries()){a.equal(E.careerRank({rating:r.rating}),r.id);if(i)a.equal(E.careerRank({rating:r.rating-1}),E.CAREER_LEVELS[i-1].id);}
+});
+test('finale holds the defeated left fighter and names the right winner, then returns to the score',()=>{
+ const s=tour89(),t=s.tournaments[0],m=E.TOURNAMENTS.pending(t)[0];
+ if(m.a==='h0')[m.a,m.b]=[m.b,m.a];
+ E.startTournamentMatch(s,t.id,m.id);s.quest.side=1;s.quest.turn='party';s.quest.duel[0].hp=1;s.quest.duel[0].guard=0;
+ const ui=mount(s);ui.click('action','attack');ui.finish();
+ a.match(ui.root.innerHTML,/ex-ko left/);a.match(ui.root.innerHTML,/Игрок<\/b><strong>ПОБЕДИТЕЛЬ!/);
+ ui.click('victoryNext');a.match(ui.root.innerHTML,/РЕЗУЛЬТАТ КАРТЫ/);
+});
+test('fast intro pauses at the victory banner',()=>{
+ const s=E.enableCareer(E.newGame(['Рэй'],['katana'],'Север'));E.startIntroduction(s);
+ const t=s.tournaments[0];E.startTournamentMatch(s,t.id,E.TOURNAMENTS.pending(t)[0].id);
+ const ui=mount(s);ui.click('fast');a.match(ui.root.innerHTML,/Рэй<\/b><strong>ПОБЕДИТЕЛЬ!/);
 });
