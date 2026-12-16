@@ -262,6 +262,15 @@ function mount(canvas,s,replay,onDone,ending=null){if(!canvas?.getContext)return
   const [sx,sy,sw,sh,ax,ay,unit]=box,scale=spriteScale(style,box,size,!!special);
   ctx.save();ctx.translate(x,floor);if(i===1)ctx.scale(-1,1);
   ctx.drawImage(img,sx,sy,sw,sh,-ax*scale,-ay*scale,sw*scale,sh*scale);ctx.restore();
+  if(fallen){
+   const ko=stage?.querySelector?.('.ex-ko');
+   if(ko){
+    // Use the rendered hurt frame, including its mirrored anchor.
+    const center=x+(i===1?-1:1)*(sw/2-ax)*scale;
+    ko.style.left=center/w*100+'%';
+    ko.style.top=(floor-ay*scale*.60)/h*100+'%';
+   }
+  }
  }
  if(!textures[i]){ctx.fillStyle='#eee';ctx.font='14px system-ui';ctx.textAlign='center';ctx.fillText(textures[i]===undefined?'Загрузка образа…':'Спрайт недоступен',x,floor-bodySize*.45);}
  if(!ending&&!activeHit&&(fighter.stun||fighter.fatigue)){ctx.fillStyle='#e2c47b';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(fighter.stun?'ОГЛУШЕНИЕ':'УСТАЛОСТЬ',x,Math.max(14,floor-bodySize*.98));}

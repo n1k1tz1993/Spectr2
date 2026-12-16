@@ -283,3 +283,24 @@ test('removed Street faces migrate to the first face of the same fighter',()=>{
   a.equal(V.portrait({skin,portrait,name:h.name}),V.portrait({skin,portrait:null,name:h.name}));
  }
 });
+test('Повержен follows the hurt frame on either side after resizing',async()=>{
+ const vm=require('node:vm'),fs=require('node:fs');
+ let raf,rect,anchor,frame;
+ const ko={style:{}},stage={dataset:{},querySelector:s=>s==='.ex-ko'?ko:null};
+ const ctx={save(){},restore(){},translate(x,y){anchor=[x,y]},scale(){},setTransform(){},clearRect(){},drawImage(img,sx,sy,sw,sh,x,y,w,h){if(ko.side===(anchor[0]>rect.width/2))frame={anchor,x,y,w,h}}};
+ const canvas={getContext:()=>ctx,getBoundingClientRect:()=>rect,closest:()=>stage,setAttribute(){}};
+ const env={SpectrPortraits:require('../portraits.js'),module:{exports:{}},Image:class{set src(url){this.width=1536;this.height=1024;this.onload()}},window:{devicePixelRatio:1},document:{hidden:false},setTimeout:()=>0,clearTimeout(){},requestAnimationFrame:f=>raf=f,cancelAnimationFrame(){}};
+ vm.runInNewContext(fs.readFileSync(require.resolve('../visuals.js'),'utf8'),env);
+ for(const loser of ['left','right']){
+  ko.side=loser==='right';
+  const stop=env.module.exports.mount(canvas,{},null,()=>{},{left:{skin:15},right:{skin:42},loser});
+  await new Promise(resolve=>setImmediate(resolve));
+  let time=0;for(const [width,height] of [[360,440],[720,290],[320,640]]){
+   rect={width,height};raf(time+=100);
+   const x=parseFloat(ko.style.left)*width/100,y=parseFloat(ko.style.top)*height/100;
+   a.ok(Math.abs(x-frame.anchor[0]-(ko.side?-1:1)*(frame.x+frame.w/2))<1);
+   a.ok(y>frame.anchor[1]+frame.y+frame.h*.2&&y<frame.anchor[1]+frame.y+frame.h*.75);
+  }
+  stop();
+ }
+});

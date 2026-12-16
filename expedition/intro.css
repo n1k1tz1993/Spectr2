@@ -6,7 +6,7 @@
 #expedition .in-cup{background-image:url(assets/v8/intro/cup.webp)}
 #expedition .in-leagues,#expedition .in-master{background-image:linear-gradient(#0a091944,#0d091b99),url(assets/v8/street/city.webp)}
 #expedition .in-talk,#expedition .in-card{width:min(100%,680px);margin-top:auto}
-#expedition .in-talk .sp-officer{background-size:400% 500%;width:var(--pic);height:var(--pic);border-radius:0}
+#expedition .in-talk .sp-officer{background-image:url(assets/v8/intro/arbiters.webp);background-size:400% 500%;width:var(--pic);height:var(--pic);border-radius:0}
 #expedition .in-talk header>div{max-width:100%;align-items:flex-start}
 #expedition .in-talk .sp-talk header>div>span:last-child{font-size:clamp(13px,3vw,17px)}
 #expedition .in-talk p{margin:0;color:white}
@@ -22,7 +22,8 @@
 #expedition .in-card small{display:block;margin-top:3px;color:#c5cee9;font:14px/1.35 system-ui}
 #expedition .in-symbol,#expedition .in-card .ex-street-item-icon{display:inline-block;width:52px;height:52px;flex:none;border-radius:6px;vertical-align:middle}
 #expedition .in-symbol{background-image:url(assets/v8/intro/badges.webp);background-size:500% 400%}
-#expedition .in-card .in-league i{width:64px;height:64px}
+#expedition .in-card .in-league{justify-content:flex-start}
+#expedition .in-card .in-league i{flex:none;width:64px;height:64px;background:url(assets/v8/intro/leagues.webp) var(--league) center/500% 100% no-repeat;border-radius:6px}
 #expedition .in-icons{display:grid;grid-template-columns:repeat(8,1fr);gap:4px}
 #expedition .in-icons .in-choice{justify-content:center;margin:0;padding:8px 0;font-size:20px}
 #expedition .ex-btn:not(.in-league) .in-symbol{width:26px;height:26px}

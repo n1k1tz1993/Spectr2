@@ -37,7 +37,14 @@ const button=(text,action,value='',disabled=false,cls='')=>`<button type="button
 const streetUrl=name=>'expedition/assets/v8/street/'+name+'.webp';
 const streetArt=(name,label='')=>`<img class="ex-street-art" src="${streetUrl(name)}" alt="${esc(label)}" decoding="async">`;
 const streetTile=(name,title,sub,action,value='',disabled=false)=>`<button type="button" class="ex-street-tile" data-ex="${action}" data-value="${esc(value)}" ${disabled?'disabled':''}>${streetArt(name)}<span><b>${esc(title)}</b><small>${esc(sub)}</small></span><i aria-hidden="true">${costsAction(action,value,title)?clock:''} ›</i></button>`;
-const iconArt=(item)=>{const t=typeof item==='string'?item:item.type,slot=item?.slot;let ix=slot==='jacket'?(item.starter!=null?8+item.starter:[8,9,10,7,11][item.tier||0]):slot==='weapon'?({sword:0,katana:1,daggers:2,rapier:3,claws:4,ring:5,axe:6,spear:3}[t]??0):(['med','stim','neut','ana'].includes(t)?12:['stab','batt','rage','serum','leech','vamp','crit'].includes(t)?14:15);return `<span class="ex-street-item-icon tier-${item?.tier??0}" style="--ix:${ix%4*100/3}%;--iy:${Math.floor(ix/4)*100/3}%"></span>`};
+const weaponRows={sword:0,katana:1,daggers:2,spear:3};
+const iconArt=(item)=>{const t=typeof item==='string'?item:item.type,slot=item?.slot;
+ if(slot==='weapon'){
+  const tier=item.tier??0,row=weaponRows[t];
+  if(Number.isInteger(row))return `<span class="ex-street-item-icon ex-weapon-art tier-${tier}" style="--ix:${tier*25}%;--iy:${row*100/3}%"></span>`;
+  if(t==='ring')return `<span class="ex-street-item-icon ex-ring tier-${tier}"></span>`;
+ }
+ let ix=slot==='jacket'?(item.starter!=null?8+item.starter:[8,9,10,7,11][item.tier||0]):slot==='weapon'?({sword:0,katana:1,daggers:2,rapier:3,claws:4,axe:6}[t]??0):(['med','stim','neut','ana'].includes(t)?12:['stab','batt','rage','serum','leech','vamp','crit'].includes(t)?14:15);return `<span class="ex-street-item-icon tier-${item?.tier??0}" style="--ix:${ix%4*100/3}%;--iy:${Math.floor(ix/4)*100/3}%"></span>`};
 let bureauFolders=false, wardrobeFilter='all', packSelected=0, shopSection='shop', auctionIndex=-1, checkOpen=false;
 const art=(tile,cls='',label='')=>`<div class="ex-art ${cls}" style="--sx:${tile%4*100/3}%;--sy:${Math.floor(tile/4)*100/3}%" role="img" aria-label="${esc(label||'Иллюстрация события')}"></div>`;
 const sprite=(tile,cls='')=>V?`<canvas class="ex-look ${cls}" data-look="${V.skin({skin:tile})}" width="360" height="360" aria-label="Выбранный образ"></canvas>`:'';
@@ -103,7 +110,7 @@ function inductionView(){
   <h3>Эффект личной способности</h3>${E.EFFECTS.map(([id,n],i)=>option('effect',id,!i,markIcon(i)+box(n,E.skillInfo(id)))).join('')}`,'Внести в протокол');
  if(step==='sign')return form('Заявка на турнир',`<p>${esc(h.name)} · Группа ${d.index+1}</p><p>4 бойца · полуфинал и финал до одной победы.</p><p>За победу — ранг D и 500 крипты.</p>`,'Подписать за '+esc(h.name));
  if(step==='cup')return `<section class="in-card"><span class="ex-kicker">ВСТУПИТЕЛЬНЫЙ ТУРНИР</span><h2>Кубок ваш!</h2>${state.party.map(p=>'<p>'+esc(p.name)+'　·　Ранг D　·　+500 крипты</p>').join('')}${button('Выбрать лигу','inLeagues','',false,'primary')}</section>`;
- if(step==='leagues')return `<section class="in-card"><h2>${state.party.length>1?'Общая лига партии':'Выберите лигу'}</h2>${E.REGIONS.map((r,i)=>button(markIcon(15+i)+box(r.label,r.league),'inRegion',r.label,false,'in-league')).join('')}</section>`;
+ if(step==='leagues')return `<section class="in-card"><h2>${state.party.length>1?'Общая лига партии':'Выберите лигу'}</h2>${E.REGIONS.map((r,i)=>button(`<i aria-hidden="true" style="--league:${i*25}%"></i>`+box(r.label,r.league),'inRegion',r.label,false,'in-league')).join('')}</section>`;
  return '<div class="in-talk"></div>';
 }
 function inductionTalk(host){
