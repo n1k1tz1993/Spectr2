@@ -123,11 +123,17 @@ function gauge(key,value,limit){
 function portrait(f){
  const art=encounterStyles.get(f.art==='satori'?'satori0':f.art);
  if(art)return '<span class="ex-face" aria-hidden="true" style="background-image:url('+art.face+');'+art.portraitStyle+'"></span>';
- if(/^arb(?:[0-9]|1[0-9])$/.test(f.npc?.id)){
-  const i=Number(f.npc.id.slice(3));
+ if(/^inside[0-4]$/.test(f.npc?.id)){
+  const style=fighterStyle(f),y=style.still[1],x=[178,175,166,141,121][Number(style.id.slice(-1))];
+  return '<span class="ex-face" aria-hidden="true" style="background-image:url('+style.file+');background-size:800% 1200%;background-position:'+(x-64)*100/896+'% '+y*100/1408+'%"></span>';
+ }
+ const officer=arbiters.get(f.npc?.id);
+ if(officer){
+  const i=officer.index;
   return '<span class="ex-face" aria-hidden="true" style="background-image:url(expedition/assets/v8/intro/arbiters.webp);background-size:400% 500%;background-position:'+i%4*100/3+'% '+Math.floor(i/4)*25+'%"></span>';
  }
- const {row,portrait:i}=catalog.resolve(skin(f),f.portrait,hash(f.name));
+ const fixed=renegadeIndex(f);
+ const {row,portrait:i}=catalog.resolve(skin(f),fixed==null?f.portrait:null,fixed??hash(f.name));
  const path='expedition/assets/v8/faces/'+Math.floor(row/3)+'.webp'+(row>=27?'?v=825':'');
  const style='background-image:url('+path+');background-position:'+(i*100/3)+'% '+(row%3*50)+'%';
  return '<span class="ex-face" aria-hidden="true" style="'+style+'"></span>';
@@ -254,8 +260,35 @@ function assignFaces(group,ids){
 }
 assignFaces('seven',demonFrames.map(row=>row[1]));
 assignFaces('cast',['renegade','spectre','hunter','agent','agent-f','cultist','cult-spectre','cult-leader','renegade-leader','wolf','bear','lynx']);
-function fighterStyle(f){if(encounterStyles.has(f.art))return encounterStyles.get(f.art);const k=f?.npc?.id;return (typeof k==='string'&&/^inside[0-4]$/.test(k)?bossStyles[Number(k.slice(-1))]:null)||byId.get(skin(f));}
+// Portrait columns are transposed into rows on each region's combat sheet.
+const arbiters=new Map();
+const cuts=[
+ [0,360,723,1082,1448],[0,365,723,1083,1448],[0,364,724,1089,1448],
+ [0,370,728,1092,1448],[0,378,735,1089,1448]
+];
+for(let index=0;index<20;index++){
+ const region=Math.floor(index/4),row=index%4,id='arb'+index;
+ const file='expedition/assets/v8/gm/arb-'+region+'.webp';
+ const scale=768/1086,lines=cuts[region],y=lines[row],bottom=lines[row+1];
+ const unit=bottom-y-(index===16?30:10);
+ const cell=(x,right,foot)=>[x,y,right-x,bottom-y,foot-x,bottom-y-4,unit].map(n=>n*scale);
+ const still=cell(0,315,160),attack=cell(315,760,505),hurt=cell(760,1086,917);
+ arbiters.set(id,{id,index,file,motion:file,still,frames:[still,attack,still,hurt,hurt,hurt],
+  heightScale:[1.03,.99,1.025,.98,1.06,1,1.04,1,1.02,1,1,.98,1.03,1,1.06,1,1.02,1,.98,1][index],
+  reach:.62,lunge:.035,hitHeight:.74});
+}
+// Story and GM encounters must use the same persistent catalog IDs.
+const renegadeSkins=[17,36,40,25,16,30,38,33,37,45,21,18,39,43,27,24,50,20,53,48,29,44,54,23,47];
+function renegadeIndex(f){
+ const id=f.npc?.id;
+ return /^ren(?:[0-9]|1[0-9]|2[0-4])$/.test(id)?Number(id.slice(3)):null;
+}
+function fighterStyle(f){if(encounterStyles.has(f.art))return encounterStyles.get(f.art);
+ if(arbiters.has(f.npc?.id))return arbiters.get(f.npc.id);
+const k=f?.npc?.id;return (typeof k==='string'&&/^inside[0-4]$/.test(k)?bossStyles[Number(k.slice(-1))]:null)||byId.get(skin(f));}
 function skin(f){
+ const fixed=renegadeIndex(f);
+ if(fixed!=null)return renegadeSkins[fixed];
  if(byId.has(f?.skin))return f.skin;
  if(f?.skin!=null)return catalog.activeLook(f.skin);
  return ROSTER[hash(f?.name)%ROSTER.length].id;
