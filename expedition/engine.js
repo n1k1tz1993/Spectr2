@@ -521,8 +521,16 @@ function boss(s,rng=Math.random){if(s.quest?.tournamentMatch){if(s.quest.turn!==
  if(e.burn){e.hp-=e.burnDamage||0;e.burn--;log(q,'Горение: '+(e.burnDamage||0));}if(e.drain){const d=Math.min(12,e.qi);e.qi-=d;const owner=s.party[e.drainOwner];if(owner&&owner.hp>0)owner.qi=Math.min(100,owner.qi+d);e.drain--;}if(e.hp<=0){win(s,rng);return true;}
  if(!alive(s).length){fail(s,'Партия выведена из боя.');return true;}
  if(e.stun>0){e.stun--;log(q,`${e.name} оглушён и пропускает ответ.`);q.fx={kind:'stun'};}
- else{
+ else if(q.seven&&!e.usedMed&&e.hp<=e.maxHp*.4){
+  const restored=Math.round(e.maxHp*.10);
+  e.usedMed=true;e.hp+=restored;
+  q.fx={kind:'item'};log(q,e.name+' · восстановитель +'+restored+' HP');
+ }else if(q.seven&&!e.meditated&&!e.lock&&q.round>=2){
+  e.meditated=true;e.charged=true;
+  q.fx={kind:'focus'};log(q,e.name+' · медитация. Следующий удар усилен на 15%.');
+ }else{
   const originalDamage=e.damage;
+  if(e.charged)e.damage=Math.round(e.damage*1.15);
   if(q.seven==='abbadon'&&q.round%3===0){e.damage=Math.round(e.damage*1.5);log(q,'Гордыня · тяжёлый удар');}
   if(q.seven==='master'){
    e.armor=e.baseArmor+(q.round%2?14:0);
@@ -563,6 +571,7 @@ function boss(s,rng=Math.random){if(s.quest?.tournamentMatch){if(s.quest.turn!==
    }
   }
   delete e.frostTarget;
+  if(e.charged){q.fx.charged=true;delete e.charged;}
   e.qi=q.seven&&q.seven!=='master'?0:Math.min(100,e.qi+(q.seven==='master'?60:30));e.damage=originalDamage;squadParty(s).forEach(h=>reflect(e,h,h.lastTaken,q));
  }
  if(!alive(s).length){fail(s,'Партия выведена из боя.');return true;}

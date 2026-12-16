@@ -121,9 +121,8 @@ function gauge(key,value,limit){
 }
 // Rows follow the active sprite atlas, independent of character picker order.
 function portrait(f){
- const art=encounterStyles.get(f.art);
- if(art?.portraitStyle)return '<span class="ex-face" aria-hidden="true" style="background-image:url('+art.file+');'+art.portraitStyle+'"></span>';
- if(art)return '<span class="ex-face" aria-hidden="true" style="background-image:url('+art.file+');background-size:'+(art.poses.item?'625% 625%':'300% 100%')+';background-position:'+(art.poses.item?'11% 1%':'0% 50%')+'"></span>';
+ const art=encounterStyles.get(f.art==='satori'?'satori0':f.art);
+ if(art)return '<span class="ex-face" aria-hidden="true" style="background-image:url('+art.face+');'+art.portraitStyle+'"></span>';
  if(/^arb(?:[0-9]|1[0-9])$/.test(f.npc?.id)){
   const i=Number(f.npc.id.slice(3));
   return '<span class="ex-face" aria-hidden="true" style="background-image:url(expedition/assets/v8/intro/arbiters.webp);background-size:400% 500%;background-position:'+i%4*100/3+'% '+Math.floor(i/4)*25+'%"></span>';
@@ -156,6 +155,14 @@ function showHit(stage,replay){
  bar.classList.add('ex-loss');
 }
 function pose(id,w,a,p){
+ if(medals[id]){
+  if(a==='raise')return 'raise';
+  if(a==='hurt')return p<.30?'recoil':p<.66?4:'down';
+  if(['attack','qi','skill','super'].includes(a)){
+   if(p<.4)return 'windup';
+   if(p>=.72&&p<.93)return 'guard';
+  }
+ }
  if(a==='guard')return 'guard';
  if(a==='focus'||a==='item'){
   if(p>=.12&&p<.9)return a;
@@ -196,24 +203,57 @@ const medals={
  silence:[[175,945],[561,957],[1081,986]]
 };
 const demonFrames=[
- ['seven','abbadon',1.06,365,0,391,377,[0,330,182],[344,897,596],[898,1254,1083],207,47],
- ['seven','blackfire',1,395,393,804,800,[0,341,190],[351,908,590],[912,1254,1088],194,442],
- ['seven','snake',.99,429,805,1254,1241,[0,331,184],[338,893,579],[894,1254,1085],179,857],
- ['satori','satori0',1,370,0,402,400,[0,390,193],[398,951,598],[952,1254,1086],185,76],
- ['satori','satori1',1,395,403,829,818,[0,385,188],[386,941,603],[942,1254,1087],189,487],
- ['satori','satori2',1,390,830,1254,1236,[0,371,188],[374,857,599],[858,1254,1064],189,899],
- ['leaders','master',1,368,0,403,385,[0,350,195],[360,918,582],[920,1254,1082],215,66],
- ['leaders','duke',1.02,409,404,836,831,[0,322,186],[330,916,569],[917,1254,1075],175,474],
- ['leaders','silence',1,387,837,1254,1239,[0,330,184],[347,850,571],[880,1254,1077],184,885]
+ ['seven','abbadon',1.06,365,0,391,377,[0,330,182],[344,897,596],[898,1254,1083]],
+ ['seven','blackfire',1,395,393,804,800,[0,341,190],[351,908,590],[912,1254,1088]],
+ ['seven','snake',.99,429,805,1254,1241,[0,331,184],[338,893,579],[894,1254,1085]],
+ ['satori','satori0',1,370,0,402,400,[0,390,193],[398,951,598],[952,1254,1086]],
+ ['satori','satori1',1,395,403,829,818,[0,385,188],[386,941,603],[942,1254,1087]],
+ ['satori','satori2',1,390,830,1254,1236,[0,371,188],[374,857,599],[858,1254,1064]],
+ ['leaders','master',1,368,0,403,385,[0,350,195],[360,918,582],[920,1254,1082]],
+ ['leaders','duke',1.02,409,404,836,831,[0,322,186],[330,916,569],[917,1254,1075]],
+ ['leaders','silence',1,387,837,1254,1239,[0,330,184],[347,850,571],[880,1254,1077]]
 ];
-for(const [sheet,id,heightScale,unit,y,end,floor,idle,attack,hurt,cx,cy] of demonFrames){
+// Foot lines and medal centers, in the original 418px cells.
+ // Order: item, focus, guard, windup, recoil, down, raise.
+const extraData=[
+ [400,400, [227,94],[224,98],[248,188],[290,178],[250,115],[271,230],[238,143]],
+ [402,392, [215,97],[220,100],[238,171],[275,153],[222,91],[258,193],[219,142]],
+ [407,397, [225,105],[215,110],[232,175],[288,160],[213,86],[260,180],[219,142]],
+ [389,388, [225,109],[220,110],null,[341,172],[229,115],[268,223],[231,142]],
+ [392,398, [231,101],[221,115],null,[308,156],[228,84],[267,206],[220,142]],
+ [400,392, [226,115],[217,116],null,[282,146],[227,112],[249,232],[210,142]],
+ [402,397, [212,119],[203,114],null,[259,152],[196,101],[239,220],[220,141]],
+ [409,410, [207,112],[185,112],null,[245,120],[190,95],[236,200],[191,141]],
+ [404,400, [191,113],[191,118],null,[248,100],[173,90],[231,189],[182,141]]
+];
+for(const [index,[sheet,id,heightScale,unit,y,end,floor,idle,attack,hurt]] of demonFrames.entries()){
  const file='expedition/assets/v8/gm/'+sheet+'.webp';
  const cell=([x,right,foot])=>[x,y,right-x,end-y,foot-x,floor-y,unit].map(n=>n*2/3);
- const span=218,offset=v=>Math.max(0,Math.min(100,(v-span/2)*100/(1254-span)));
+ const row=index%3,[standing,moving,...pins]=extraData[index];
+ const poses={},extraPins={};
+ ['item','focus','guard','windup','recoil','down','raise'].forEach((key,k)=>{
+  const up=k===6,move=k>=3&&!up;
+  const col=up?row:k%3,line=up?6:row+(move?3:0);
+  const x=col*418,y=line*418;
+  // The windup spans a wider cell than the standing pose.
+  const left=move?[0,455,830][col]:x,right=move?[455,830,1254][col]:x+418;
+  const foot=up?411:move?moving:standing;
+  poses[key]=[left,y,right-left,418,x+(move&&col===0?245:220)-left,foot,up?352:move?moving-12:standing-12].map(v=>v*300/418);
+  if(pins[k])extraPins[key]=[(x+pins[k][0])*300/418,(y+pins[k][1])*300/418];
+ });
  encounterStyles.set(id,{id,file,motion:file,heightScale,reach:.56,lunge:id==='duke'?0:.06,hitHeight:.71,
-  portraitStyle:'background-size:'+125400/span+'%;background-position:'+offset(cx)+'% '+offset(Math.max(y+span/2,cy+48))+'%',
+  poses,extraPins,support:'expedition/assets/v8/gm/'+sheet+'-extra.webp',
   still:cell(idle),frames:[idle,attack,idle,hurt,hurt,hurt].map(cell)});
 }
+function assignFaces(group,ids){
+ const rows=ids.length/3;
+ ids.forEach((id,i)=>Object.assign(encounterStyles.get(id),{
+  face:'expedition/assets/v8/gm/'+group+'-faces.webp',
+  portraitStyle:'background-size:300% '+rows*100+'%;background-position:'+i%3*50+'% '+Math.floor(i/3)*100/(rows-1)+'%'
+ }));
+}
+assignFaces('seven',demonFrames.map(row=>row[1]));
+assignFaces('cast',['renegade','spectre','hunter','agent','agent-f','cultist','cult-spectre','cult-leader','renegade-leader','wolf','bear','lynx']);
 function fighterStyle(f){if(encounterStyles.has(f.art))return encounterStyles.get(f.art);const k=f?.npc?.id;return (typeof k==='string'&&/^inside[0-4]$/.test(k)?bossStyles[Number(k.slice(-1))]:null)||byId.get(skin(f));}
 function skin(f){
  if(byId.has(f?.skin))return f.skin;
@@ -249,10 +289,11 @@ function plan(before,after,requested){const q=before.quest,aq=after.quest||{},du
  if(!['attack','qi','skill','super','guard','focus','item'].includes(action))action=aq.fx?.kind||'attack';
  if(requested==='auto'){const updated=duel?aq.duel?.[q.side]:actor==='left'?after.party[before.active]:aq.enemy;if(updated?.pack?.length<source.pack?.length)action='item';else if(updated?.ult&&!source.ult)action='super';else if((updated?.qi||0)-(source.qi||0)>=30)action='focus';}if(action==='boss')action=(right.qi||0)>=60?'qi':'attack';
  if(!['attack','qi','skill','super','guard','focus','item'].includes(action))action='attack';
+ if(actor==='right'&&q.seven&&aq.fx?.kind==='boss')action=aq.fx.charged?'super':(right.qi>=60?'qi':'attack');
  if(action!=='item'&&(source.stun||source.fatigue))action=source.stun?'idle':'focus';
  const series=action==='attack'&&source.stance==='rage';
  const follow=aq.penalty&&aq.penalty.target===target?.name?{damage:aq.penalty.damage,series:source.stance==='rage'}:null;
- return {left,right,actor,action,damage:follow?Math.max(0,damage-follow.damage):damage,...(follow?{follow}:{}),series,duration:series?1450:action==='item'?900:850};
+ return {left,right,actor,action,damage:follow?Math.max(0,damage-follow.damage):damage,...(follow?{follow}:{}),series,duration:actor==='right'&&q.seven&&action==='super'?1450:series?1450:action==='item'?900:850};
 }
 const images=new Map();
 function load(url){if(images.has(url))return images.get(url);while(images.size>=8)images.delete(images.keys().next().value);const p=new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>{images.delete(url);resolve(null);};img.src=url;});images.set(url,p);return p;}
@@ -288,7 +329,7 @@ function mount(canvas,s,replay,onDone,ending=null){if(!canvas?.getContext)return
   const acting=replay?.actor===(i===0?'left':'right');
   const a=acting?replay.action:fighter.guard?'guard':'idle';
   const f=pose(style.id,null,a,.5);
-  if(style.poses?.[f])paths[6+i]=style.support;
+  if(style.extraPins||style.poses?.[f])paths[6+i]=style.support;
   if(ending?.loser===(i===0?'left':'right')||(acting?typeof f==='number':replay?.damage>0))paths[4+i]=style.motion;
  });
  const waiting=setTimeout(()=>{if(!dead){canvas.setAttribute('aria-label','Загрузка спрайтов. Проверьте соединение.');}},3000);
@@ -306,7 +347,7 @@ function mount(canvas,s,replay,onDone,ending=null){if(!canvas?.getContext)return
  const move=acting&&!reduced&&['attack','qi','skill','super'].includes(a)?Math.sin(phase*Math.PI)*size*contactLunge(style):0;
  const x=layout[side]+(i===0?1:-1)*move+(receiving&&!reduced?Math.sin(p*70)*3:0);
  const aura=auraFrame(fighter.stance||'bal',reduced?0:now);if(!fighter.noQi&&right.art!=='silence')tile(textures[2],aura.col,aura.row,6,3,x,floor+bodySize*.24,bodySize*.95,false,.72);
- const f=pose(style.id,weapon(fighter),a,phase);
+ const f=style.extraPins&&a==='super'&&phase<.30?'raise':pose(style.id,weapon(fighter),a,phase);
  const special=style.poses?.[f]&&textures[6+i];
  const animated=typeof f==='number'&&textures[4+i];
  const img=special||animated||textures[i];
@@ -316,9 +357,9 @@ function mount(canvas,s,replay,onDone,ending=null){if(!canvas?.getContext)return
   ctx.save();ctx.translate(x,floor);if(i===1)ctx.scale(-1,1);
   ctx.drawImage(img,sx,sy,sw,sh,-ax*scale,-ay*scale,sw*scale,sh*scale);
   // Only the figure faces left. Keep the enamel 7 readable.
-  const pin=i===1&&medals[style.id]?.[animated?(f===1?1:f>=3?2:0):0];
+  const pin=i===1&&(special?style.extraPins?.[f]:medals[style.id]?.[animated?(f===1?1:f>=3?2:0):0]);
   if(pin){
-   const mx=(pin[0]+.5)*2/3,my=(pin[1]+.5)*2/3;
+   const [mx,my]=special?pin:pin.map(v=>(v+.5)*2/3);
    ctx.translate((mx-sx-ax)*scale,(my-sy-ay)*scale);
    ctx.scale(-1,1);
    ctx.drawImage(img,mx-6,my-7.5,12,15,-6*scale,-7.5*scale,12*scale,15*scale);
