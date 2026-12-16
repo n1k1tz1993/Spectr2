@@ -183,6 +183,18 @@ for(const id of ['cultist','cult-spectre','cult-leader','renegade-leader']){
   still:cell(0),frames:[1,2,1,3,4,5].map(cell),poses:{item:cell(6),focus:cell(7),guard:cell(8)}});
 }
 // Source rectangles and foot anchors in 1254px design coordinates.
+// Medal centers by pose in source coordinates. A hidden chest has no pin.
+const medals={
+ abbadon:[[224,99],[614,192],[1120,158]],
+ blackfire:[[210,504],[625,547],[1123,568]],
+ snake:[[201,928],[646,1029],[1113,997]],
+ satori0:[[202,129],[645,180],[1099,187]],
+ satori1:[[200,534],null,[1102,583]],
+ satori2:[[193,972],[604,997],[1084,1012]],
+ master:[[209,105],[580,140],[1091,165]],
+ duke:[[166,521],null,[1063,563]],
+ silence:[[175,945],[561,957],[1081,986]]
+};
 const demonFrames=[
  ['seven','abbadon',1.06,365,0,391,377,[0,330,182],[344,897,596],[898,1254,1083],207,47],
  ['seven','blackfire',1,395,393,804,800,[0,341,190],[351,908,590],[912,1254,1088],194,442],
@@ -302,7 +314,16 @@ function mount(canvas,s,replay,onDone,ending=null){if(!canvas?.getContext)return
  if(img&&box){
   const [sx,sy,sw,sh,ax,ay,unit]=box,scale=spriteScale(style,box,size,!!special);
   ctx.save();ctx.translate(x,floor);if(i===1)ctx.scale(-1,1);
-  ctx.drawImage(img,sx,sy,sw,sh,-ax*scale,-ay*scale,sw*scale,sh*scale);ctx.restore();
+  ctx.drawImage(img,sx,sy,sw,sh,-ax*scale,-ay*scale,sw*scale,sh*scale);
+  // Only the figure faces left. Keep the enamel 7 readable.
+  const pin=i===1&&medals[style.id]?.[animated?(f===1?1:f>=3?2:0):0];
+  if(pin){
+   const mx=(pin[0]+.5)*2/3,my=(pin[1]+.5)*2/3;
+   ctx.translate((mx-sx-ax)*scale,(my-sy-ay)*scale);
+   ctx.scale(-1,1);
+   ctx.drawImage(img,mx-6,my-7.5,12,15,-6*scale,-7.5*scale,12*scale,15*scale);
+  }
+  ctx.restore();
   if(fallen){
    const ko=stage?.querySelector?.('.ex-ko');
    if(ko){
