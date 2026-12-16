@@ -19,3 +19,10 @@ test('weekly top four get distinct crypto and rating once, third place decided i
 test('all weekly categories open to D, registration consumes action only once',()=>{const s=make();for(const key of ['rookie','semi','regional'])E.joinTournament(s,key,0);a.equal(s.party[0].actions,0);a.equal(s.tournaments.length,3);});
 test('daily B champion earns only crypto, no power or rating',()=>{const s=make(),h=s.party[0];E.ratingChange(h,1000);h.strength=40;E.playImmediate(s,'local',rng);const t=s.tournaments[0];let g=0;while(t.status==='active'&&g++<20){const m=T.pending(t).find(m=>[m.a,m.b].includes('h0'));if(!s.quest)E.startTournamentMatch(s,t.id,m.id);T.mapResult(t,m.id,'h0');s.quest.stage='tournamentMapResult';E.continueTournament(s,rng);}a.equal(h.coins,Math.round(60*E.mods(s).coins));a.equal(h.rating,1000);a.equal(h.strength,40);});
 test('complete missions grant rank rating once; incomplete ones grant none',()=>{const s=make(),h=s.party[0];for(const partial of [false,true]){s.board=[E.campaignOffer('c1')];E.ratingChange(h,h.rating<300?300-h.rating:0);const before=h.rating;E.start(s,0,[0]);s.quest.stage='complete';s.quest.partial=partial;s.quest.earned=0;E.leave(s);a.equal(h.rating,before+(partial?0:E.MISSION_RATING[1]));a.equal(E.leave(s),false);}h.rating=2590;h.strength=20;E.ratingChange(h,10);a.equal(E.careerRank(h),'S');a.equal(E.strengthInfo(h).status,'Боец');});
+test('NPC handles survive reload and avoid player names and serial numbers',()=>{
+ const s=E.enableCareer(E.newGame(['Echo'],['ring'],'Север'));E.startIntroduction(s);
+ const t=s.tournaments[0],names=t.participants.map(p=>p.name);
+ a.equal(new Set(names.map(n=>n.toLowerCase())).size,8);
+ for(const p of t.participants)if(p.fighter){a.equal(p.fighter.name,p.name);a.doesNotMatch(p.name,/\s|\d+$/);p.name=p.fighter.name='Aster 01';}
+ a.deepEqual(E.migrate(structuredClone(s)).tournaments[0].participants.map(p=>p.name),names);
+});
