@@ -609,3 +609,19 @@ body.expedition-open{background:#0b0b13!important}
 #expedition .gm-row strong{margin-left:auto;white-space:nowrap;color:#80deff}
 #expedition .gm-pages{justify-content:center}
 #expedition .ex-career-nav:has([data-ex=gm]) button small{font-size:clamp(8px,2.2vw,10px);white-space:normal}
+
+#expedition #gm-results{grid-template-columns:minmax(0,1fr);gap:10px;max-height:49dvh;scroll-padding:8px}
+#expedition .gm-panel .gm-row{position:relative;gap:12px;padding:9px;border-radius:12px;background:linear-gradient(115deg,#112234,#19172c);min-width:0}
+#expedition .gm-row .ex-face{width:clamp(80px,23vw,110px);height:auto;aspect-ratio:1;border-radius:9px;display:block}
+#expedition .gm-members .ex-face{width:58px;height:58px}
+#expedition .gm-row input[type=radio]{position:absolute;opacity:0}
+#expedition .gm-row:has(:checked),#expedition .gm-row:focus-within{border-color:#adff48;box-shadow:inset 4px 0 #adff48;background:linear-gradient(115deg,#203830,#171933)}
+#expedition .gm-copy{min-width:0;flex:1;display:grid;gap:5px}
+#expedition .gm-title{display:flex;align-items:center;gap:6px;line-height:1.12;font-size:18px}
+#expedition .gm-title strong{padding:4px 7px;background:#070e21;border-radius:6px;font-size:16px}
+#expedition .gm-title strong[data-rank=S]{color:#ceff63}
+#expedition .gm-numbers{color:#b4c7dc;font-size:13px}
+#expedition .gm-numbers b{color:#fff}
+#expedition .gm-copy small{font-size:13px;line-height:1.32}
+#expedition .gm-copy small:empty{display:none}
+@media(max-width:380px){#expedition .gm-panel .gm-row{gap:8px;padding:6px}#expedition .gm-title{font-size:16px}#expedition .gm-row .ex-face{width:74px}}

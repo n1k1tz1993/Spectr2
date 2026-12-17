@@ -1188,7 +1188,7 @@ body:has(#app[data-view=menu]) #orient{display:none}
 /* Street main menu, no fixed protagonist artwork. */
 .sm-menu{background:#0d0b15}.sm-menu::before{background:linear-gradient(180deg,#10091b20,#10091b85 38%,#0d0b15 80%),url('expedition/assets/v8/street/city.webp') center top/auto 68% no-repeat}.sm-wordmark span{color:#bb72ff!important}.sm-content button,.sm-content .btn{border-color:#8551bc!important;background:#241831!important;color:#f5edff!important}.sm-content button:first-child{background:linear-gradient(110deg,#5f259b,#8a42cd)!important;border-color:#c495ff!important}
 @media(min-width:800px){.sm-home::before{background:linear-gradient(90deg,#0d0b1530,#0d0b15 90%),url('expedition/assets/v8/street/city.webp') center/cover no-repeat}}
-</style><link rel="stylesheet" href="expedition/style.css?v=8.31">
+</style><link rel="stylesheet" href="expedition/style.css?v=8.38">
 <link rel="stylesheet" href="expedition/dialogue.css"><script defer src="expedition/dialogue.js?v=8.29"></script><link rel="stylesheet" href="expedition/intro.css?v=8.30"></head>
 <body><div id="stage"><div id="app"></div></div><button id="classic-main-menu" data-a="menu" type="button" hidden>⌂ Главное меню</button><button id="orient" type="button" aria-label="Повернуть экран" title="Повернуть экран">⟳</button>
 <script>
@@ -2791,9 +2791,10 @@ const PRO_P = {
   Akkee: 75.2, Capz: 74.3, Bl4Ze: 73.6, Sh0ck: 72.8, MaDFrogg: 72.1, Jankoz: 71.4, JaNN: 70.7, Kevv1N: 70.1, Svift: 68.4, EarthQuaker: 67.2, sumaiLL: 66.5, Ocel0t: 65.3,
   KandyPanda: 64.6, ZoR0Zet: 63.7, Snupeh: 62.4, St0rM: 61.6, koNNaR: 60.8, NukeDuk: 60.3
 };
+const proRating=p=>Math.max(2620,Math.min(3190,Math.round(2620+(p-56)*24)));
 window.spectrPros=Object.entries(ELITE_DATA).flatMap(([r,entries])=>Object.values(entries).map(e=>{
  const power=PRO_P[e.n]??e.p;
- return {name:e.n,proFace:e.img,ability:e.a,region:REGIONS[r].name,rating:npcRating(power),strength:Math.round(power)};
+ return {name:e.n,proFace:e.img,ability:e.a,region:REGIONS[r].name,rating:proRating(power),strength:90+Math.floor((proRating(power)-2600)/70)};
 }));
 const ELITE_RANK = (() => { const all = []; for (let r = 0; r < 5; r++) LDB.players.map((x, i) => ({ x, i })).filter(o => o.x[0] === r).sort((a, b) => b.x[2] - a.x[2] || a.i - b.i).slice(0, proCount(r)).forEach(o => all.push(o)); all.sort((a, b) => b.x[2] - a.x[2] || a.i - b.i); const m = {}; all.forEach((o, k) => { m[o.i] = Math.floor(77 - k * 27 / (all.length - 1)); }); return m; })();
 const proPower = (k, i, r) => k < proCount(r) ? ELITE_RANK[i] : 48 - (k - proCount(r)) * 2;
@@ -2807,7 +2808,7 @@ function lgPool(r) {   // все 20 бойцов региона, сильней�
   for (const [k, e] of Object.entries(ELITE_DATA[r] || {})) {
     const same = base.findIndex(b => !b.real && b.name.toLowerCase() === e.n.toLowerCase());   // однофамилец из старой базы — заменяем его, без дублей
     const ep = PRO_P[e.n] != null ? PRO_P[e.n] : e.p;
-    base[same >= 0 ? same : +k] = proIcons({ name: e.n, p: ep, rating: npcRating(ep), country: e.c, face: e.img, abil: { name: e.a, desc: e.d, icon: e.icon, skill: PRO_IC.has(e.n.toLowerCase()) ? { ...skillOf(e.n), icon: `img/pro/${e.n.toLowerCase()}_s.webp` } : undefined }, bio: e.bio, real: true });
+    base[same >= 0 ? same : +k] = proIcons({ name: e.n, p: ep, rating: proRating(ep), country: e.c, face: e.img, abil: { name: e.a, desc: e.d, icon: e.icon, skill: PRO_IC.has(e.n.toLowerCase()) ? { ...skillOf(e.n), icon: `img/pro/${e.n.toLowerCase()}_s.webp` } : undefined }, bio: e.bio, real: true });
   }
   const n = proCount(r), pros = base.slice(0, n).sort((a, b) => b.p - a.p);
   return (LPOOL[r] = pros.concat(base.slice(n)));
@@ -5810,8 +5811,8 @@ render();
 
 // Spectr2 caches only the application shell.
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('sw.js?v=8.37', {updateViaCache:'none'}).catch(() => {});
+  navigator.serviceWorker.register('sw.js?v=8.38', {updateViaCache:'none'}).catch(() => {});
 }
-</script><script src="expedition/world.js?v=8.12"></script><script src="expedition/tournaments.js?v=8.12"></script><script src="expedition/portraits.js?v=8.26"></script><script src="expedition/engine.js?v=8.37"></script><script src="expedition/visuals.js?v=8.37"></script>
-<script src="expedition/ui.js?v=8.37"></script></body></html>
+</script><script src="expedition/world.js?v=8.38"></script><script src="expedition/tournaments.js?v=8.12"></script><script src="expedition/portraits.js?v=8.26"></script><script src="expedition/engine.js?v=8.38"></script><script src="expedition/visuals.js?v=8.37"></script>
+<script src="expedition/ui.js?v=8.38"></script></body></html>
 
