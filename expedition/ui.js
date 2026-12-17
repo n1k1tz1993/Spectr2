@@ -5,7 +5,8 @@ let state=null,timer=null,notice='',setupCount=1,dialog=null,setupIndex=0,drafts
 // Isolated previews share the real screens but never read/write a career slot.
 const previewStory=window.location?.search==='?demo=intro',previewGM=window.location?.search==='?demo=gm';
 const previewLeague=window.location?.search==='?demo=league';
-const isolated=previewGM||previewStory||previewLeague;
+const previewWeek=window.location?.search==='?demo=week';
+const isolated=previewGM||previewStory||previewLeague||previewWeek;
 const training=window.location?.search==='?demo=combat';
 const previewDaily=window.location?.search==='?demo=daily';
 const previewBracket=training||previewDaily||window.location?.search==='?demo=bracket';
@@ -27,7 +28,10 @@ if(previewBracket){
   const foe=state.quest.duel.find((h,i)=>state.quest.entrants[i].human==null);
   foe.skill={eff:'frenzy',name:'Натиск',icon:'✦'};
  }}
- }else if(previewLeague){
+ }else if(previewWeek){
+ state=E.enableCareer(E.newGame(['Спектр'],['sword'],'Север',[25]));
+ Object.assign(state,{season:1,weekOpening:1,week:1,day:1,view:'room'});
+}else if(previewLeague){
  state=E.enableCareer(E.newGame(['Спектр'],['sword'],'Корея',[25]));
  Object.assign(state,{season:2,seasonStarts:[{season:1,week:1},{season:2,week:8}],week:13,day:13,view:'board'});
  state.party[0].location='city';
@@ -308,6 +312,58 @@ function clubSeason(region,season,week){
  const feature=played.slice().reverse().find(m=>[m.a,m.b].includes(table[0])&&[m.a,m.b].includes(table[1]))||upset||played.at(-1);
  return {teams,table,played,schedule,champ,second,streak,pct,feature};
 }
+function seasonPhase(w){
+ if(w<=5)return 'Регулярный сезон · тур '+w+' из 5';
+ return (['Полуфиналы региональных лиг','Финалы региональных лиг','Wild Card','Чемпионат мира · ¼ финала','Чемпионат мира · полуфиналы','Чемпионат мира · финал'])[w-6]||'Межсезонье';
+}
+function international(now){
+ if(now.week<8)return null;
+ const finals=E.REGIONS.map(r=>clubSeason(r.label,now.season,7));
+ if(finals.some(f=>!f?.champ||!f.second))return null;
+ const rank=(a,b)=>b.power-a.power||a.logo.localeCompare(b.logo);
+ const champs=finals.map(f=>f.champ).sort(rank);
+ const pool=finals.map(f=>({...f.second,wins:0,diff:0}));
+ const matches=[];
+ function duel(a,b,w,title){
+  const m={a,b,w,title,score:[0,0],maps:[]};matches.push(m);
+  if(w>now.week)return null;
+  let seed=2166136261;
+  for(const ch of [now.season,w,a.logo,b.logo].join('/'))seed=Math.imul(seed^ch.charCodeAt(0),16777619)>>>0;
+  for(let i=0;i<3&&Math.max(...m.score)<2;i++){
+   const [x,y]=[a,b].map(t=>t.players[(matches.length+i)%t.players.length]);
+   const roll=(seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296;
+   const side=roll<1/(1+10**((y.rating-x.rating)/600))?0:1;
+   m.maps.push({x,y,side});m.score[side]++;
+  }
+  m.win=m.score[0]===2?a:b;
+  if(w===8){m.win.wins++;a.diff+=m.score[0]-m.score[1];b.diff-=m.score[0]-m.score[1]}
+  return m.win;
+ }
+ for(let i=0;i<pool.length;i++)for(let j=i+1;j<pool.length;j++)duel(pool[i],pool[j],8,'Wild Card');
+ pool.sort((a,b)=>b.wins-a.wins||b.diff-a.diff||rank(a,b));
+ const seeds=champs.concat(pool.slice(0,3));
+ const q=[0,3,1,2].map((n,i)=>duel(seeds[n],seeds[7-n],9,'ЧМ · четвертьфинал '+(i+1)));
+ const semi=[0,2].map((n,i)=>duel(q[n],q[n+1],10,'ЧМ · полуфинал '+(i+1)));
+ const winner=duel(...semi,11,'ЧМ · финал');
+ return {pool,matches,winner,played:matches.filter(m=>m.win)};
+}
+function weekOpening(){
+ const now=E.calendarDate(state),w=now.week,region=E.REGIONS.find(r=>r.label===state.region);
+ const league=clubSeason(state.region,now.season,w),world=international(now);
+ const phase=seasonPhase(w);
+ const focus=w<=5?league?.table[0]:w===6?league?.schedule[17].a:w===7?league?.champ:w===8?world?.pool[0]:w<=10?world?.played.at(-1)?.win:world?.winner;
+ const caption=w<=5?'Лидер таблицы':w===6?'Финалист':w===7?'Чемпион региона':w===8?'Лидер отбора':w<=10?'Победитель последнего матча':'Чемпион мира';
+ const next=w<=5?'Неделя '+(w+1)+' · '+seasonPhase(w+1):w===6?'Неделя 7 · региональный финал':w===7?'Неделя 8 · Wild Card':w===8?'Неделя 9 · старт чемпионата мира':w===9?'Неделя 10 · полуфиналы чемпионата мира':w===10?'Неделя 11 · финал чемпионата мира':'Региональные лиги стартуют на первой неделе сезона '+(now.season+1);
+ return `<section class="week847 ${w>=8?'global847':''}"><article><header><span>Сезон ${now.season}</span><b>${esc(w>=8?'Мировая серия':state.region)}</b></header>
+ <h1>Неделя <strong>${String(w).padStart(2,'0')}</strong></h1>
+ <div class="wk-progress" aria-hidden="true">${Array.from({length:11},(_,i)=>'<i class="'+(i===w-1?'now':i<w?'past':'')+'"></i>').join('')}</div>
+ <div class="wk-body"><small>${esc(w<8?region?.league:w===8?'Межрегиональный отбор':w<=11?'Мировая арена':'Итоги чемпионата')}</small>
+ <h2>${phase}</h2>
+ ${focus?`<div class="wk-club"><img src="img/team/${esc(focus.logo)}.webp" alt=""><div><small>${caption}</small><b>${esc(focus.name)}</b></div></div>`:''}
+ <footer><small>Далее</small>${next}${w<=10?'<small style="margin-top:8px">Старт следующей лиги · сезон '+(now.season+1)+', неделя 1</small>':''}</footer></div>
+ ${button('Начать неделю','beginWeek',state.week,false,'primary')}</article></section>`;
+}
+
 function leagueView(){
  const now=E.calendarDate(state),region=leagueRegion||state.region,week=now.week;
  const league=clubSeason(region,now.season,week),back=button('‹ В Бюро','bureauHome');
@@ -320,12 +376,14 @@ function leagueView(){
  const team=(t,title)=>'<article><small>'+title+'</small><div class="lg-line">'+(t?club(t):now.season===1?'Первый сезон лиги':'Прошлый сезон завершён до финала')+'</div></article>';
  const star=(p,title,info)=>'<article><small>'+title+'</small><div class="lg-line">'+face(p)+'<span><b>'+esc(p.name)+'</b><small>'+esc(p.club)+'</small><strong>'+info+'</strong></span></div></article>';
  function match(m){
-  const side=(t,i)=>'<div class="'+(t&&t===m.win?'lg-win':'')+'">'+(t?crest(t)+esc(t.name):m.w===7?'Победитель ПФ '+(i+1):([1,4,2,3][(m===schedule[15]?0:2)+i])+' место')+'</div>';
+  const side=(t,i)=>'<div class="'+(t&&t===m.win?'lg-win':'')+'">'+(t?crest(t)+esc(t.name):m.w===11?'Победитель ПФ '+(i+1):m.w===10?'Победитель ЧФ '+((m===world.matches[14]?1:3)+i):m.w===7?'Победитель ПФ '+(i+1):([1,4,2,3][(m===schedule[15]?0:2)+i])+' место')+'</div>';
   const content='<small>'+m.title+' · неделя '+m.w+'</small><div class="lg-pair">'+side(m.a,0)+'<strong>'+(m.win?m.score.join(' : '):'VS')+'</strong>'+side(m.b,1)+'</div>';
   return m.win?'<details><summary>'+content+'</summary>'+m.maps.map(({x,y,side},i)=>'<p>Карта '+(i+1)+' · '+esc(x.name)+' '+(side?'0 : 1':'1 : 0')+' '+esc(y.name)+'</p>').join('')+'</details>':'<article>'+content+'</article>';
  }
+ const world=international(now);
+ const worldGrid=world?'<h3>Wild Card · три путёвки на ЧМ</h3>'+world.pool.map((t,i)=>'<div class="lg-line lg-place"><strong>'+(i+1)+'</strong>'+club(t)+'<b>'+t.wins+'–'+(4-t.wins)+'</b></div>').join('')+'<h3>Чемпионат мира</h3>'+world.matches.slice(10).map(match).join(''):'';
  const standings='<h3>Регулярный сезон</h3><small>Победы – поражения · четыре лучших клуба выходят в полуфиналы.</small>'+table.map((t,i)=>'<div class="lg-line lg-place"><strong>'+(i+1)+'</strong>'+club(t)+'<b>'+t.wins+'–'+t.losses+'</b></div>').join('');
- const news=(champ?team(champ,'Чемпион сезона '+now.season):'')+
+ const news=(world?'<h3>'+seasonPhase(week)+'</h3>'+(world.winner?team(world.winner,'Чемпион мира'):match(world.played.at(-1))):'')+(champ?team(champ,'Чемпион сезона '+now.season):'')+
  (streak?.best>=3?star(streak,'Серия побед на картах',streak.best+' подряд'+(streak.streak===streak.best?' · продолжается':'')):'')+
  (pct?star(pct,'Лучший процент побед',Math.round(100*pct.wins/pct.games)+'% · '+pct.wins+' из '+pct.games+' карт'):'')+
  (feature?'<h3>Интересный матч</h3><small>'+([feature.a,feature.b].includes(table[0])&&[feature.a,feature.b].includes(table[1])?'Встреча лидеров':feature.win.power<feature.lose.power?'Победа над фаворитом':'Матч тура')+'</small>'+match(feature):'')+
@@ -335,7 +393,7 @@ function leagueView(){
  <span class="ex-kicker">${calendarLabel(state.week)}</span><h2>${esc(E.REGIONS.find(r=>r.label===region).league)}</h2>
  <p>${champ?'Чемпион лиги определён':week===6?'Полуфиналы':'Регулярный сезон · тур '+week+' из 5'} · ${played.length} из 18 матчей</p>
  <div class="tour-buttons">${[['overview','Обзор'],['grid','Турнирная сетка'],['scores','Результаты']].map(([key,title])=>button(title,'leagueTab',key,false,leaguePage===key?'chosen':'')).join('')}</div>
- ${leaguePage==='grid'?grid:leaguePage==='scores'?played.slice().reverse().map(match).join(''):news}</section>`;
+ ${leaguePage==='grid'?worldGrid+grid:leaguePage==='scores'?(world?world.played.slice().reverse().map(match).join(''):'')+played.slice().reverse().map(match).join(''):news}</section>`;
 }
 
 function dailyLobby(){
@@ -746,6 +804,11 @@ function careerNav(){const v=state.view,h=state.party[state.active],locked=!!sta
 function render(){if(suspended)return;
  if(gmSource&&!state.quest)gmReturn();
  if(state?.view==='gm'&&!gmEnabled)state.view='room';const epoch=++visualEpoch;stopVisual?.();stopVisual=null;
+ if(state?.career&&state.weekOpening===state.week&&!state.quest&&!state.induction&&!state.sandbox){
+  clearTimeout(timer);auto=false;packOpen=false;dialog=null;playback=null;
+  document.body.classList.add('expedition-open');root.hidden=false;root.className='ex-week-start';
+  root.dataset.streetView='week';root.innerHTML=weekOpening();root.scrollTop=0;return;
+ }
  if(state?.induction&&state.induction.step!=='tournament'){clearTimeout(timer);auto=false;showInduction();return;}
  if(state){if(!training&&!previewBracket&&!previewFaces){E.enableCareer(state,true);if(!state.induction&&state.career&&!state.quest&&state.weekPhase==='actions'&&state.weeklyMissions?.week!==state.week){E.weeklyMissionBoard(state);if(state.view==='board')E.board(state);save();}}E.normalizeActive(state);if(!state.quest&&state.career&&!previewBracket&&!previewFaces)E.auctionState(state);}const actual=state;if(playback)state=playback.before;const combat=state?.quest?.stage==='battle',homeMenu=!!state&&!combat&&!previewBracket&&!previewFaces;const menuButton=combat?'':button('⌂ Главное меню','mainMenu','',false,'ex-main-menu');document.body.classList.add('expedition-open');root.hidden=false;root.className=combat?'ex-in-combat':homeMenu?'ex-career-layout':'';if(root.dataset){root.dataset.debut=String(!!state?.induction);root.dataset.streetView=packOpen?'packs':state?.quest?'mission':state?.view||'setup';root.dataset.check=String(!!state?.quest&&['challenge','check','sceneCheck','storyCheck'].includes(state.quest.stage)&&!packOpen);}root.innerHTML=`<div class="ex-shell">${homeMenu||combat?'':`<nav class="ex-menu-bar">${menuButton}</nav>`}${notice?`<div class="ex-notice" role="alert">${esc(notice)}</div>`:''}${state?(combat?'':(state.quest?.tournamentMatch||previewBracket&&state.view==='tournaments'?'':party())+header())+(packOpen?packs():state.quest?((combat||state.quest.tournamentMatch?'':button('Вещи отряда','packs','','','ex-mission-bag'))+questView()):state.view==='gm'&&gmEnabled?gmView():state.view==='city'?city():state.view==='world'?streetArt('map')+worldView():['housing','cafe','park','bank','casino'].includes(state.view)?streetArt(({housing:'home',cafe:'cafe',park:'park',bank:'bank',casino:'casino'})[state.view])+cityVenue(state.view):state.view==='fridge'?fridge():state.view==='club'?venue(state.view):state.view==='tournaments'?tournamentsView():state.view==='loadout'?loadout():state.view==='prepare'?preparation():state.view==='lore'?streetArt('archive')+lore():state.view==='shop'?shop():state.view==='board'?board():state.view==='ladder'?ladder():state.view==='gear'?gearView():state.view==='computer'?computer():state.view==='activity'?activity():room()):setup()}${state?dialogView():''}${combat||homeMenu?'':'<footer class="ex-footer">Спектр 2 · <a href="npc-demo.html?v=npc2" class="ex-lab-link">Демо четырёх Спектров на арене</a></footer>'}${homeMenu?careerNav():''}</div>`;
  const grantForm=root.querySelector('#gm-grant');
@@ -815,7 +878,10 @@ root.addEventListener('submit',ev=>{ev.preventDefault();notice='';try{const fd=n
  }else if(ev.target.id==='in-power'){E.registerPower(state,fd.get('effect'),fd.get('ultIcon'),fd.get('ultName'),fd.get('phrase'),fd.get('specialName'),fd.get('flowName'),fd.get('flowIcon'));
  }else if(ev.target.id==='in-sign'){E.signEntry(state);
  }else if(ev.target.id==='ex-dice'){const kind=ev.target.dataset.kind;if(kind==='quest')E.roll(state,fd.get('dice'));else {E.activity(state,kind,fd.get('dice'));state.view='activity';}dialog=null;}else if(ev.target.id==='ex-launch'){E.enroll(state,state.preparing,fd.getAll('squad').map(Number));packOpen=false;}else if(ev.target.id==='ex-roles'){E.setRoleSkills(state,state.active,readRoles(fd));notice='Ролевые навыки сохранены';}else if(ev.target.id==='ex-skills'){E.setSkills(state,state.active,...readSkills(fd));state.party[state.active].flowIcon=fd.get('flowIcon');notice='Способности сохранены';}else if(ev.target.classList.contains('ex-transfer')){E.transfer(state,Number(ev.target.dataset.index),Number(fd.get('target')));notice='Предмет передан';}save();}catch(e){notice=e.message;}render();});
-root.addEventListener('click',ev=>{const b=ev.target.closest('[data-ex]');if(!b||b.disabled||suspended)return;const a=b.dataset.ex,v=b.dataset.value;if(a==='mainMenu'||a==='classic'){if(!playback&&state?.quest?.stage!=='battle')closeExpedition();return;}if(a==='victoryNext'&&playback?.ending){if(state.quest?.kind==='gm')gmReturn();playback=null;render();return;}if(playback&&state?.quest?.watch){
+root.addEventListener('click',ev=>{const b=ev.target.closest('[data-ex]');if(!b||b.disabled||suspended)return;const a=b.dataset.ex,v=b.dataset.value;if(a==='beginWeek'){
+ if(state?.weekOpening!==Number(v)||state.week!==Number(v))return;
+ delete state.weekOpening;state.view='room';bureauFolders=false;save();render();root.scrollTop=0;return;
+}if(a==='mainMenu'||a==='classic'){if(!playback&&state?.quest?.stage!=='battle')closeExpedition();return;}if(a==='victoryNext'&&playback?.ending){if(state.quest?.kind==='gm')gmReturn();playback=null;render();return;}if(playback&&state?.quest?.watch){
  if(a==='watchPause'){auto=!auto;b.textContent=auto?'Пауза':'Продолжить';return;}
  if(a==='gmExit'){gmReturn();render();return;}
  }if(playback)return;
@@ -883,7 +949,7 @@ root.addEventListener('click',ev=>{const b=ev.target.closest('[data-ex]');if(!b|
  E.action(state,v,()=>{if(preset){preset=false;return .2;}return Math.random();});break;
 }case 'leave':E.leave(state);break;case 'equip':E.equip(state,Number(v));break;case 'activityPrompt':if(state.party[state.active].actions<1)throw Error('У героя закончились действия');dialog={type:'activity',key:v};break;case 'abandonPrompt':dialog={type:'abandon'};break;case 'abandon':E.abandon(state);dialog=null;break;case 'tournamentPrompt':dialog={type:'tournament'};break;case 'tournament':E.tournament(state,v==='official');dialog=null;break;case 'seasonPrompt':dialog={type:'season'};break;case 'season':E.nextSeason(state);dialog=null;break;case 'dayPrompt':dialog={type:'day'};break;case 'day':E.nextDay(state);dialog=null;break;case 'resetPrompt':dialog={type:'reset'};break;case 'reset':auto=false;setupIndex=0;drafts=[];state=null;dialog=null;break;case 'close':dialog=null;break;}if(before&&JSON.stringify(before)!==JSON.stringify(state))replayAction(before,a==='action'?v:a==='object'?'object':'item');save();}catch(e){notice=e.message;}render();});
 function closeExpedition(){
- if(isolated){window.location.replace('./?v=8.46');return;}
+ if(isolated){window.location.replace('./?v=8.47');return;}
  if(gmSource)gmReturn();
  suspended=true;visualEpoch++;clearTimeout(timer);timer=null;auto=false;playback=null;stopVisual?.();stopVisual=null;
  if(state)save();
