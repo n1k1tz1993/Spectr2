@@ -44,7 +44,8 @@ const iconArt=(item)=>{const t=typeof item==='string'?item:item.type,slot=item?.
   if(Number.isInteger(row))return `<span class="ex-street-item-icon ex-weapon-art tier-${tier}" style="--ix:${tier*25}%;--iy:${row*100/3}%"></span>`;
   if(t==='ring')return `<span class="ex-street-item-icon ex-ring tier-${tier}"></span>`;
  }
- let ix=slot==='jacket'?(item.starter!=null?8+item.starter:[8,9,10,7,11][item.tier||0]):slot==='weapon'?({sword:0,katana:1,daggers:2,rapier:3,claws:4,axe:6}[t]??0):(['med','stim','neut','ana'].includes(t)?12:['stab','batt','rage','serum','leech','vamp','crit'].includes(t)?14:15);return `<span class="ex-street-item-icon tier-${item?.tier??0}" style="--ix:${ix%4*100/3}%;--iy:${Math.floor(ix/4)*100/3}%"></span>`};
+ if(slot==='jacket')return coatArt(item);
+ let ix=slot==='weapon'?({sword:0,katana:1,daggers:2,rapier:3,claws:4,axe:6}[t]??0):(['med','stim','neut','ana'].includes(t)?12:['stab','batt','rage','serum','leech','vamp','crit'].includes(t)?14:15);return `<span class="ex-street-item-icon tier-${item?.tier??0}" style="--ix:${ix%4*100/3}%;--iy:${Math.floor(ix/4)*100/3}%"></span>`};
 let bureauFolders=false, wardrobeFilter='all', packSelected=0, shopSection='shop', auctionIndex=-1, checkOpen=false;
 const art=(tile,cls='',label='')=>`<div class="ex-art ${cls}" style="--sx:${tile%4*100/3}%;--sy:${Math.floor(tile/4)*100/3}%" role="img" aria-label="${esc(label||'Иллюстрация события')}"></div>`;
 const sprite=(tile,cls='')=>V?`<canvas class="ex-look ${cls}" data-look="${V.skin({skin:tile})}" width="360" height="360" aria-label="Выбранный образ"></canvas>`:'';
@@ -222,7 +223,7 @@ function battle(){if(playback?.ending)return victoryView(playback.ending);const 
  const actions=h.stun||h.fatigue?button('Восстановиться','action','attack',!can,'primary'):[button((V?.attackIcon?.(h.weapon.type)||'')+(h.stance==='rage'?'Серия · 5 ударов':'Атака'),'action','attack',!can,'primary'),button(esc(h.impulseName)+' · '+(20-cost),'action','qi',!can||!!h.lock||h.qi<20-cost),button(dossierIcon(h)+' '+esc(h.skill.name)+' · '+(25-cost),'action','skill',!can||!!h.lock||h.qi<25-cost||!!h.effects.seal),button(esc(h.ultimate.icon)+' '+esc(h.ultimate.name)+' · '+(70-cost),'action','super',!can||!!h.lock||h.qi<70-cost||h.ult||!!h.effects.seal),button('Блок '+String(E.guardPercent(h.defUses)).replace('.',',')+'%'+shieldIcons(h),'action','guard',!can),button('Медитация +40 Ци','action', 'focus',!can||h.noQi)].join('');
  const items=h.pack.map((id,i)=>{const it=E.CONSUMABLES.find(x=>x.id===id);const reason=E.blockedItem(h,id);
  return button(esc(it.name)+' · '+(reason?esc(reason):it.quick?'Без потери хода':'За ход')+'<small>'+esc(it.desc)+'</small>',duel?'duelItem':'useItem',duel?id:i,!can||!!reason);}).join('')||'<p class="ex-muted">Рюкзак пуст. Подготовьте расходники перед заданием.</p>';
- const arena=E.battleArena(state);return `<section class="ex-battle-v8" data-arena="${arena}"><div class="ex-battle-strip"><div><span class="ex-kicker">${q.seven?'СЕМЁРКА · '+esc(q.enemy.role)+' · S':state.sandbox?'ГМ · РАНГ '+E.RANKS[q.rank].id:training?'Тренировка · без сохранения':duel?esc(t.name)+' · BO'+m.bo:'ОПЕРАЦИЯ · РАНГ '+E.RANKS[q.rank].id}</span><b role="status">${duel?m.score.join(' : ')+' · ':''}Раунд ${q.round} · ${playback?(playback.plan.penalty?'Штрафная атака':'Действие выполняется'):can?'Ход: '+esc(h.name):'Ход противника'}</b></div><div>${button(auto?'Стоп':'Автобой','auto','',!!playback)}${button(duel?'Досчитать карту':'Досчитать этот бой','fast','',!!playback)}</div></div><div class="ex-stage-v8">${bars(pair.left,'left')}${bars(pair.right,'right')}<canvas id="ex-combat-canvas" aria-label="Бой: ${esc(pair.left.name)} против ${esc(pair.right.name)}"></canvas><span class="ex-arena-caption">${arena==='forest'?'БЮРО / ЛЕСНАЯ ЗОНА':state.induction?'БЮРО / ВСТУПИТЕЛЬНЫЙ ТУРНИР':'БЮРО / АРЕНА '+state.region.toUpperCase()}</span></div><aside class="ex-command-v8"><div class="ex-command-name"><span class="ex-kicker">${esc(h.name)}</span>${weaponTag(h.weapon)}</div><nav class="ex-battle-tabs" aria-label="Боевые команды">${[['actions','Приёмы'],['items','Рюкзак '+h.pack.length],['log','Журнал']].map(([key,title])=>button(title,'battleTab',key,!!playback,battleTab===key?'chosen':'')).join('')}</nav><div class="ex-command-content">${battleTab==='items'?'<div class="ex-item-actions">'+items+'</div>':battleTab==='log'?'<div class="ex-battle-log" aria-live="polite">'+gmEquipment(q.enemy||{})+q.log.slice(-12).map(x=>'<p>'+esc(x)+'</p>').join('')+'</div>':`<div class="ex-stances">${Object.entries(E.STANCES).map(([key,v])=>button(v.name,'stance',key,!can,h.stance===key?'chosen':'')).join('')}</div><div class="ex-actions">${actions}</div><details class="ex-move-help"><summary>Эффекты и стойка</summary><p>${h.noQi?'Цы подавлена. Доступны обычные атаки, блок и предметы.':'Блок даёт 10 Ци.'} Первые три блока поглощают 90% урона, затем 60%, 30%, 15%, 7,5% и по 5% до конца боя.</p><p>${esc(E.skillInfo(h.skill.eff))}</p><p>${esc(fighterStatus(h))}</p><p>${h.stance==='rage'?'5 ударов по 25%; получаемый урон +25%.':h.stance==='bal'?'Один удар полной силы; получаемый урон +10%.':'Удар на 70%; получаемый урон −25%.'}</p></details>`}</div><div class="ex-battle-exits">${!duel&&q.enemy.objects?button('Разрушить опору · '+q.enemy.objects,'object','',!can):''}${state.sandbox?button('Завершить сцену','gmExit'):duel?(t.intro?'':button('Сдать карту','tournamentSurrender','',!can)):q.missionId?button('Отступить','retreat','',!can):''}</div></aside><div class="ex-battle-bottom">${training?'<p>Для проверки начните с «Сотрясающего удара» без предметов. Первый бросок задан для оглушения. <a class="ex-lab-link" href="?demo=combat">Заново</a></p>':duel?'<p>Карта '+(m.maps.length+1)+' · Нокаут сохраняет экипировку</p>':party()}</div></section>`;
+ const arena=E.battleArena(state);return `<section class="ex-battle-v8" data-arena="${arena}"><div class="ex-battle-strip"><div><span class="ex-kicker">${q.seven?'СЕМЁРКА · '+esc(q.enemy.role)+' · S':state.sandbox?'ГМ · РАНГ '+E.RANKS[q.rank].id+(q.enemy.gmTeam?' · <img width="24" height="24" src="img/team/'+esc(q.enemy.gmTeam[1])+'.webp" alt=""> '+esc(q.enemy.gmTeam[0]):''):training?'Тренировка · без сохранения':duel?esc(t.name)+' · BO'+m.bo:'ОПЕРАЦИЯ · РАНГ '+E.RANKS[q.rank].id}</span><b role="status">${duel?m.score.join(' : ')+' · ':''}Раунд ${q.round} · ${playback?(playback.plan.penalty?'Штрафная атака':'Действие выполняется'):can?'Ход: '+esc(h.name):'Ход противника'}</b></div><div>${button(auto?'Стоп':'Автобой','auto','',!!playback)}${button(duel?'Досчитать карту':'Досчитать этот бой','fast','',!!playback)}</div></div><div class="ex-stage-v8">${bars(pair.left,'left')}${bars(pair.right,'right')}<canvas id="ex-combat-canvas" aria-label="Бой: ${esc(pair.left.name)} против ${esc(pair.right.name)}"></canvas><span class="ex-arena-caption">${arena==='forest'?'БЮРО / ЛЕСНАЯ ЗОНА':state.induction?'БЮРО / ВСТУПИТЕЛЬНЫЙ ТУРНИР':'БЮРО / АРЕНА '+state.region.toUpperCase()}</span></div><aside class="ex-command-v8"><div class="ex-command-name"><span class="ex-kicker">${esc(h.name)}</span>${weaponTag(h.weapon)}</div><nav class="ex-battle-tabs" aria-label="Боевые команды">${[['actions','Приёмы'],['items','Рюкзак '+h.pack.length],['log','Журнал']].map(([key,title])=>button(title,'battleTab',key,!!playback,battleTab===key?'chosen':'')).join('')}</nav><div class="ex-command-content">${battleTab==='items'?'<div class="ex-item-actions">'+items+'</div>':battleTab==='log'?'<div class="ex-battle-log" aria-live="polite">'+gmEquipment(q.enemy||{})+q.log.slice(-12).map(x=>'<p>'+esc(x)+'</p>').join('')+'</div>':`<div class="ex-stances">${Object.entries(E.STANCES).map(([key,v])=>button(v.name,'stance',key,!can,h.stance===key?'chosen':'')).join('')}</div><div class="ex-actions">${actions}</div><details class="ex-move-help"><summary>Эффекты и стойка</summary><p>${h.noQi?'Цы подавлена. Доступны обычные атаки, блок и предметы.':'Блок даёт 10 Ци.'} Первые три блока поглощают 90% урона, затем 60%, 30%, 15%, 7,5% и по 5% до конца боя.</p><p>${esc(E.skillInfo(h.skill.eff))}</p><p>${esc(fighterStatus(h))}</p><p>${h.stance==='rage'?'5 ударов по 25%; получаемый урон +25%.':h.stance==='bal'?'Один удар полной силы; получаемый урон +10%.':'Удар на 70%; получаемый урон −25%.'}</p></details>`}</div><div class="ex-battle-exits">${!duel&&q.enemy.objects?button('Разрушить опору · '+q.enemy.objects,'object','',!can):''}${state.sandbox?button('Завершить сцену','gmExit'):duel?(t.intro?'':button('Сдать карту','tournamentSurrender','',!can)):q.missionId?button('Отступить','retreat','',!can):''}</div></aside><div class="ex-battle-bottom">${training?'<p>Для проверки начните с «Сотрясающего удара» без предметов. Первый бросок задан для оглушения. <a class="ex-lab-link" href="?demo=combat">Заново</a></p>':duel?'<p>Карта '+(m.maps.length+1)+' · Нокаут сохраняет экипировку</p>':party()}</div></section>`;
 }
 
 function preparation(){const o=state.board[state.preparing],selected=state.registration&&(o.missionId?state.registration.offer.missionId===o.missionId:state.registration.offer.weeklyId===o.weeklyId)?state.registration.squad:[state.active];return `<section class="ex-panel"><span class="ex-kicker">РАНГ ${E.RANKS[o.rank].id}</span><h2>Запись на миссию</h2><h3>${esc(o.rank===0?'Документы Бюро':o.title)}</h3><small>+ ${E.MISSION_RATING[o.rank]} рейтинга · ${clock} 1 действие каждого участника</small><form id="ex-launch">${state.party.map((h,i)=>`<label class="ex-invite"><input type="checkbox" name="squad" value="${i}" ${selected.includes(i)?'checked':''}> ${esc(h.name)} · ${h.actions}/3 действия</label>`).join('')}<button class="ex-btn primary" type="submit">${clock} Записаться на конец недели</button></form>${button('Назад к заданиям','backBoard')}</section>`;}
@@ -418,15 +419,77 @@ function gmResults(query='',page=0){
   return '<label class="gm-row"><input type="radio" name="opponent" value="'+esc(x.id)+'" required>'+icon+'<span><b>'+esc(x.name)+'</b><small>'+esc(sub)+'</small></span><strong data-rank="'+label[0]+'">'+esc(label)+'</strong></label>';
  }).join('')+(pages>1?'<div class="gm-pages">'+button('‹','gmPage',page-1,!page)+(page+1)+' / '+pages+button('›','gmPage',page+1,page+1>=pages)+'</div>':'')||'<p>Никого не найдено</p>';
 }
+const gmTeams=[[["Tide Riders","usl_0"],["Nimbus Nine","usl_1"],["Umbra Genesis","usl_2"],["Sovereign Mid","usl_3"],["Azure Dominion","usl_4"],["Paradox Engine","usl_5"],["Xeno Foundry","usl_6"],["Immortal Pact","usl_7"],["Phoenix Protocol","usl_8"],["Fractal Core","usl_9"],["Prism Horizon","usl_10"],["Echo Union","usl_11"],["Fantastiq","eut_1"],["Ronin Two","eut_2"],["Vesper Swarm","eut_3"],["Astral Foundry","eut_4"],["Origin Ward","eut_5"],["Veil Order","eut_6"],["Concord Nexus","eut_7"],["Shadow Protocol","eut_8"],["Burrow Vector","eut_9"],["Cobalt Regalia","eut_10"],["Heroic Bastion","eut_11"],["Iron Legion","eut_12"],["Skyforge Syndicate","eut_13"],["Boreal Equity","eut_14"],["Frost Polar","eut_15"],["Granite Forge","eut_16"],["Rogue Mirage","eut_17"],["Iberian Pride","eut_18"],["Serrate Industries","eut_19"],["Nine Ascent","eut_20"],["Tundra Vault","eut_21"],["Guild Grid","eut_22"],["Rational Dynamics","eut_23"],["Wolven Capital","eut_24"],["Verdant Genesis","eut_25"],["Wraith","rut_1"],["Winter Prime","rut_2"],["Northern Apex","rut_3"],["АКС","rut_4"],["Spartans Nexus","rut_5"],["Zenith Stream","rut_6"],["Opening Vector","rut_7"],["Furnace Industries","rut_8"],["Aurora Systems","rut_9"],["Nemora Core","rut_10"],["Empire Crown","rut_11"],["Dynamic Pulse","rut_12"],["Transit","rut_13"],["Almaz Matrix","rut_14"],["Samara Wings","rut_15"],["Cometstrike Orbit","rut_16"],["Emberhorn Forge","rut_17"],["Steppe Nomad","rut_18"],["Vela Array","rut_19"],["Hard Legion","rut_20"],["Legacy Dragon","cnt_1"],["Invicta Orbit","cnt_2"],["Royal Nexus","cnt_3"],["Eclipse Ward","cnt_4"],["Jade Dominion","cnt_5"],["Summit Ascend","cnt_6"],["Pixel Vision","cnt_7"],["Weave Signal","cnt_8"],["Victor Matrix","cnt_9"],["Ebon Dynasty","cnt_10"],["Tyrong Forge","cnt_11"],["Nova Hive","cnt_12"],["K1 Sovereign","krt_1"],["Galactix Crown","krt_2"],["Gilded Genesis","krt_3"],["Seoul Eclipse","krt_4"],["Venus Proxima","krt_5"],["Rotor Velocity","krt_6"],["Longshen Imperial","krt_7"],["Najienx Ember","krt_8"],["Aero Command","krt_9"],["Arcanis Order","krt_10"],["Jade Wings","krt_11"],["Helion Vanguard","krt_12"]],[["Rift Foxes","semi_0"],["Neon Rooks","semi_1"],["Iron Moths","semi_2"],["Static Fangs","semi_3"],["Night Circuit","semi_4"],["NBees Vanguard","semi_5"],["Aster Bloom","semi_6"],["Austral Kings","semi_7"],["Imperial Verde","semi_8"],["Northern Guard","semi_9"],["Berlin Axiom","semi_10"],["Paris Aurel","semi_11"],["London Regent","semi_12"],["Milano Forma","semi_13"],["Madrid Solaris","semi_14"],["Amsterdam Delta","semi_15"],["Stockholm Nord","semi_16"],["Copenhagen Vector","semi_17"],["Helsinki Halo","semi_18"],["Warsaw Bastion","semi_19"],["Zurich Vault","semi_20"],["Lisbon Maré","semi_21"],["Spartans Squadron","semi_22"],["Lightning Seven","semi_23"],["Gotham Volt","us_0"],["Pacific Mirage","us_1"],["Lone Star Fangs","us_2"],["Neon Jackpots","us_3"],["Great Lakes Forge","us_4"],["Everglade Vipers","us_5"],["Cascade Circuit","us_6"],["Mile High Talons","us_7"],["Crescent Hex","us_8"],["Varsity Union","us_9"],["Sentinel Command","us_10"],["Detroit Overdrive","us_11"]]];
+let grantTarget=null,grantKind='jacket',grantTier=0;
+function gmGrant(E,state,index,kind,tier,amount){
+ const h=state.party[index];
+ if(!Number.isInteger(index)||!h||state.quest||state.sandbox||state.weekPhase!=='actions'||state.view!=='gm')throw Error('Выберите игрока в режиме ГМ');
+ if(kind==='coins'){
+  if(!Number.isSafeInteger(amount)||amount<=0||!Number.isSafeInteger(h.coins+amount))throw Error('Введите целую положительную сумму в пределах точности баланса');
+  h.coins+=amount;
+  return h.name+' · +'+amount+' крипты · баланс '+h.coins;
+ }
+ const c=E.ITEMS.find(x=>'use-'+x.id===kind);
+ if(c){E.addCons(h,c.id);return h.name+' · в шкаф добавлено: '+c.name;}
+ if(!Number.isInteger(tier)||tier<0||tier>4||kind!=='jacket'&&!E.WEAPONS.some(x=>x.id===kind))throw Error('Проверьте предмет и качество');
+ const item=E.mallItem(Math.random,kind==='jacket'?'jacket':'weapon',tier,kind==='jacket'?undefined:kind);
+ h.bag.push(item);
+ return h.name+' · в шкаф добавлено: '+item.name+' · '+E.RARITIES[tier];
+}
+function gmTools(){
+ const opts=(rows)=>rows.map(([id,label])=>'<option value="'+esc(id)+'">'+esc(label)+'</option>').join('');
+ return `<form id="gm-grant" class="ex-panel" style="display:grid;gap:10px;margin-bottom:12px">
+ <h2>Выдать игроку</h2><select name="recipient" aria-label="Получатель">${state.party.map((h,i)=>'<option value="'+i+'" '+(i===(grantTarget??state.active)?'selected':'')+'>'+(i+1)+' · '+esc(h.name)+' · '+h.coins+' крипты</option>').join('')}</select>
+ <select name="gift" aria-label="Предмет"><option value="jacket">Куртка</option>${opts(E.WEAPONS.map(w=>[w.id,w.name]))}<optgroup label="Расходники без качества">${opts(E.ITEMS.map(c=>['use-'+c.id,c.name]))}</optgroup></select>
+ <select name="quality" aria-label="Качество">${opts(E.RARITIES.map((x,i)=>[String(i),x]))}</select>
+ <button type="submit" class="ex-btn primary" value="gear">Создать и передать в шкаф</button>
+ <input name="cash" inputmode="numeric" placeholder="Количество крипты" aria-label="Количество крипты">
+ <button type="submit" class="ex-btn" value="coins">Начислить крипту</button>
+ <small>Выдача сохраняется в карьере. Действия не тратятся.</small>
+ <details><summary>Атлас курток</summary><p>5 столбцов по качеству от серого до оранжевого, 4 ряда моделей. Хранится на этом устройстве.</p><input type="file" name="coatAtlas" accept="image/png,image/webp,image/jpeg"></details></form>`;
+}
+const atlasKey='spectr2.coats.v1';
+let coatAtlas='';
+try{coatAtlas=localStorage.getItem(atlasKey)||''}catch{}
+function applyCoats(){
+ if(/^data:image\/webp;base64,[a-zA-Z0-9+/=]+$/.test(coatAtlas))root.style.setProperty('--coat-art','url('+coatAtlas+')');
+ else coatAtlas='';
+}
+applyCoats();
+function coatArt(item){
+ const tier=item.tier??0;
+ const row=item.starter??(String(item.id||item.name||'').split('').reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,0)%4);
+ const pos='--ix:'+tier*25+'%;--iy:'+row*100/3+'%';
+ if(coatAtlas)return '<span class="ex-street-item-icon tier-'+tier+'" style="'+pos+';background-image:var(--coat-art);background-size:500% 400%"></span>';
+ const ix=item.starter??[0,1,2,2,3][tier];
+ return '<span class="ex-street-item-icon tier-'+tier+'" style="--ix:'+ix*100/3+'%;--iy:66.6667%;border-color:'+['#ddd','#5ed686','#559afa','#ba76ff','#ff953e'][tier]+'"></span>';
+}
+root.addEventListener('change',async ev=>{
+ const el=ev.target;
+ if(el.name==='gift')el.form.elements.quality.disabled=el.value.startsWith('use-');
+ if(el.name!=='coatAtlas'||!el.files?.length||!gmEnabled)return;
+ try{
+ const img=await createImageBitmap(el.files[0]);
+ if(Math.abs(img.width/img.height-1.25)>.03)throw Error('Нужен атлас 5 × 4');
+ const canvas=document.createElement('canvas');canvas.width=1000;canvas.height=800;
+ canvas.getContext('2d').drawImage(img,0,0,1000,800);img.close();
+ const data=canvas.toDataURL('image/webp',.91);
+ if(!data.startsWith('data:image/webp;'))throw Error('Браузер не поддерживает WebP');
+ localStorage.setItem(atlasKey,data);coatAtlas=data;applyCoats();notice='Атлас курток подключён';
+ }catch(e){notice=e.message}render();
+});
+function gmTeamPicker(){
+ return '<label>Команда соперника<select name="gmTeam"><option value="">Без команды</option>'+gmTeams.map((rows,i)=>'<optgroup label="'+(i?'Полупрофессионалы':'Профессионалы')+'">'+rows.map(([name,id])=>'<option value="'+esc(id)+'">'+esc(name)+'</option>').join('')+'</optgroup>').join('')+'</select></label>';
+}
 function gmView(){
  gmRows=E.gmRoster(state,gmGroup,window.spectrPros);
- return `<form class="ex-panel gm-panel" id="gm-scene"><span class="ex-kicker">СВОЯ ИСТОРИЯ · БЕЗ НАГРАД И ЗАТРАТ</span>
+ return gmTools()+`<form class="ex-panel gm-panel" id="gm-scene"><span class="ex-kicker">СВОЯ ИСТОРИЯ · БЕЗ НАГРАД И ЗАТРАТ</span>
  <h2>Кто участвует?</h2><div class="gm-members">${state.party.map((h,i)=>`<label><input type="checkbox" name="member" value="${i}" ${(gmSelection||[state.active]).includes(i)?'checked':''}>${face(h)}${esc(h.name)}</label>`).join('')}${button('Вся партия','gmAll')}</div>
  <h2>Выбор сцены</h2><div class="gm-groups">${Object.entries(gmGroups).filter(([id])=>id!=='party'||state.party.length>1).map(([id,title])=>button(title,'gmGroup',id,false,id===gmGroup?'chosen':'')).join('')}</div>
  ${gmGroup==='seven'?'<div><span class="ex-kicker">7 СМЕРТНЫХ ГРЕХОВ</span><h2>Семёрка Демонов</h2></div>':''}
  <input type="search" name="gmSearch" aria-label="Поиск" placeholder="Имя, регион или ранг" ${gmGroup==='random'?'hidden':''}>
  ${gmGroup==='random'?'<small>Выберите ранг. Соперник и оба предмета определятся при запуске боя.</small>':''}
- <div id="gm-results">${gmResults()}</div>
+ ${['random','ladder'].includes(gmGroup)?gmTeamPicker():''}<div id="gm-results">${gmResults()}</div>
  <button class="ex-btn primary" type="submit">${gmGroup==='missions'?'Начать квест':'Начать бой'}</button></form>`;
 }
 function gmReturn(){
@@ -448,6 +511,12 @@ function render(){if(suspended)return;
  if(state?.view==='gm'&&!gmEnabled)state.view='room';const epoch=++visualEpoch;stopVisual?.();stopVisual=null;
  if(state?.induction&&state.induction.step!=='tournament'){clearTimeout(timer);auto=false;showInduction();return;}
  if(state){if(!training&&!previewBracket&&!previewFaces){E.enableCareer(state,true);if(!state.induction&&state.career&&!state.quest&&state.weekPhase==='actions'&&state.weeklyMissions?.week!==state.week){E.weeklyMissionBoard(state);if(state.view==='board')E.board(state);save();}}E.normalizeActive(state);if(!state.quest&&state.career&&!previewBracket&&!previewFaces)E.auctionState(state);}const actual=state;if(playback)state=playback.before;const combat=state?.quest?.stage==='battle',homeMenu=!!state&&!combat&&!previewBracket&&!previewFaces;const menuButton=button('⌂ Главное меню','mainMenu','',false,'ex-main-menu');document.body.classList.add('expedition-open');root.hidden=false;root.className=combat?'ex-in-combat':homeMenu?'ex-career-layout':'';if(root.dataset){root.dataset.debut=String(!!state?.induction);root.dataset.streetView=packOpen?'packs':state?.quest?'mission':state?.view||'setup';root.dataset.check=String(!!state?.quest&&['challenge','check','sceneCheck','storyCheck'].includes(state.quest.stage)&&!packOpen);}root.innerHTML=`<div class="ex-shell">${homeMenu?'':`<nav class="ex-menu-bar">${menuButton}</nav>`}${notice?`<div class="ex-notice" role="alert">${esc(notice)}</div>`:''}${state?(combat?'':(state.quest?.tournamentMatch||previewBracket&&state.view==='tournaments'?'':party())+header())+(packOpen?packs():state.quest?((combat||state.quest.tournamentMatch?'':button('Вещи отряда','packs','','','ex-mission-bag'))+questView()):state.view==='gm'&&gmEnabled?gmView():state.view==='city'?city():state.view==='world'?streetArt('map')+worldView():['housing','cafe','park','bank','casino'].includes(state.view)?streetArt(({housing:'home',cafe:'cafe',park:'park',bank:'bank',casino:'casino'})[state.view])+cityVenue(state.view):state.view==='fridge'?fridge():state.view==='club'?venue(state.view):state.view==='tournaments'?streetArt('trophy')+tournamentsView():state.view==='loadout'?loadout():state.view==='prepare'?preparation():state.view==='lore'?streetArt('archive')+lore():state.view==='shop'?shop():state.view==='board'?board():state.view==='ladder'?ladder():state.view==='gear'?gearView():state.view==='computer'?computer():state.view==='activity'?activity():room()):setup()}${state?dialogView():''}${combat||homeMenu?'':'<footer class="ex-footer">Спектр 2 · <a href="npc-demo.html?v=npc2" class="ex-lab-link">Демо четырёх Спектров на арене</a></footer>'}${homeMenu?careerNav():''}</div>`;
+ const grantForm=root.querySelector('#gm-grant');
+ if(grantForm){
+  grantForm.elements.gift.value=grantKind;
+  grantForm.elements.quality.value=String(grantTier);
+  grantForm.elements.quality.disabled=grantKind.startsWith('use-');
+ }
  const gallery=root.querySelector?.('.ex-face-grid'),picked=gallery?.querySelector('input:checked');
  if(picked)gallery.scrollTop=Math.max(0,picked.parentElement.offsetTop-gallery.clientHeight/2+picked.parentElement.clientHeight/2);
  const shown=state;state=actual;const canvas=root.querySelector?.('#ex-combat-canvas');if(canvas&&V)stopVisual=V.mount(canvas,shown,playback?.plan,()=>{if(epoch===visualEpoch)finishPlayback();},playback?.ending);const portrait=root.querySelector?.('[data-look]');if(portrait&&V)stopVisual=V.preview(portrait,Number(portrait.dataset.look),root.querySelector('[name=weapon]')?.value||state?.party[state.active]?.weapon.type||'sword');schedule();}
@@ -468,10 +537,20 @@ root.addEventListener('change',ev=>{if(ev.target.name==='faceId'||ev.target.name
  return;
 }
 if(ev.target.id==='ex-player'){if(E.select(state,Number(ev.target.value))){state.view=state.party[state.active].location==='city'?'city':'room';packOpen=false;save();render();}return;}});
-root.addEventListener('submit',ev=>{ev.preventDefault();notice='';try{const fd=new FormData(ev.target);if(ev.target.id==='gm-scene'){
+root.addEventListener('submit',ev=>{ev.preventDefault();notice='';try{const fd=new FormData(ev.target);if(ev.target.id==='gm-grant'){
+ if(!window.spectrGmReady()||gmSource||previewBracket||previewFaces||training)throw Error('Выдача доступна в карьере');
+ const index=Number(fd.get('recipient')),cash=String(fd.get('cash')).trim();
+ if(!ev.submitter) return;
+ const coins=ev.submitter.value==='coins';
+ if(coins&&!/^\d+$/.test(cash))throw Error('Введите целую положительную сумму');
+ notice=gmGrant(E,state,index,coins?'coins':fd.get('gift'),Number(fd.get('quality')),Number(cash));
+ grantTarget=index;grantKind=fd.get('gift');grantTier=Number(fd.get('quality'));
+ }else if(ev.target.id==='gm-scene'){
  if(!gmEnabled||state.view!=='gm')throw Error('ГМ-режим отключён');
  const squad=fd.getAll('member').map(Number);
  const scene=E.gmStart(state,gmGroup,fd.get('opponent'),squad,window.spectrPros);
+ const team=gmTeams.flat().find(t=>t[1]===fd.get('gmTeam'));
+ if(team&&['random','ladder'].includes(gmGroup))scene.quest.enemy.gmTeam=team;
  gmSelection=squad;gmSource=state;state=scene;battleTab='actions';auto=false;root.scrollTop=0;
  }else if(ev.target.id==='ex-auction-list'){E.auctionList(state,auctionIndex,Number(fd.get('price')));dialog=null;notice='Лот выставлен';}else if(ev.target.id==='ex-appearance'){
  if(state.quest?.stage==='battle')throw Error('Нельзя сменить образ в бою');
@@ -489,7 +568,7 @@ root.addEventListener('submit',ev=>{ev.preventDefault();notice='';try{const fd=n
  }else if(ev.target.id==='in-sign'){E.signEntry(state);
  }else if(ev.target.id==='ex-dice'){const kind=ev.target.dataset.kind;if(kind==='quest')E.roll(state,fd.get('dice'));else {E.activity(state,kind,fd.get('dice'));state.view='activity';}dialog=null;}else if(ev.target.id==='ex-launch'){E.enroll(state,state.preparing,fd.getAll('squad').map(Number));packOpen=false;}else if(ev.target.id==='ex-roles'){E.setRoleSkills(state,state.active,readRoles(fd));notice='Ролевые навыки сохранены';}else if(ev.target.id==='ex-skills'){E.setSkills(state,state.active,...readSkills(fd));notice='Способности сохранены';}else if(ev.target.classList.contains('ex-transfer')){E.transfer(state,Number(ev.target.dataset.index),Number(fd.get('target')));notice='Предмет передан';}save();}catch(e){notice=e.message;}render();});
 root.addEventListener('click',ev=>{const b=ev.target.closest('[data-ex]');if(!b||b.disabled||suspended)return;const a=b.dataset.ex,v=b.dataset.value;if(a==='mainMenu'||a==='classic'){closeExpedition();return;}if(a==='victoryNext'&&playback?.ending){if(state.quest?.kind==='gm')gmReturn();playback=null;render();return;}if(playback)return;if(introActive()&&!['tournamentMatch','tournamentContinue','roundPane','action','stance','auto','fast','useItem','duelItem','battleTab','close','tournamentSurrender','confirmSurrender'].includes(a))return;const before=V&&state?.quest?.stage==='battle'&&['action','useItem','duelItem','object'].includes(a)?JSON.parse(JSON.stringify(state)):null;notice='';try{switch(a){
- case 'gm':if(window.spectrGmReady()){state.view='gm';packOpen=false;gmSelection=[state.active];root.scrollTop=0;}break;
+ case 'gm':if(window.spectrGmReady()){state.view='gm';packOpen=false;grantTarget=state.active;gmSelection=[state.active];root.scrollTop=0;}break;
  case 'gmAll':root.querySelectorAll('[name=member]').forEach(x=>x.checked=true);return;
  case 'gmGroup':gmSelection=[...root.querySelectorAll('[name=member]:checked')].map(x=>Number(x.value));gmGroup=v;break;
  case 'gmPage':{const list=root.querySelector('#gm-results');list.innerHTML=gmResults(root.querySelector('[name=gmSearch]').value,Number(v));list.scrollTop=0;return;}
@@ -515,11 +594,11 @@ function closeExpedition(){
  document.body.classList.remove('expedition-open');root.hidden=true;window.showSpectreMainMenu?.();
 }
 function openExpedition(){suspended=false;render();}
-function newExpedition(count=1){gmSelection=null;gmGroup='cast';
+function newExpedition(count=1){grantTarget=null;gmSelection=null;gmGroup='cast';
  clearTimeout(timer);auto=false;packOpen=false;playback=null;dialog=null;notice='';drafts=[];setupIndex=0;setupCount=count;battleTab='actions';state=null;save();openExpedition();
 }
 window.expeditionMenuInfo=()=>{if(!state)return null;const date=E.calendarDate(state),h=state.party[state.active]||state.party[0];return {name:h?.name||'Спектр',season:date.season,week:date.week};};
-document.addEventListener('click',ev=>{if(ev.target.closest('[data-expedition-gm]')&&window.spectrGmReady()){state.view='gm';gmSelection=[state.active];openExpedition();root.scrollTop=0;}else if(ev.target.closest('[data-expedition-new]'))newExpedition(Number(document.getElementById?.('bureau-count')?.value)||1);else if(ev.target.closest('[data-expedition-open]'))openExpedition();});
+document.addEventListener('click',ev=>{if(ev.target.closest('[data-expedition-gm]')&&window.spectrGmReady()){state.view='gm';grantTarget=state.active;gmSelection=[state.active];openExpedition();root.scrollTop=0;}else if(ev.target.closest('[data-expedition-new]'))newExpedition(Number(document.getElementById?.('bureau-count')?.value)||1);else if(ev.target.closest('[data-expedition-open]'))openExpedition();});
 window.openExpedition=openExpedition;window.streetAuctionEnabled=()=>state?.auction?.enabled!==false;window.streetAuctionToggle=()=>{if(state&&!state.quest){E.toggleAuction(state);save();return true;}return false;};
 if(!previewBracket&&!previewFaces&&typeof window.refreshSpectreMenu==='function'){suspended=true;root.hidden=true;window.refreshSpectreMenu();}else openExpedition();
 })();
