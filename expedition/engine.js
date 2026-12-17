@@ -978,7 +978,7 @@ function gmStart(source,group,id,squad,pros=[],rng=Math.random){
  const q=s.quest={kind:'gm',rank:level,squad:[...squad],battleIndex:0,type:'gm',arena:group==='cast'||group==='boss'?'forest':'daily'};
  squadParty(s).forEach(resetFighter);beginBattle(s);
  const hp=group==='boss'&&row.id.startsWith('inside')?Math.max(st.hp,Math.round(2400*squad.length/3)):st.hp;
- Object.assign(q.enemy,{name:row.name,skin:fighter.skin,portrait:fighter.portrait,rating: fighter.rating??rating,strength:fighter.strength??power,
+ Object.assign(q.enemy,{name:row.name,proFace:row.proFace,skin:fighter.skin,portrait:fighter.portrait,rating: fighter.rating??rating,strength:fighter.strength??power,
   hp,maxHp:hp,damage:st.damage,armor:st.defense,baseArmor:st.defense,class:rank,objects:0,stacks:0,
   npc:named?row:null,mechanic:row.mechanic,art:group==='cast'?id:null,qi:50});
  if(equipped){

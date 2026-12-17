@@ -2793,7 +2793,7 @@ const PRO_P = {
 };
 window.spectrPros=Object.entries(ELITE_DATA).flatMap(([r,entries])=>Object.values(entries).map(e=>{
  const power=PRO_P[e.n]??e.p;
- return {name:e.n,ability:e.a,region:REGIONS[r].name,rating:npcRating(power),strength:Math.round(power)};
+ return {name:e.n,proFace:e.img,ability:e.a,region:REGIONS[r].name,rating:npcRating(power),strength:Math.round(power)};
 }));
 const ELITE_RANK = (() => { const all = []; for (let r = 0; r < 5; r++) LDB.players.map((x, i) => ({ x, i })).filter(o => o.x[0] === r).sort((a, b) => b.x[2] - a.x[2] || a.i - b.i).slice(0, proCount(r)).forEach(o => all.push(o)); all.sort((a, b) => b.x[2] - a.x[2] || a.i - b.i); const m = {}; all.forEach((o, k) => { m[o.i] = Math.floor(77 - k * 27 / (all.length - 1)); }); return m; })();
 const proPower = (k, i, r) => k < proCount(r) ? ELITE_RANK[i] : 48 - (k - proCount(r)) * 2;
@@ -5810,8 +5810,8 @@ render();
 
 // Spectr2 caches only the application shell.
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('sw.js?v=8.36', {updateViaCache:'none'}).catch(() => {});
+  navigator.serviceWorker.register('sw.js?v=8.37', {updateViaCache:'none'}).catch(() => {});
 }
-</script><script src="expedition/world.js?v=8.12"></script><script src="expedition/tournaments.js?v=8.12"></script><script src="expedition/portraits.js?v=8.26"></script><script src="expedition/engine.js?v=8.35"></script><script src="expedition/visuals.js?v=8.36"></script>
-<script src="expedition/ui.js?v=8.33"></script></body></html>
+</script><script src="expedition/world.js?v=8.12"></script><script src="expedition/tournaments.js?v=8.12"></script><script src="expedition/portraits.js?v=8.26"></script><script src="expedition/engine.js?v=8.37"></script><script src="expedition/visuals.js?v=8.37"></script>
+<script src="expedition/ui.js?v=8.37"></script></body></html>
 

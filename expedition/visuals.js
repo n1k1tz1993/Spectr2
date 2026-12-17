@@ -121,6 +121,8 @@ function gauge(key,value,limit){
 }
 // Rows follow the active sprite atlas, independent of character picker order.
 function portrait(f){
+ const proFace=f.proFace||f.npc?.proFace||(!f.art&&!f.npc&&f.skin==null?window.spectrPros?.find(p=>p.name===f.name)?.proFace:null);
+ if(/^img\/elite\/(us|cn|kr|ru|eu)_\d+\.webp$/.test(proFace))return '<span class="ex-face" aria-hidden="true" style="background-image:url('+proFace+');background-size:cover;background-position:center"></span>';
  const art=encounterStyles.get(f.art==='satori'?'satori0':f.art);
  if(art)return '<span class="ex-face" aria-hidden="true" style="background-image:url('+art.face+');'+art.portraitStyle+'"></span>';
  if(/^inside[0-4]$/.test(f.npc?.id)){

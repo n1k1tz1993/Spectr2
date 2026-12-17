@@ -415,7 +415,7 @@ function gmResults(query='',page=0){
   const label=x.ranks?x.ranks.length===1?x.ranks:x.ranks[0]+'–'+x.ranks.at(-1):x.class||x.rank;
   const rarity=x.tiers?.map(t=>E.RARITIES[t]).join(' / ');
   const sub=[x.role||x.faction,x.region,x.rating,x.ability,rarity].filter(Boolean).join(' · ');
-  const icon=x.art?face({art:x.id==='satori'?'satori0':x.art}):x.type?face({art:x.id}):x.id.startsWith('arb')?face({npc:x}):gmGroup==='party'?face(state.party[x.human]):'';
+  const icon=gmGroup==='pros'?face(x):x.art?face({art:x.id==='satori'?'satori0':x.art}):x.type?face({art:x.id}):x.id.startsWith('arb')?face({npc:x}):gmGroup==='party'?face(state.party[x.human]):'';
   return '<label class="gm-row"><input type="radio" name="opponent" value="'+esc(x.id)+'" required>'+icon+'<span><b>'+esc(x.name)+'</b><small>'+esc(sub)+'</small></span><strong data-rank="'+label[0]+'">'+esc(label)+'</strong></label>';
  }).join('')+(pages>1?'<div class="gm-pages">'+button('‹','gmPage',page-1,!page)+(page+1)+' / '+pages+button('›','gmPage',page+1,page+1>=pages)+'</div>':'')||'<p>Никого не найдено</p>';
 }
