@@ -242,3 +242,34 @@
 #expedition .tour845 .ex-pair{margin-bottom:7px}
 #expedition .tour845 .ex-tree .ex-pair{margin:0}
 #expedition .tour845 .ex-side .ex-entry-id>b{white-space:normal;overflow-wrap:anywhere}
+
+/* Regional league */
+#expedition .ex-entry .lg-power{display:none}
+#expedition .tour-vs .ex-entry .lg-power,#expedition .tour-seed .ex-entry .lg-power{display:block;color:#d0c4ef;font:600 14px system-ui}
+#expedition .league846{display:grid;min-width:0;gap:12px}
+#expedition .league846>*{min-width:0;margin:0}
+#expedition .league846 h2{font-size:clamp(21px,5vw,29px);line-height:1.13}
+#expedition .league846 h3{margin-top:8px}
+#expedition .league846 :is(article,details){background:linear-gradient(115deg,#161833,#180e28);border:1px solid #493a66;border-radius:14px;padding:12px}
+#expedition .league846 small{display:block;font:500 14px/1.35 system-ui;color:#cbc6df}
+#expedition .league846 article>small,#expedition .league846 summary>small{font-weight:700;color:#9beaff;letter-spacing:.025em;margin-bottom:8px}
+#expedition .lg-line{display:flex;align-items:center;gap:12px;min-width:0}
+#expedition .lg-line>span:not(.ex-face){flex:1;min-width:0;overflow-wrap:anywhere}
+#expedition .lg-line b{font-size:18px;line-height:1.24}
+#expedition .lg-line strong{font-size:16px;color:#75f5d7}
+#expedition .league846 .lg-line :is(img,.ex-face){width:clamp(76px,23vw,112px);height:auto;aspect-ratio:1;border-radius:12px;object-fit:contain;flex:none}
+#expedition .league846 .lg-place{border-bottom:1px solid #3b3356;padding-bottom:10px;gap:8px}
+#expedition .league846 .lg-place img{width:clamp(48px,13vw,68px)}
+#expedition .lg-place>b{white-space:nowrap}
+#expedition .league846 .lg-pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;text-align:center;gap:5px;font-size:15px;overflow-wrap:anywhere}
+#expedition .lg-pair strong{font-size:23px;color:#fff}
+#expedition .lg-pair img{display:block;margin:0 auto 6px;width:min(84%,90px);aspect-ratio:1;object-fit:contain;border-radius:10px}
+#expedition .lg-win{color:#70edda}
+#expedition .league846 summary{cursor:pointer;list-style:none;padding:0}
+#expedition .league846 summary>small:after{content:'Карты ▾';float:right;color:#c5a5ff}
+#expedition .league846 details[open] summary>small:after{content:'Карты ▴'}
+#expedition .league846 details p{font-size:14px;margin:9px 0 0;border-top:1px solid #413556;padding-top:6px;overflow-wrap:anywhere}
+#expedition .lg-regions{display:flex;gap:5px;flex-wrap:wrap}
+#expedition .lg-regions .ex-btn{flex:1 0 auto;min-height:40px;padding:6px 9px;width:auto;font-size:14px}
+#expedition .league846 .chosen{background:#153147;border-color:#76edfc;color:#94faff}
+#expedition .league846 article>.primary{width:100%;margin-top:10px}
