@@ -1,0 +1,208 @@
+/* Spectr 2 • shared touch layouts */
+#expedition .ex-player-panel{padding:10px 12px}
+#expedition .ex-player-main{--face:clamp(60px,17vw,80px);grid-template-columns:var(--face) minmax(0,1fr) auto;gap:10px}
+#expedition .ex-player-main .ex-player-avatar{width:var(--face);height:var(--face)}
+#expedition .ex-player-rating,#expedition .ex-player-week,#expedition .ex-player-power{flex-wrap:wrap;gap:4px 8px;line-height:1.35}
+#expedition .ex-player-label{margin:0 0 3px}
+#expedition .ex-player-label select{min-height:32px}
+#expedition .ex-player-week,#expedition .ex-player-panel .ex-action-dots b{font-size:12px}
+#expedition .ex-player-panel .ex-weapon-tag{font-size:14px;color:#e3ddf8;gap:10px}
+#expedition .ex-player-weapon .ex-street-item-icon{width:44px}
+#expedition .ex-street-tiles{grid-template-columns:repeat(auto-fill,minmax(min(100%,302px),1fr));gap:8px}
+#expedition .ex-street-tile{grid-template-columns:clamp(96px,34%,146px) minmax(0,1fr) 24px;min-height:86px}
+#expedition .ex-street-tile .ex-street-art{min-height:86px;max-height:none;aspect-ratio:auto}
+#expedition .ex-street-tile>span{padding:8px 6px 8px 11px;gap:5px}
+#expedition .ex-street-tile b{font-size:clamp(15px,4.2vw,17px);line-height:1.2;text-transform:none}
+#expedition .ex-street-tile small{font-size:13px;line-height:1.3}
+#expedition .ex-street-tile i{display:grid;place-items:center;line-height:1.15}
+#expedition .ex-street-tile .ex-clock{font-size:18px;margin:0}
+#expedition .ex-street-tiles>.ex-btn{margin:0}
+#expedition .ex-folder-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,288px),1fr));gap:19px 10px}
+#expedition .ex-folder{display:grid;grid-template-columns:46px minmax(0,1fr) auto;min-height:74px;padding:12px;gap:10px;text-align:left}
+#expedition .ex-folder::before{content:"";position:absolute;bottom:100%;left:10px;width:62px;height:10px;border:1px solid currentColor;border-bottom:0;border-radius:6px 10px 0 0;background:#413749}
+#expedition .ex-folder>span:first-child{position:static;padding:0;display:grid;place-items:center;width:46px;height:46px;font-size:25px;border-radius:9px;background:#100e1b}
+#expedition .ex-folder b{text-transform:none;font-style:normal;line-height:1.3;overflow-wrap:anywhere}
+#expedition .ex-story-faces .ex-face,#expedition .ex-dialog>.ex-face{width:clamp(60px,17vw,84px)}
+#expedition .ex-story-faces>span{min-width:0;max-width:100%}
+#expedition .ex-story-copy p{line-height:1.48;margin:8px 0}
+#expedition .ex-face-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,clamp(73px,21vw,98px)),1fr));max-height:clamp(220px,48svh,510px)}
+#expedition .ex-entry .ex-face{width:42px}
+#expedition .ex-entry-id>b{font-size:14px}
+#expedition .ex-player-wallet strong{font-size:clamp(16px,4vw,23px)}
+#expedition .ex-btn .ex-face{width:44px}
+#expedition .ex-dialog .ex-btn:has(.ex-face){padding:6px 10px}
+#expedition .ex-bag-owners .ex-btn .ex-face{width:clamp(56px,16vw,76px);height:auto;margin:0}
+#expedition .ex-bag-owners .ex-btn{min-width:min(100%,112px);font-size:14px}
+#expedition .ex-bag-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#expedition .ex-bag-grid .ex-street-item-icon{width:min(100%,126px)}
+#expedition .ex-bag-grid button{gap:5px;grid-template-columns:minmax(0,1fr);align-content:start}
+#expedition .ex-bag-grid small{font-size:12px;line-height:1.25}
+#expedition .ex-weapon-catalogue-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,292px),1fr))}
+#expedition .ex-weapon-catalogue-grid .ex-street-item-icon{width:clamp(80px,26%,108px)}
+#expedition .ex-weapon-catalogue-grid p,#expedition .ex-weapon-catalogue-grid small{font-size:13px;line-height:1.35}
+
+/* Shop and storage use the same icon column. Keep natural row heights. */
+#expedition :is(.ex-market-grid,.ex-wardrobe-grid,.ex-equipment){display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,308px),1fr));gap:10px;align-items:start}
+#expedition .ex-market-grid .ex-item,#expedition .ex-equipment .ex-item,#expedition .ex-wardrobe-grid .ex-inventory{
+ display:grid;grid-template-columns:clamp(92px,34%,148px) minmax(0,1fr);gap:5px 11px;
+ align-items:center;align-content:start;text-align:left;margin:0;padding:10px;border-radius:11px;
+ min-width:0;font-size:14px;line-height:1.35;overflow-wrap:anywhere
+}
+#expedition :is(.ex-market-grid,.ex-equipment,.ex-wardrobe-grid) .ex-street-item-icon{width:100%;margin:0;grid-column:1;grid-row:1 / span 3;align-self:center}
+#expedition .ex-wardrobe-grid .ex-inventory .ex-street-item-icon{grid-row:1}
+#expedition .ex-market-grid .ex-buy-form .ex-street-item-icon{grid-row:1 / span 2}
+#expedition :is(.ex-market-grid,.ex-equipment) .ex-item :is(h3,p,label){margin:0}
+#expedition :is(.ex-market-grid,.ex-equipment) .ex-item h3{font-size:17px;line-height:1.2}
+#expedition :is(.ex-market-grid,.ex-equipment) .ex-item :is(small,.ex-kicker),#expedition .ex-inventory small{font-size:13px;letter-spacing:normal;line-height:1.4;display:block}
+#expedition :is(.ex-market-grid,.ex-equipment) .ex-item>small:not(:first-of-type),
+#expedition .ex-market-grid .ex-item>small,#expedition .ex-market-grid .ex-item>.ex-btn,
+#expedition .ex-market-grid .ex-item>label,#expedition .ex-market-grid .ex-buy-form p,
+#expedition .ex-market-grid .ex-sold>*,#expedition .ex-equipment .ex-item>p:last-child{grid-column:1 / -1}
+#expedition .ex-market-grid .ex-buy-form label{grid-template-columns:minmax(0,1fr) 72px;align-items:center}
+#expedition .ex-market-grid .ex-item .ex-btn,#expedition .ex-wardrobe-grid .ex-inventory .ex-btn{min-height:44px;margin:3px 0 0;padding:8px 5px;font-size:14px}
+#expedition .ex-wardrobe-grid .ex-inventory>.ex-btn:only-of-type{grid-column:1 / -1}
+#expedition .ex-wardrobe-grid .ex-inventory>.ex-btn:first-of-type:not(:last-of-type){grid-column:1}
+#expedition .ex-advanced>.ex-inventory{display:grid;grid-template-columns:clamp(60px,20%,85px) minmax(0,1fr) auto;gap:8px;overflow-wrap:anywhere}
+#expedition .ex-advanced>.ex-inventory .ex-street-item-icon{width:100%}
+#expedition .ex-advanced>.ex-inventory .ex-btn{padding:8px}
+#expedition .ex-panel>.ex-panel:has(.meals){padding-inline:0;box-shadow:none;background:none;border:0}
+#expedition .meal i{width:min(100%,180px)}
+#expedition .meal{padding:8px;line-height:1.3}
+#expedition .meals{grid-template-columns:repeat(auto-fill,minmax(min(46%,144px),1fr));gap:8px}
+#expedition .meal b,#expedition .meal strong{font-size:15px;overflow-wrap:anywhere}
+
+/* GM lists must keep a full tile even for short names and narrow screens. */
+#expedition .gm-panel{gap:10px;padding:clamp(8px,2.4vw,14px);grid-template-columns:minmax(0,1fr)}
+#expedition #gm-results{grid-template-columns:repeat(auto-fill,minmax(min(100%,316px),1fr));gap:8px;align-content:start;scrollbar-width:thin}
+#expedition .gm-pages{grid-column:1 / -1}
+#expedition .gm-panel .gm-row{gap:10px;padding:7px;line-height:1.25}
+#expedition .gm-panel .gm-row .ex-face{width:clamp(86px,31%,122px);height:auto;border-radius:8px}
+#expedition .gm-panel .gm-row:has(:checked){background:linear-gradient(115deg,#203830,#171933);border-color:#adff48}
+#expedition .gm-title{font-size:clamp(16px,4.4vw,19px);flex-wrap:wrap}
+#expedition .gm-title b{min-width:0;flex:1}
+#expedition .gm-copy small,#expedition .gm-numbers{font-size:14px;overflow-wrap:anywhere}
+#expedition .gm-panel .ex-btn[type=button]{min-height:44px;font-size:14px}
+#expedition .gm-groups .ex-btn{flex:auto}
+#expedition .gm-members label{flex:auto;min-width:0;padding:5px 8px}
+#expedition .gm-panel .gm-members .ex-face{width:64px;height:64px}
+#expedition #gm-grant{grid-template-columns:repeat(2,minmax(0,1fr))}
+#expedition #gm-grant>:is(h2,[name=recipient],button[value=gear],small,details){grid-column:1/-1}
+#expedition #gm-grant>*{min-width:0;margin:0}
+#expedition #gm-grant button{padding:7px}
+
+/* Combat */
+#expedition .ex-battle-strip b{white-space:normal;overflow-wrap:anywhere}
+#expedition .ex-battle-strip>div{min-width:0}
+#expedition .ex-battle-strip .ex-btn{font-size:13px;min-height:40px}
+#expedition .ex-battle-tabs .ex-btn{min-height:40px;font-size:13px}
+#expedition .ex-command-v8 .ex-actions .ex-btn{min-height:50px;padding:6px;gap:6px;font-size:14px;line-height:1.24;min-width:0}
+#expedition .ex-command-v8 .ex-actions .ex-weapon-icon{width:29px;height:29px;flex:none;margin:0}
+#expedition .ex-actions .ex-btn .in-symbol{width:36px;height:36px}
+#expedition .ex-command-name .ex-weapon-tag .ex-street-item-icon{width:44px}
+#expedition .ex-item-actions .ex-btn{display:grid;grid-template-columns:clamp(64px,21%,90px) minmax(0,1fr);align-items:center;gap:11px;text-align:left;overflow-wrap:anywhere;padding:8px 10px}
+#expedition .ex-item-actions .ex-btn .ex-street-item-icon{width:100%;margin:0}
+#expedition .ex-item-actions .ex-btn small{font-size:14px}
+#expedition .ex-shields{gap:4px;margin:0}
+#expedition .ex-shields i{width:14px;height:16px}
+#expedition .ex-hud.right .ex-shields{justify-self:end}
+#expedition .ex-party .ex-member b{display:flex;align-items:center;min-width:0;overflow-wrap:anywhere}
+#expedition .ex-member .ex-face{width:38px}
+#expedition .ex-battle-bottom .ex-member .ex-face{width:31px}
+#expedition .ex-hud .ex-weapon-tag .ex-street-item-icon{width:clamp(32px,8cqw,42px)}
+#expedition .ex-battle-log p:has(.ex-street-item-icon){display:flex;align-items:center;gap:10px}
+#expedition .ex-battle-log .ex-street-item-icon{width:58px}
+@container (min-width:460px) and (min-height:325px){
+ #expedition .ex-hud .ex-insignia{width:60px;height:54px}
+ #expedition .ex-hud .ex-insignia .ex-face{width:54px;height:54px}
+}
+@media(max-width:600px){
+ #expedition .ex-party{grid-template-columns:repeat(auto-fit,minmax(min(100%,138px),1fr))}
+ #expedition .ex-battle-v8 .ex-command-v8 .ex-stances .ex-btn{font-size:12px;min-height:38px}
+ #expedition :is(.ex-market-grid,.ex-equipment,.ex-wardrobe-grid) .ex-btn{width:100%}
+ #expedition .ex-panel{padding:10px}
+ #expedition .ex-filter-row .ex-btn{margin:0;flex:auto;padding:7px;font-size:14px}
+}
+@media(max-width:355px){
+ #expedition .ex-street-tile{grid-template-columns:84px minmax(0,1fr) 22px}
+ #expedition .ex-player-rating strong{font-size:16px}
+ #expedition .ex-player-main .ex-rank-badge{padding:2px 3px}
+ #expedition .ex-player-main{gap:6px}
+ #expedition .ex-command-v8 .ex-actions .ex-btn{font-size:13px;gap:4px}
+}
+#expedition .ex-item-actions .ex-btn:not(:has(.ex-street-item-icon)){display:block}
+#expedition .in-kit .in-card .in-choice,#expedition .in-card .in-league{padding:7px;gap:12px;border-radius:10px;justify-content:flex-start}
+#expedition .in-kit .in-card .in-choice .ex-street-item-icon,#expedition .in-card .in-league i{
+ width:clamp(78px,25%,104px);height:auto;aspect-ratio:1;align-self:center;flex:none
+}
+#expedition .in-kit .in-choice b,#expedition .in-card .in-league b{font-size:clamp(17px,4.4vw,20px)}
+#expedition .in-kit .in-choice>span:last-child,#expedition .in-card .in-league>span{min-width:0;overflow-wrap:anywhere}
+@media(min-width:700px){
+ #expedition .in-kit .in-card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #expedition .in-kit .in-card>:not(.in-choice){grid-column:1 / -1}
+ #expedition .in-kit .in-card .in-choice{margin:0}
+}
+
+#expedition .watch-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#expedition .watch-tools{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#expedition .watch-tools>b:first-child{color:#77f2ff}
+#expedition .watch-tools>b:last-child{color:#ff93d6}
+#expedition .watch-grid>*{--team:#6feaff}
+#expedition .watch-grid>:nth-child(n+3){--team:#ff90e0}
+#expedition .watch-grid .watch-slot,#expedition .watch-grid .watch-hud{display:grid;gap:5px;min-width:0;padding:5px;border:1px solid #44435e;border-bottom:3px solid var(--team);background:#131425;border-radius:10px;text-align:center}
+#expedition .watch-grid .watch-slot.chosen,#expedition .watch-grid .acting{outline:2px solid var(--team);outline-offset:-1px;background:#28244a}
+#expedition .watch-grid .fallen{opacity:.55;filter:grayscale(1)}
+#expedition .watch-grid .ex-face,#expedition .watch-grid em{display:grid;place-items:center;aspect-ratio:1;width:min(100%,95px);height:auto;margin:auto;border-radius:7px;font-size:26px;color:var(--team)}
+#expedition .watch-grid b,#expedition .watch-grid small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:clamp(11px,3vw,15px)}
+#expedition .watch-grid .ex-meter{display:block;width:100%;height:6px;margin:0}
+#expedition .watch-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:7px;max-height:43dvh;overflow:auto;overscroll-behavior:contain;margin-bottom:8px}
+#expedition .watch-list .watch-row{display:flex;align-items:center;justify-content:start;padding:5px;gap:10px;text-align:left;overflow-wrap:anywhere;min-width:0}
+#expedition .watch-row .ex-face{width:clamp(64px,18vw,86px);height:auto;aspect-ratio:1;border-radius:8px}
+#expedition .watch-row span+span{flex:1}
+#expedition .watch-row b{font-size:17px}
+#expedition .watch-row small{display:block;margin-top:3px;font-size:14px;color:#bfcae8}
+#expedition.ex-in-combat:has(.watch-live) .ex-shell{height:auto;overflow:visible}
+#expedition .watch-live{display:grid;grid-template-columns:100%;gap:8px;margin:auto;width:min(100%,650px);padding-bottom:12px}
+#expedition .watch-live .ex-stage-v8{height:clamp(210px,43dvh,445px)}
+#expedition .watch-live .ex-stage-v8 #ex-combat-canvas{top:0;height:100%}
+#expedition .watch-log{font-size:14px;min-height:3.6em;line-height:1.2;color:#c4cce1}
+#expedition .watch-live .ex-btn{flex:1}
+
+/* Registration and the personal file */
+#expedition .power-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;line-height:1.28}
+#expedition .power-fields .power-row{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:8px}
+#expedition .power-row>label{margin:0;display:grid;gap:4px;font:600 14px/1.25 system-ui;color:#d4d7ed}
+#expedition .power-row>label:only-child{grid-column:1/-1}
+#expedition .power-row>label input{height:46px;font-size:16px;min-width:0;margin:0;padding:9px 11px;background:#0e0e1c;border:1px solid #474362;color:#fff;border-radius:8px}
+#expedition .power-fields details{background:#17162a;border:1px solid #514872;border-radius:9px;margin:0;padding:0;min-width:0}
+#expedition .power-fields summary{cursor:pointer;list-style:none;padding:0;margin:0;color:#e3ddfe}
+#expedition .power-fields summary::-webkit-details-marker{display:none}
+#expedition .power-icons summary{display:grid;place-items:center;width:58px;height:44px;font:25px/1 system-ui}
+#expedition .power-fields details[open]{border-color:#57e7f6}
+#expedition .power-icons>div{position:absolute;z-index:5;right:0;top:calc(100% + 4px);display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:7px;border-radius:10px;width:min(240px,100%);background:#100e21;box-shadow:0 6px 22px #000b;border:1px solid #725f98}
+#expedition .power-icons label{display:grid;place-items:center;min-height:44px;position:relative;cursor:pointer;font:24px/1 system-ui;margin:0}
+#expedition .power-fields label:has(input[type=radio]:checked){background:#173449;box-shadow:inset 0 0 0 1px #58edff;border-radius:6px}
+#expedition .power-fields label:focus-within:has(input[type=radio]){outline:2px solid #fff}
+#expedition .power-fields input[type=radio]{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+#expedition .power-caption{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 0;font:600 14px/1.3 system-ui;color:#74efff}
+#expedition .power-caption:after{content:'Изменить ▾';font-size:13px}
+#expedition .power-effects[open] .power-caption:after{content:'Свернуть ▴'}
+#expedition .power-fields .effect-row{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;padding:10px;text-align:left;cursor:pointer;margin:0;border-bottom:1px solid #ffffff15}
+#expedition .effect-row .in-symbol{width:clamp(60px,17vw,76px);height:auto;aspect-ratio:1;border-radius:10px}
+#expedition .effect-row b{font:16px/1.18 StreetTalk,system-ui;color:white}
+#expedition .effect-row small{display:block;color:#ced5eb;font:14px/1.32 system-ui;margin-top:3px}
+#expedition .power-effects>div{max-height:min(46dvh,450px);overflow:auto;scrollbar-color:#8350bd #151528;scrollbar-width:thin}
+#expedition .power-effects[open] summary .effect-row{display:none}
+#expedition .power-effects[open] summary{padding-bottom:10px}
+#expedition :is(.power-editor,#in-power) .ex-btn{width:100%;min-height:48px;margin:10px 0 0}
+#expedition .power-fields .ex-btn.power-random{background:linear-gradient(112deg,#472074,#2c234a);border-color:#ab7bfa;font:16px StreetTalk,system-ui;margin:0}
+#expedition .ex-computer nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:10px 0 16px}
+#expedition .ex-computer nav .ex-btn{padding:10px 3px;margin:0;font:14px StreetTalk,system-ui}
+#expedition .ex-computer article{padding:14px 0;border-bottom:1px solid #50495d}
+#expedition .ex-computer article h3,#expedition .ex-computer article p{margin:4px 0;overflow-wrap:anywhere}
+#expedition .ex-computer article small{color:#74efff}
+@media(min-width:701px) and (min-height:601px){#expedition.ex-in-combat .ex-battle-v8{height:100%}}
+#expedition .watch-select .watch-grid .watch-slot{min-width:0;padding:4px;display:grid;grid-template-columns:100%;margin:0}
+#expedition .watch-select .watch-row{width:100%;margin:0}
+#expedition .watch-select .watch-row .ex-face{flex:none}
+#expedition .watch-grid .watch-hud{grid-template-columns:minmax(0,1fr)}
+#expedition .watch-grid .watch-hud .ex-face{width:min(100%,72px)}

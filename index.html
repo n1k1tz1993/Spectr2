@@ -1113,7 +1113,7 @@ html.land .pr-menu{max-height:92vh;max-width:820px}html.land .pr-acts{grid-templ
 .cwlist{display:grid;grid-template-columns:1fr 1fr;gap:1.4cqw 4cqw;font-size:3.4cqw}.cwlist>div{display:flex;justify-content:space-between;border-bottom:1px solid #1d2540;padding:.8cqw 0}.cwlist b{color:var(--gold)}
 .fyteam.boss{border-color:#FF5C8A;background:linear-gradient(180deg,rgba(255,92,138,.18),rgba(0,0,0,.35))}.fyteam.boss b{color:#FF8FB0;font-size:17px;letter-spacing:.2em}
 .bossc{display:flex;gap:12px;align-items:flex-start;text-align:left;margin-top:10px;padding:10px;border-radius:12px;background:linear-gradient(135deg,rgba(255,92,138,.12),rgba(0,0,0,.25));border:1px solid rgba(255,92,138,.5)}
-.bossc .ph-image{width:96px;height:96px;border-radius:12px;object-fit:cover;flex:0 0 auto;background:radial-gradient(circle at 50% 35%,#3a2440,#140e1c)}.bossc.sm .ph-image{width:64px;height:64px}.bossc b{font-size:17px}.bossc .dim{font-size:12.5px;margin-top:2px}
+.bossc .ex-face,.fyp .ex-face,.fwpic .ex-face{display:block;width:100%;height:100%;min-width:0;border-radius:12px}.bossc .ex-face,.bossc .ph-image{flex:none;width:96px;height:96px;border-radius:12px;object-fit:cover;flex:0 0 auto;background:radial-gradient(circle at 50% 35%,#3a2440,#140e1c)}.bossc.sm .ex-face,.bossc.sm .ph-image{width:64px;height:64px}.bossc b{font-size:17px}.bossc .dim{font-size:12.5px;margin-top:2px}
 .bosst{font-size:11px;font-weight:900;letter-spacing:.12em;color:#FF8FB0}
 .bosshp{position:relative;height:24px;border-radius:12px;background:#2a1220;overflow:hidden;margin:12px 0 6px}.bosshp i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,#c2185b,#ff5c8a)}.bosshp b{position:relative;display:block;text-align:center;line-height:24px;font-size:13px}
 .hdtn.lg{font-size:max(10px,2.5cqw)!important}.hdtn.xl{font-size:max(9px,2.1cqw)!important}
@@ -1205,7 +1205,7 @@ body:has(#app[data-view=menu]) #orient{display:none}
 #expedition .meal i{display:block;width:min(100%,156px);aspect-ratio:1;background-repeat:no-repeat}
 #expedition .meal button{margin-top:auto;padding:11px 4px;font-size:14px;width:100%}
 #expedition .meal small{color:#ccc3e3}
-</style></head>
+</style><link rel="stylesheet" href="expedition/layout.css?v=8.43"></head>
 <body><div id="stage"><div id="app"></div></div><button id="classic-main-menu" data-a="menu" type="button" hidden>⌂ Главное меню</button><button id="orient" type="button" aria-label="Повернуть экран" title="Повернуть экран">⟳</button>
 <script>
 'use strict';
@@ -1620,11 +1620,11 @@ function loadGame(mode) {
     for (const [o, n] of Object.entries(NICK_FIX)) if (!NICK_WORDS.includes(o)) raw = raw.replace(new RegExp('\\b' + o + '\\b', 'g'), n);   // в тексте журнала — только редкие ники
     const v = JSON.parse((raw).replace(/"(name|n|nick)":"120"/g, '"$1":"eer0120"').replace(/ESL ONE/g, 'Корона Спектров'));   // боец 120 переименован в eer0120
     if (!v) return null;
-    if (v.v === 2 && v.nick) return { v: 3, mode: 'solo', players: [fixHero(v)], cur: 0, handoff: false };   // одиночная карьера до совместной игры
+    if (v.v === 2 && v.nick) return migrateClassicTargets({ v: 3, mode: 'solo', players: [fixHero(v)], cur: 0, handoff: false });   // одиночная карьера до совместной игры
     if (v.v !== 3 || !v.players || !v.players.length) return null;
     v.players.forEach(fixHero);
     if (!v.week) v.week = Math.max(...v.players.map(H => H.turn || 1));
-    return v;
+    return migrateClassicTargets(v);
   } catch (e) { return null; }
 }
 function save() { if (!G) return; try { localStorage.setItem(SKEY[G.mode], JSON.stringify(G)); } catch (e) {} }
@@ -2018,6 +2018,7 @@ function scheduleFightStep(fn, delay) {
   }, delay);
 }
 function showSpectreMainMenu() {
+  if(F)return;
   if (G) {
     if (S?.slotAnim) S.slotAnim = false;
     save();
@@ -2167,12 +2168,12 @@ function tbAction(x, act) {
     const fk = frz ? 1 + TB.e.frzK : 1;
     const r = tbStrikes(x, y, TB.series, TB.hit(x.p), { k: fk });
     x.qi = Math.min(TB.qiMax, x.qi + TB.qiSeries);
-    tbLog(`${x.name}: серия ударов — ${r.hits.map(h => h ? h.d + (h.c ? '!' : '') : 'мимо').join(' · ')} = ${r.total} урона.`, r.crits >= 2 ? 'crit' : '');   // каждый удар серии отдельно, «!» — крит
+    tbLog(`${x.name}: Серия Ударов — ${r.hits.map(h => h ? h.d + (h.c ? '!' : '') : 'мимо').join(' · ')} = ${r.total} урона.`, r.crits >= 2 ? 'crit' : '');   // каждый удар серии отдельно, «!» — крит
     r.hits.forEach((h, i) => tbFx(y, h ? (h.c ? '✦ −' : '−') + h.d : 'мимо', h ? (h.c ? 'dmg crit' : 'dmg') : 'info', 1 + i * 170)); F.fxHold = r.hits.length * 170 + 500;   // серия: цифры всплывают по очереди лесенкой tbReflect(x, y, r.total);
   } else if (act === 'qi') {   // удар Цы: один мощный удар, не промахивается, тратит Цы
     tbSpend(x, TB.qiStrike);
     const r = tbStrikes(x, y, 1, TB.hit(x.p) * TB.qiHits, { sure: true });
-    tbLog(`${x.name}: удар Цы — ${r.total} урона${r.crits ? ' (крит!)' : ''}.`, r.crits ? 'crit' : 'ab'); tbFx(y, (r.crits ? '✦ −' : '−') + r.total, 'dmg'); tbReflect(x, y, r.total);
+    tbLog(`${x.name}: Удар — ${r.total} урона${r.crits ? ' (крит!)' : ''}.`, r.crits ? 'crit' : 'ab'); tbFx(y, (r.crits ? '✦ −' : '−') + r.total, 'dmg'); tbReflect(x, y, r.total);
   } else if (act === 'abil') {
     tbSpend(x, TB.qiAbil);
     const pierce = x.skill.eff === 'pierce', r = tbStrikes(x, y, 1, TB.hit(x.p) * TB.abilHits, { pierce, k: pierce ? TB.e.pierce : x.skill.eff === 'seal' ? TB.e.sealK : 1, sure: true });
@@ -4089,41 +4090,41 @@ const MIS_RANK = {
   A: { w: 3, d: 62, cap: 0.75, coins: 1100, cons: 2, win: [5, 'two'], fail: [-5, 'two'], col: '#FFB347' },
   S: { w: 2, d: 0, cap: 1, coins: 2400, cons: 2, win: [5, 'two'], fail: [-3, 'turn'], col: '#FF5C8A', boss: true },   // исход решает бой с боссом
 };
-// ---------- Боссы миссий ранга S: бой на выбывание, ХП босса сохраняется между бойцами отряда ----------
-// у каждого — по способности на каждый эффект и 3 суперспособности; в бою берутся случайные
-const BOSSES = [
-  { k: 'mafia', n: 'Дон Неро', t: 'Мафиози', d: 'Глава синдиката «Семья Неро». Держит казино, порты и чёрный рынок метеоритной руды. Сам дерётся редко — но если вышел, значит, кто-то задолжал слишком много.',
-    v: [['Дон Неро', 'Глава синдиката «Семья Неро». Держит казино, порты и чёрный рынок метеоритной руды. Сам дерётся редко — но если вышел, значит, кто-то задолжал слишком много.'], ['Синьор Кастелли', 'Говорит только шёпотом и никогда не повышает голос. После разговора с ним люди просто исчезают — без шума, без следов, без свидетелей.'], ['Дон Валентино «Перстень»', 'Носит перстень с осколком метеорита и запечатывает им приговоры. Кто увидел перстень вблизи — уже не расскажет.'], ['Луиджи «Бухгалтер» Моретти', 'Держит общак синдиката и помнит каждую крипту, что ему должны. Счёт он закрывает лично — кулаками, усиленными рудой.']],
-    sk: { stun: ['Удар тростью', 193], pierce: ['Выстрел из-за угла', 126], drain: ['Долг с процентами', 152], wound: ['Отравленное вино', 103], heal: ['Сигара и коньяк', 112], barrier: ['Живой щит', 189], mark: ['Чёрная метка', 30], weak: ['Предложение без выбора', 196], reflect: ['Подставной свидетель', 154], seal: ['Омерта', 36] },
-    ult: [['Семейный приговор', 'вся «Семья» обрушивается на врага разом', 140], ['Ночь длинных ножей', 'клинки летят из каждой тени', 121], ['Бетонные ботинки', 'отправляет врага на дно залива', 26]],
-    m: [['Чёрная месса', 'Дон Неро собирает глав кланов в заброшенном соборе. Ворвись, пока они не поделили город.'], ['Бетонный причал', 'На причале в бетон заливают свидетеля. Успей до того, как застынет раствор.'], ['Казино «Метеор»', 'В казино Неро отмывают руду. Сорви вечер большой игры и выведи Дона из-за стола.'], ['Долговая книга', 'У Дона есть книга, где записан каждый должник Бюро. Её нужно забрать — вместе с ним.'], ['Семейный ужин', 'Раз в год вся «Семья» ужинает вместе. Это единственный шанс застать Дона без охраны.'], ['Тихий адвокат', 'Адвокат Неро готов сдать босса. Встреча под мостом — и Дон уже знает о ней.']] },
-  { k: 'bandit', n: 'Рваный Клык', t: 'Бандит', d: 'Главарь банды с окраин. Грабит инкассаторов, жжёт гаражи и бьёт без правил. Шрам через всё лицо — от последнего Спектра, который пытался его остановить.',
-    v: [['Рваный Клык', 'Главарь банды с окраин. Грабит инкассаторов, жжёт гаражи и бьёт без правил. Шрам через всё лицо — от последнего Спектра, который пытался его остановить.'], ['Бешеный Сэм', 'Бывший чемпион подпольных боёв. Рвёт цепи голыми руками и смеётся, когда его бьют. Никто не знает, чувствует ли он боль.'], ['Кувалда', 'Грабит банки, въезжая в стену грузовиком. В бою не отступает ни на шаг — просто идёт вперёд, пока перед ним что-то стоит.'], ['Гриф', 'Главарь байкерской банды «Ржавые псы». Налетает на трассы как стервятник и оставляет после себя только пыль и сгоревшие фуры.']],
-    sk: { stun: ['Кастет в челюсть', 1], pierce: ['Обрез в упор', 8], drain: ['Гоп-стоп', 41], wound: ['Ржавая заточка', 40], heal: ['Глоток из фляги', 111], barrier: ['Крышка мусорного бака', 32], mark: ['Наводка', 21], weak: ['Песок в глаза', 25], reflect: ['Подлый приём', 22], seal: ['Удавка', 58] },
-    ult: [['Налёт на рассвете', 'вся банда вылетает из-за угла с бутылками и битами', 104], ['Кровавая разборка', 'дерётся так, будто ему нечего терять', 17], ['Коктейль из гаража', 'поджигает всё вокруг', 6]],
-    m: [['Ржавый тракт', 'Банда Клыка перекрыла трассу и обирает фуры с рудой. Расчисти дорогу.'], ['Налёт на инкассаторов', 'Завтра Клык нападёт на машину Бюро. Будь внутри вместо охраны.'], ['Гаражный кооператив', 'Логово банды — лабиринт из гаражей на окраине. Найди Клыка до того, как он найдёт тебя.'], ['Пыльная заправка', 'Банда держит заправку на трассе как штаб. Заезжай — бензин сегодня бесплатный.'], ['Ночная электричка', 'Клык грабит последнюю электричку. В третьем вагоне — ты.'], ['Король свалки', 'На городской свалке Клык устроил бойцовский клуб. Запишись — и выйди против него.']] },
-  { k: 'smuggler', n: 'Лис Марлоу', t: 'Контрабандист', d: 'Возит руду через пять границ, не попавшись ни разу. Улыбается, торгуется и всегда держит нож за спиной. Говорят, у него есть свой метеорит.',
-    v: [['Лис Марлоу', 'Возит руду через пять границ, не попавшись ни разу. Улыбается, торгуется и всегда держит нож за спиной. Говорят, у него есть свой метеорит.'], ['Капитан Рэйвен', 'Хозяин ржавого сухогруза, который не значится ни в одном реестре. В трюме — руда, в кармане — нож, в голове — сто путей отхода.'], ['Джеки «Тень» Ковальски', 'Ни одна камера его не засняла, ни один пёс не учуял. Проходит границы так, будто их нет, и исчезает раньше, чем поднимут тревогу.'], ['Барон Гарсиа', 'Король пограничной реки. Каждая лодка, что плывёт с рудой, платит ему долю. А тех, кто не платит, река уносит.']],
-    sk: { stun: ['Ящик по голове', 151], pierce: ['Метательный нож', 18], drain: ['Подмена груза', 175], wound: ['Рудная пыль в рану', 35], heal: ['Аптечка с чёрного рынка', 46], barrier: ['Фальшивый борт', 166], mark: ['Маячок на одежде', 171], weak: ['Сонный газ', 118], reflect: ['Двойное дно', 162], seal: ['Таможенная пломба', 78] },
-    ult: [['Груз с метеорита', 'вскрывает ящик с чистой рудой', 176], ['Последний рейс', 'уходит в отрыв и возвращается с разгону', 120], ['Контрабандный залп', 'из трюма летит всё, что не прошло таможню', 182]],
-    m: [['Двойное дно', 'Корабль Марлоу заходит в порт. В трюме двойное дно, а в нём — руда на миллион.'], ['Последний паром', 'Марлоу уходит последним паромом за границу. Он не должен доплыть.'], ['Туман в порту', 'В тумане порта Марлоу встречает покупателя. Стань этим покупателем.'], ['Груз 7-Б', 'Контейнер 7-Б светится по ночам. Марлоу придёт за ним сам.'], ['Таможня спит', 'Сегодня таможенники получили конверты. Значит, Марлоу везёт что-то крупное.'], ['Пещера контрабандистов', 'Под скалами — пещера, где Марлоу прячет товар. Вход только во время отлива.']] },
-  { k: 'merc', n: 'Полковник Грау', t: 'Наёмник', d: 'Бывший офицер, теперь — оружие для того, кто больше заплатит. Не знает жалости, не знает страха, знает только контракт. Ещё ни разу не провалил задание.',
-    v: [['Полковник Грау', 'Бывший офицер, теперь — оружие для того, кто больше заплатит. Не знает жалости, не знает страха, знает только контракт. Ещё ни разу не провалил задание.'], ['Призрак', 'Спецназовец без имени и без лица. В базах Бюро на него нет ничего, кроме списка проваленных чужих операций.'], ['Сержант Вольф', 'Командир отряда «Серые волки». Охотится стаей, но на финальный бой всегда выходит сам — ради удовольствия.'], ['Кайден «Ноль»', 'Снайпер, который ни разу не промахнулся. Счёт его целей давно перевалил за сотню, а на прикладе нет ни одной зарубки — он не считает.']],
-    sk: { stun: ['Светошумовая граната', 129], pierce: ['Бронебойный патрон', 68], drain: ['Выматывающий обстрел', 63], wound: ['Осколочная мина', 122], heal: ['Боевой стимулятор', 150], barrier: ['Тактический щит', 173], mark: ['Лазерный прицел', 188], weak: ['Подавляющий огонь', 83], reflect: ['Контрзасада', 64], seal: ['Глушилка связи', 172] },
-    ult: [['Ковровая бомбардировка', 'вызывает огонь с воздуха', 99], ['Приказ: зачистка', 'работает быстро и без лишних слов', 186], ['Последний патрон', 'один выстрел, который решает всё', 130]],
-    m: [['Стальной контракт', 'Грау нанят убрать судью турнира. Встань между ним и целью.'], ['Тихий периметр', 'Наёмники Грау заняли рудник. Пройди периметр и сними командира.'], ['Заложники в башне', 'Грау держит заложников на крыше башни Бюро. Лифт не работает.'], ['Красная зона', 'В красной зоне после падения метеорита хозяйничает отряд Грау. Пора навести порядок.'], ['Наёмник без флага', 'Грау продаёт секреты Бюро всем сразу. Найди его до следующей сделки.'], ['Последний приказ', 'Командование отдало Грау последний приказ. Ты — его цель.']] },
-  { k: 'beast', n: 'Образец Х-7', t: 'Чудище', d: 'Результат экспериментов подпольных лабораторий: человека накачали чистой рудой, пока от него не осталось ничего человеческого. Чувствует Цы за километр и питается ею.',
-    v: [['Образец Х-7', 'Результат экспериментов подпольных лабораторий: человека накачали чистой рудой, пока от него не осталось ничего человеческого. Чувствует Цы за километр и питается ею.'], ['Образец Х-9 «Улей»', 'Внутри него живут рудные споры. Каждый удар выпускает облако, которое выжигает Цы у всех вокруг.'], ['Объект «Цербер»', 'Три сердца — три источника Цы. Пока бьётся хотя бы одно, он поднимается снова и снова.'], ['Пациент Ноль', 'Первый человек, которому вкололи жидкую руду. Учёные думали, что он умер. Он просто ждал, пока откроют клетку.']],
-    sk: { stun: ['Рёв из клетки', 155], pierce: ['Хитиновое жало', 48], drain: ['Пожирание Цы', 12], wound: ['Кислотная кровь', 59], heal: ['Регенерация тканей', 13], barrier: ['Рудный панцирь', 170], mark: ['Запах добычи', 100], weak: ['Споровое облако', 50], reflect: ['Шипастая шкура', 161], seal: ['Мутагенный укус', 174] },
-    ult: [['Разрыв клетки', 'срывается с цепи и рвёт всё на пути', 167], ['Финальная стадия', 'мутирует прямо в бою', 153], ['Пасть бездны', 'раскрывает пасть, полную рудного огня', 101]],
-    m: [['Сбежавший образец', 'Из подпольной лаборатории сбежал Образец Х-7. За ним тянется след из выпитых Спектров.'], ['Лаборатория под рынком', 'Под рыбным рынком — лаборатория. Внизу что-то скребётся в стены.'], ['Клетка номер ноль', 'Учёные просят Бюро перевезти «Образец». Клетка уже треснула.'], ['Канализация шепчет', 'Из канализации доносится рёв, а уличные фонари гаснут один за другим.'], ['Неудачный эксперимент', 'Лаборатория в горах замолчала три дня назад. Проверь, кто там остался в живых.'], ['Ночь в зоопарке', 'Х-7 забрался в городской зоопарк. Звери молчат — значит, он ещё там.']] },
-];
-const bossOf = (k, v) => { const b = BOSSES.find(x => x.k === k) || BOSSES[0], w = b.v && b.v[v | 0]; return w ? { ...b, n: w[0], d: w[1] } : b; };   // v — вариант имени и описания
-const BOSS_P = 1, BOSS_HP = [1.1, 1.6, 2.15];   // сила — средняя сила отряда + 1 (≈ 20% соло, 35–40% вдвоём-втроём против ИИ); ХП — множитель от отряда (1/2/3 бойца)
-function bossFighter(B) {   // боец-босс: случайная способность и ульта из его набора, вместо команды — BOSS
-  const b = bossOf(B.k, B.v), ek = Object.keys(b.sk), e = ek[rnd(0, ek.length - 1)], [sn, si] = b.sk[e], [un, ud, ui] = b.ult[rnd(0, b.ult.length - 1)];
-  const f = fighter(b.n, B.p, 0, false, { name: un, desc: ud, icon: ui }, `img/boss/${b.k}.webp`);
-  return Object.assign(f, { boss: b.k, skill: { name: sn, icon: si, eff: e }, team: { name: 'BOSS' }, kit: npcKit('pro'), bossMax: B.max, bossHp: B.hp });
+// Для совместимости с сохранёнными заданиями поле boss хранит ID противника.
+const classicTargets = [
+  ['cultist','Культист с катаной','Культ','Молитва на стали','В затопленном храме снова зазвонил колокол. На ступенях стоит человек с обнажённой катаной. За спиной у него трое пропавших разведчиков.','wound','Обряд крови','Последний звон'],
+  ['renegade-leader','Лидер ренегатов','Ренегаты','Мёртвая частота','На служебной частоте Бюро звучит голос предводителя ренегатов. Он называет имена наших агентов. Первые двое уже не выходят на связь.','reflect','Обратный импульс','Приговор улиц'],
+  ['spectre','Ренегат-Спектр','Ренегаты','Ночной экспресс','Диспетчер обесточил линию, но последний поезд идёт всё быстрее. Камера в кабине успела передать лицо бывшего Спектра.','stun','Сотрясение','Сход с рельсов'],
+  ['abbadon','Чёрный рыцарь Аббадон','Семёрка','Стальной след','На мосту следы тяжёлых лат. Одна за другой гаснут лампы, а из тумана доносится скрежет огромного меча.','barrier','Чёрная броня','Гордыня'],
+  ['satori','С.А.Т.О.Р.И.','Семёрка','Забытый протокол','Институт опечатал этот этаж восемь лет назад. Сегодня в журнале доступа появилась подпись машины, которую так и не смогли разобрать.','stun','Разряд','Протокол ноль'],
+  ['blackfire','Чёрный огонь','Семёрка','Горький пепел','Пожарные клянутся, что горит сама тень здания. На крыше стоит парень с красными глазами.','wound','Тлеющий след','Чёрный пожар'],
+  ['snake','Снейк','Семёрка','Два яда','Водозабор перекрыт. На пульте диспетчера две пустые ампулы. Одна отливает зелёным, вторая — фиолетовым.','drain','Ядовитый укус','Змеиные клыки'],
+  ['master','Мастер тела','Семёрка','След ладони','Створки хранилища смяты, будто бумага. На толстой стали остался отпечаток человеческой ладони.','pierce','Каменная ладонь','Сдвиг горы'],
+  ['duke','Аристократ','Семёрка','Последний антракт','В опере погас свет. Прогремели два выстрела. Единственный, кто не покинул ложу, медленно поправляет цилиндр.','mark','Дуэльная метка','Двойной залп'],
+  ['silence','Лидер Семёрки','Семёрка','Тихий квартал','Патруль вернулся пешком. На целой улице никто не чувствует Цы. У ворот сада задержался только один приветливый мужчина.','seal','Молчание','Пустота']
+].map(([k,n,t,title,d,eff,skill,ult])=>({k,n,t,title,d,eff,skill,ult}));
+const bossOf = key => classicTargets.find(x=>x.k===key) || classicTargets[0];
+function classicTarget(rng=Math.random){
+  const pool = rng()<.03 ? classicTargets.slice(3) : classicTargets.slice(0,3);
+  return pool[Math.floor(rng()*pool.length)];
+}
+function migrateClassicTargets(game){
+  function replace(entry) {
+    if(!entry?.boss || bossOf(entry.boss).k===entry.boss)return;
+    const target=bossOf(entry.boss);
+    entry.boss=target.k;entry.t=target.title;entry.d=target.d;entry.bv=0;
+  }
+  for(const row of Object.values(game.mis||{}))row?.list?.forEach(replace);
+  for(const h of game.players)replace(h.mis);
+  for(const fight of Object.values(game.boss||{}))if(fight)fight.k=bossOf(fight.k).k;
+  return game;
+}
+const classicFace = k => window.SpectrVisuals?.portrait({art:bossOf(k).k}) || '';
+const BOSS_P = 1, BOSS_HP = [1.1, 1.6, 2.15];
+function bossFighter(B) {
+  const b = bossOf(B.k);
+  const f = fighter(b.n,B.p,0,false,{name:b.ult,desc:b.ult,icon:140},b.k);
+  return Object.assign(f,{boss:b.k,skill:{name:b.skill,icon:30,eff:b.eff},team:{name:b.t},kit:npcKit('pro'),bossMax:B.max,bossHp:B.hp});
 }
 // ---------- Поручения ранга D: 1 действие — 5–10 крипты, сразу ----------
 const MIS_D = ['Подмести улицу у Бюро', 'Разобрать почту в приёмной', 'Помыть служебную машину', 'Отнести документы в архив', 'Покормить кота коменданта', 'Расставить стулья в зале', 'Протереть кубки в Зале славы', 'Раздать листовки турнира', 'Починить кофемашину', 'Выгулять собаку охранника', 'Полить цветы в холле', 'Поменять лампу в коридоре'];
@@ -4137,7 +4138,7 @@ function misList(r) {   // миссии региона на эту неделю 
   G.mis = G.mis || {}; const M = G.mis[r];
   if (M && M.week === G.week) return M.list;
   const list = ['C', 'B', 'A'].map(rk => { const [t, d] = MIS_POOL[rk][rnd(0, MIS_POOL[rk].length - 1)]; return { rk, t, d, taken: false }; });
-  const B = BOSSES[rnd(0, BOSSES.length - 1)], [bt, bd] = B.m[rnd(0, B.m.length - 1)]; list.push({ rk: 'S', t: bt, d: bd, boss: B.k, bv: rnd(0, B.v.length - 1), taken: false });
+  const target=classicTarget();list.push({rk:'S',t:target.title,d:target.d,boss:target.k,taken:false});
   G.mis[r] = { week: G.week, list, dl: shuffle(MIS_D.slice()).slice(0, 3).map(t => ({ t, by: [] })) }; return list;
 }
 const misChance = (rk, pw) => { const R = MIS_RANK[rk]; if (R.boss) return null; return Math.max(0.03, Math.min(R.cap, 0.5 + (pw - R.d) * 0.045)); };
@@ -4199,7 +4200,7 @@ function bossAct(a) {
   const bf = bossFighter(Bx), hf = bossHeroF(Bx.party[Bx.next]);
   startFightAB(`Миссия «${M.t}» · ${bossOf(Bx.k, Bx.v).n}`, hf, bf, won => { bossDuelDone(Bx, won, bf.hp); S.view = 'mboss'; save(); });
 }
-const bossCard = (k, small, v) => { const b = bossOf(k, v); return `<div class="bossc ${small ? 'sm' : ''}"><span class="ph-image ">□</span><div><div class="bosst">BOSS · ${b.t}</div><b>${b.n}</b><div class="dim">${b.d}</div></div></div>`; };
+const bossCard = (k, small, v) => { const b = bossOf(k, v); return `<div class="bossc ${small ? 'sm' : ''}">${classicFace(b.k)}<div><div class="bosst">${b.t}</div><b>${b.n}</b><div class="dim">${b.d}</div></div></div>`; };
 function viewCafe() {
   const L = cafeList(S.region).map(k => FOOD.find(f => f.k === k));
   return wrap(`<div class="card"><span class="ph-image " style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;display:block">□</span>
@@ -4212,8 +4213,8 @@ function viewCafe() {
 function viewMboss() {
   const M = S.mis, Bx = M && G.boss && G.boss[M.id]; if (!Bx) { S.view = 'mres'; return viewMres(); }
   const b = bossOf(Bx.k, Bx.v), pct = Math.round(Bx.hp / Bx.max * 100);
-  return wrap(`<div class="card" style="text-align:center"><div class="dim">Миссия ранга S · «${esc(M.t)}» · конец недели</div><h2>Бой с боссом</h2>${bossCard(Bx.k, false, Bx.v)}
-      <div class="bosshp"><i style="width:${pct}%"></i><b>ХП босса: ${pct}%</b></div><div class="dim" style="font-size:12px">Бойцы отряда выходят по очереди. Урон по боссу сохраняется. Миссия успешна, только если босс повержен.</div></div>
+  return wrap(`<div class="card" style="text-align:center"><div class="dim">Миссия ранга S · «${esc(M.t)}» · конец недели</div><h2>Перехват</h2>${bossCard(Bx.k, false, Bx.v)}
+      <div class="bosshp"><i style="width:${pct}%"></i><b>ХП противника: ${pct}%</b></div><div class="dim" style="font-size:12px">До прибытия подкрепления отряд держит рубеж.</div></div>
     <div class="card"><h3>Отряд</h3>${Bx.party.map((h, j) => { const H = G.players[h], st = j < Bx.log.length ? (Bx.log[j][1] ? '<span class="plus">победил</span>' : '<span class="minus">выбыл</span>') : j === Bx.next && Bx.res == null ? '<span class="gold">выходит сейчас</span>' : '<span class="dim">ждёт</span>';
       return `<div class="srow"><span class="carrow"><span class="ava" style="width:36px;height:36px">${faceImg(H.face)}</span><b>${esc(H.nick)}</b></span>${st}</div>`; }).join('')}</div>
     ${Bx.res == null ? `<div class="card" style="text-align:center"><div>В бой выходит <b>${esc(G.players[Bx.party[Bx.next]].nick)}</b></div><button class="imgbtn" data-a="bfight" aria-label="В бой"><span class="ph-image ">□</span></button>${AUTOB ? ibtn('lgsim', 'bsim', '', 'Досчитать бой') : ''}</div>`
@@ -4235,7 +4236,7 @@ function viewMissions() {
       if (R.boss) return `<div class="card mis" style="border-color:${R.col}"><div class="misrk" style="background:${R.col}">S</div>
         <h3>${esc(m.t)}</h3><div class="dim">${esc(m.d)}</div>${bossCard(m.boss, true, m.bv)}
         <div class="misrow"><span>⏳ ${w} ${weekWord(w)}</span><span>🏆 ${R.coins}+ крипты · расходники ×${R.cons} · бонус к силе</span></div>
-        <div class="dim" style="font-size:12px">В конце — бой с боссом. Бойцы выходят по очереди, урон по боссу сохраняется. Успех — только если босс повержен. Сила босса — по средней силе отряда (${Math.round(pw + BOSS_P)}).</div>
+        <div class="dim" style="font-size:12px">Оценка силы противника · ${Math.round(pw + BOSS_P)}</div>
         ${m.taken ? '<div class="dim" style="text-align:center;margin-top:8px">Миссия уже взята</div>' : ibtn('mstart', 'mstart', i, 'Начать миссию', '', !!busy)}</div>`;
       return `<div class="card mis" style="border-color:${R.col}"><div class="misrk" style="background:${R.col}">${m.rk}</div>
         <h3>${esc(m.t)}</h3><div class="dim">${esc(m.d)}</div>
@@ -4927,8 +4928,8 @@ const MECH = [
   ['Контракты и команды', 'После хорошего полупрофессионального турнира команда может предложить контракт на 3 недели: нужно сыграть за неё полупро-турнир, зато призовые выше. Игрок про-команды полупро-контракты не получает.'],
   ['Wild Card и Чемпионат мира', 'Раз в сезон проходит Wild Card. Регистрируется любой игрок на первом этапе. Лучшие выходят на Чемпионат мира. Первая победа в Wild Card навсегда добавляет силу.'],
   ['Крипта и медийность', 'Крипта — деньги Спектров. Её дают турниры, лиги, миссии и события. Медийность умножает всю заработанную крипту, до ×2. Её поднимают машина, интервью и подкасты, дорогие артефакты и реклама. Компромат её снижает.'],
-  ['Бой', 'Бой пошаговый. Каждый ход — удар, защита, способность, Удар Цы или суперспособность (нужно 70 Цы). Защита бесплатна, даёт Цы и готовит контрудар. Расходники работают один раз за бой и запрещены в матчах лиги. У способности один из 12 эффектов. Натиск на 3 хода усиливает серии ударов. Заряд взрывается после следующего хода соперника — он может смягчить взрыв защитой, но тогда тратит ход. Если оглушить его светошумовой шашкой, защититься он не сможет. Маячок из магазина слабее Метки, но складывается с ней.'],
-  ['Миссии', 'Миссии берут в Бюро. Поручения D — мелкая работа за 1 действие и немного крипты. Ранг C длится 1 неделю, B — 2, A — 3, S — 2. Можно идти одному или втроём с игроками своего региона. Шанс успеха C–A зависит от средней силы отряда. В миссии S в конце ждёт босс: бойцы выходят по очереди, урон по боссу сохраняется, успех — только если босс повержен. За миссии C–S даётся рейтинг.'],
+  ['Бой', 'Бой пошаговый. Каждый ход — серия ударов, защита, способность, удар или суперспособность (нужно 70 Цы). Защита бесплатна, даёт Цы и готовит контрудар. Расходники работают один раз за бой и запрещены в матчах лиги. У способности один из 12 эффектов. Натиск на 3 хода усиливает серии ударов. Заряд взрывается после следующего хода соперника — он может смягчить взрыв защитой, но тогда тратит ход. Если оглушить его светошумовой шашкой, защититься он не сможет. Маячок из магазина слабее Метки, но складывается с ней.'],
+  ['Миссии', 'Миссии берут в Бюро. Поручения D — мелкая работа за 1 действие и немного крипты. Ранг C длится 1 неделю, B — 2, A — 3, S — 2. Можно идти одному или втроём с игроками своего региона. Шанс успеха C–A зависит от средней силы отряда. В финале миссии S бойцы выходят по очереди против одной цели. Урон по противнику сохраняется. За миссии C–S даётся рейтинг.'],
   ['Командные режимы', 'Командный матч — серия игр. В игре бойцы команд выходят по очереди: победитель остаётся, следующий бой начинается заново с полного ХП и Цы. Игра кончается, когда у команды выбыли все бойцы. Раз в сезон проходит Лига 2на2 на 100 команд, а после неё — Лига 3на3 по тем же правилам: запись в Бюро, команды собирает драфт. В Бюро есть и региональные командные турниры на 8 команд: победа поднимает силу.'],
   ['Кафе Бюро', 'В Бюро есть кафе: из 10 блюд каждую неделю доступны 3. Блюдо даёт бонус к силе на один следующий бой — от +0,5 до +3, чем сытнее, тем дороже. Бонус еды складывается со всеми другими бонусами. Можно купить все три блюда, но действует только самое сытное: больше +3 от еды получить нельзя.'],
   ['Теневые услуги', 'В магазине в разделе «Особое»: грязные контракты для вторжений без последствий, лишнее действие на текущую неделю, вброс компромата и реклама любому Спектру, ставки на победу Спектра в турнире. В Бюро стоит игровой автомат.']
@@ -5229,11 +5230,11 @@ function tbStatus(x) {
 }
 function fzCard(x, id) {   // карточка бойца: портрет с рамкой стороны, флаг+ник, ранг|рейтинг, команда, HP, Цы, статусы
   const lg = leagueOf(x.rating), cc = fCountry(x), S0 = STANCES.find(s => s[0] === x.stance), c = id === 'fa' ? 'a' : 'b';
-  const team = x.beast ? `<span class="fyteam wild">${abilIcon(30)}<b>Дикий зверь</b></span>` : x.boss ? '<span class="fyteam boss"><b>BOSS</b></span>'
+  const team = x.beast ? `<span class="fyteam wild">${abilIcon(30)}<b>Дикий зверь</b></span>` : x.boss ? `<span class="fyteam boss"><b>${bossOf(x.boss).t}</b></span>`
     : x.team && x.team.name ? `<span class="fyteam ${x.team.name.length > 13 ? 'long' : ''}">${x.team.logo ? `<img src="img/team/${x.team.logo}.webp" alt="">` : ''}<b>${esc(x.team.name)}</b></span>` : '<span class="fyteam fa"><b>FREE AGENT</b></span>';
   return `<div class="fyc ${id} ${F.done ? (F.won === (c === 'a') ? 'won' : 'lost') : ''} ${F.cur === c && !F.done ? 'pr-turn' : ''}">
     <div class="pr-st top">${tbStatus(x) || '<span class="dim">без эффектов</span>'}</div>
-    <div class="fyp" id="${id}-pic">${faceImg(x.face)}<span class="pr-stance">${S0[1]} ${S0[2]}</span></div>
+    <div class="fyp" id="${id}-pic">${x.boss?classicFace(x.boss):faceImg(x.face)}<span class="pr-stance">${S0[1]} ${S0[2]}</span></div>
     <div class="fyi">
       <div class="fyhd"><div class="fynr"><div class="fyn">${cc ? `<span class="fzfl">${flagOf(cc)}</span>` : ''}<b>${esc(x.name)}</b></div>
       <div class="fyr">${x.beast || x.boss ? '' : `<span class="ph-image ">□</span><span class="fysep"></span><b class="fyrt" title="${lg.n}">${x.rating}</b>`}</div></div></div>
@@ -5250,8 +5251,8 @@ const MENU = { open: true };
 function tbMenu() {   // всплывающее меню хода: стойки, все действия с описанием и уроном, все расходники с описанием
   const x = F[F.cur], y = tbOpp(x), ef = effOf(x.skill.eff), its = tbItems(x);
   const acts = [
-    ['series', '<span class="ph-image ">□</span>', 'Серия ударов', '5 ударов подряд, каждый может промахнуться или стать критом. Копит Цы.', `≈ ${tbRange(x, y, TB.series, TB.hit(x.p))}`, `+${TB.qiSeries}`, true],
-    ['qi', '<span class="ph-image ">□</span>', 'Удар Цы', 'Один мощный удар Цы: не промахивается, может стать критом.', `≈ ${tbRange(x, y, 1, TB.hit(x.p) * TB.qiHits, { sure: true })}`, `−${TB.qiStrike}`, canQi(x)],
+    ['series', '<span class="ph-image ">□</span>', 'Серия Ударов', '5 ударов подряд, каждый может промахнуться или стать критом. Копит Цы.', `≈ ${tbRange(x, y, TB.series, TB.hit(x.p))}`, `+${TB.qiSeries}`, true],
+    ['qi', '<span class="ph-image ">□</span>', 'Удар', 'Один мощный удар Цы: не промахивается, может стать критом.', `≈ ${tbRange(x, y, 1, TB.hit(x.p) * TB.qiHits, { sure: true })}`, `−${TB.qiStrike}`, canQi(x)],
     ['abil', abilIcon(x.skill.icon), x.skill.name, `${ef[1]}: ${ef[2].charAt(0).toLowerCase() + ef[2].slice(1)}.${x.st.seal ? ' Сейчас под печатью.' : ''}`, `≈ ${tbRange(x, y, 1, TB.hit(x.p) * TB.abilHits, { pierce: x.skill.eff === 'pierce', k: x.skill.eff === 'pierce' ? TB.e.pierce : x.skill.eff === 'seal' ? TB.e.sealK : 1, sure: true })}`, `−${TB.qiAbil}`, canAbil(x)],
     ['ult', abilIcon(x.abil.icon), x.abil.name, `Разрушительная: самый сильный удар, один раз за бой.${x.ultUsed ? ' Уже использована.' : x.qi < TB.qiUlt ? ` Нужно ${TB.qiUlt} Цы.` : ''}`, `≈ ${tbRange(x, y, 1, TB.hit(x.p) * TB.ultHits, { sure: true })}`, `−${TB.qiUlt}`, canUlt(x)],
     ['def', '<span class="ph-image ">□</span>', 'Защита', `Блокирует ${tbDefPercent(tbNextDefBlock(x))}% урона следующего хода соперника, на атаку отвечает контрударом. Каждое следующее использование в этом бою вдвое слабее.`, '', `+${TB.qiDefGain}`, true],
@@ -5299,10 +5300,10 @@ function fightLoop() {   // после отрисовки: старт боя, в
     F.ovShown = true;
     const W = F.won ? F.a : F.b, wc = fCountry(W), lg2 = leagueOf(W.rating), mine = F.a.me && F.b.me ? '' : F.won ? '<div class="fwres plus">Победа!</div>' : '<div class="fwres minus">Поражение</div>';
     const ov = document.createElement('div'); ov.className = 'fwin'; ov.innerHTML = `<div class="fwbox">${mine}<div class="fwt">ПОБЕДИТЕЛЬ</div>
-      <div class="fwpic">${faceImg(W.face)}</div>
+      <div class="fwpic">${W.boss?classicFace(W.boss):faceImg(W.face)}</div>
       <div class="fwn">${wc ? `<span class="fzfl">${flagOf(wc)}</span>` : ''}<b>${esc(W.name)}</b></div>
       ${wc ? `<div class="dim">${esc(COUNTRIES[wc] || '')}</div>` : ''}
-      ${W.beast ? '<div class="dim">Дикий зверь</div>' : `<div class="fwr"><span class="ph-image ">□</span><span>${lg2.n}</span><b>${W.rating}</b></div>`}
+      ${W.boss ? `<div class="dim">${bossOf(W.boss).t}</div>` : W.beast ? '<div class="dim">Дикий зверь</div>' : `<div class="fwr"><span class="ph-image ">□</span><span>${lg2.n}</span><b>${W.rating}</b></div>`}
       ${ibtn('fcont', 'fend', '', 'Продолжить')}${ibtn('flog', 'flogview', '', 'Журнал боя')}</div>`;
     const finished = F; setTimeout(() => { if (F === finished && F.done && !document.querySelector('.fwin')) document.body.appendChild(ov); }, 900);
   }
@@ -5509,7 +5510,7 @@ function viewLTurn() {   // ход лиг: объявление и матчи и
 const VIEWS = { duel: viewDuel, cafe: viewCafe, mboss: viewMboss, myteam: viewMyTeam, tleague: viewTLeague, ttour: viewTTour, ttr: viewTTR, cupwin: viewCupWin, soc: viewSocial, bet: viewBet, slot: viewSlot, mech: viewMech, missions: viewMissions, mwait: viewMwait, mres: viewMres, mclaim: viewMclaim, mail: viewMail, parcel: viewParcel, skill: viewSkill, club: viewClub, offer: viewOffer, notice: viewNotice, cup: viewCup, vic: viewVic, spar: viewSpar, iv: viewIv, fame: viewFame, cardres: viewCardRes, more: viewMore, coll: viewColl, weeks: viewWeeks, wf: viewWF, wc: viewWC, teams: viewTeams, inv: viewInv, shop: viewShop, dossier: viewDossier, esl: viewEsl, ltable: viewLTable, lhist: viewLHist, trun: viewTRun, fight: viewFight, league: viewLeague, main: viewMain, card: viewCard, lib: viewLib, rest: viewRest, tour: viewTour, bureau: viewBureau, flight: viewFlight };
 let lastView = null;
 function render() {
-  document.getElementById('classic-main-menu').hidden = !(G || SETUP || window.XFER || window.ABOUT != null);
+  document.getElementById('classic-main-menu').hidden = !!F || !(G || SETUP || window.XFER || window.ABOUT != null);
   if (!F || !F.done) document.querySelectorAll('.fwin').forEach(e => e.remove());   // окно победителя живёт только на экране законченного боя
   document.documentElement.classList.toggle('ingame', !!G);
   app.dataset.view = !G ? (SETUP ? 'setup' : 'menu') : G.lq ? (F ? 'fight' : 'lturn') : G.handoff ? 'handoff' : (S.view || 'main');
@@ -5827,8 +5828,8 @@ render();
 
 // Spectr2 caches only the application shell.
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('sw.js?v=8.42', {updateViaCache:'none'}).catch(() => {});
+  navigator.serviceWorker.register('sw.js?v=8.43', {updateViaCache:'none'}).catch(() => {});
 }
-</script><script src="expedition/world.js?v=8.38"></script><script src="expedition/tournaments.js?v=8.12"></script><script src="expedition/portraits.js?v=8.41"></script><script src="expedition/engine.js?v=8.42"></script><script src="expedition/visuals.js?v=8.41"></script>
-<script src="expedition/ui.js?v=8.42"></script></body></html>
+</script><script src="expedition/world.js?v=8.43"></script><script src="expedition/tournaments.js?v=8.12"></script><script src="expedition/portraits.js?v=8.41"></script><script src="expedition/engine.js?v=8.43"></script><script src="expedition/visuals.js?v=8.43"></script>
+<script src="expedition/ui.js?v=8.43"></script></body></html>
 

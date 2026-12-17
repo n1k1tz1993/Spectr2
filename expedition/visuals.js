@@ -125,10 +125,6 @@ function portrait(f){
  if(/^img\/elite\/(us|cn|kr|ru|eu)_\d+\.webp$/.test(proFace))return '<span class="ex-face" aria-hidden="true" style="background-image:url('+proFace+');background-size:cover;background-position:center"></span>';
  const art=encounterStyles.get(f.art==='satori'?'satori0':f.art);
  if(art)return '<span class="ex-face" aria-hidden="true" style="background-image:url('+art.face+');'+art.portraitStyle+'"></span>';
- if(/^inside[0-4]$/.test(f.npc?.id)){
-  const style=fighterStyle(f),y=style.still[1],x=[178,175,166,141,121][Number(style.id.slice(-1))];
-  return '<span class="ex-face" aria-hidden="true" style="background-image:url('+style.file+');background-size:800% 1200%;background-position:'+(x-64)*100/896+'% '+y*100/1408+'%"></span>';
- }
  const officer=arbiters.get(f.npc?.id);
  if(officer){
   const i=officer.index;
@@ -140,13 +136,13 @@ function portrait(f){
  const style='background-image:url('+path+');background-position:'+((i%4)*100/3)+'% '+(row%3*50)+'%';
  return '<span class="ex-face" aria-hidden="true" style="'+style+'"></span>';
 }
-function fighterHud(f,side,rank,status=''){
+function fighterHud(f,side,rank,status='',shields=''){
  const rogue=f.npc?.status==='R',bounty=f.npc?.bounty;
  const title=rogue?'Награда':'Рейтинг',score=rogue?bounty:f.rating;
  const value=Number.isFinite(score)?score:'—',suffix=rogue&&value!=='—'?' крипты':'';
  return `<div class="ex-hud ${side==='right'?'right':'left'}">
   <div class="ex-bio"><span class="ex-insignia">${portrait(f)}${rankBadge(rank)}</span><div class="ex-id"><b title="${safeText(f.name)}">${safeText(f.name)}</b><small aria-label="${title} ${value}${suffix}">${title} <strong>${value}${suffix}</strong></small></div></div>
-  ${gauge('hp',f.hp,f.maxHp??f.hp)}${gauge('qi',f.qi,100)}
+  ${gauge('hp',f.hp,f.maxHp??f.hp)}${shields}${gauge('qi',f.qi,100)}
   ${status?'<div class="ex-effects" title="'+safeText(status)+'">'+safeText(status)+'</div>':''}
  </div>`;
 }
@@ -181,8 +177,6 @@ function pose(id,w,a,p){
  return null;
 }
 function hash(s){return Array.from(String(s||'')).reduce((n,c)=>(n*31+c.charCodeAt(0))>>>0,7);}
-const BOSS_SHEETS=[[[0,0,290,307,183,303,295],[290,0,420,307,280,301,295],[710,0,314,307,178,301,295]],[[0,307,290,306,185,302,296],[290,307,420,306,289,299,296],[710,307,314,306,170,300,296]],[[0,613,290,305,183,300,296],[290,613,420,305,281,299,296],[710,613,314,305,112,299,296]],[[0,918,290,310,184,305,302],[290,918,420,310,288,301,302],[710,918,314,310,138,301,302]],[[0,1228,290,308,143,300,298],[290,1228,420,308,280,300,298],[710,1228,314,308,121,299,298]]];
-const bossStyles=BOSS_SHEETS.map(([idle,attack,hurt],i)=>({id:'inside'+i,file:'expedition/assets/v8/bureau-bosses.png',motion:'expedition/assets/v8/bureau-bosses.png',still:idle,frames:[idle,attack,idle,hurt,hurt,hurt],reach:.46,lunge:.02,hitHeight:.74,heightScale:[1.07,1.02,1.13,1.05,1.10][i]}));
 const encounterStyles=new Map(['renegade','spectre','hunter','agent','agent-f','wolf','bear','lynx'].map((id,i)=>{
  const file='expedition/assets/v8/gm/'+id+'.webp',animal=i>=5;
  const baseline=[[243,244,249,245],[244,244,248,244],[246,244,249,246],[240,244,244,242],[243,244,244,242],[220,214,220],[233,246,236],[221,214,221]][i];
@@ -287,7 +281,7 @@ function renegadeIndex(f){
 }
 function fighterStyle(f){if(encounterStyles.has(f.art))return encounterStyles.get(f.art);
  if(arbiters.has(f.npc?.id))return arbiters.get(f.npc.id);
-const k=f?.npc?.id;return (typeof k==='string'&&/^inside[0-4]$/.test(k)?bossStyles[Number(k.slice(-1))]:null)||byId.get(skin(f));}
+ return byId.get(skin(f));}
 function skin(f){
  const fixed=renegadeIndex(f);
  if(fixed!=null)return renegadeSkins[fixed];
@@ -435,5 +429,5 @@ function mount(canvas,s,replay,onDone,ending=null){if(!canvas?.getContext)return
  if(!replay)begin();
  return ()=>{dead=true;clearTimeout(waiting);clearTimeout(fallback);cancelAnimationFrame(raf);};
 }
-return {WEAPONS,ROSTER,bossStyles,fighterStyle,choices,portraits,options:catalog.options,portrait,rankBadge,fighterHud,attackIcon,pose,stageLayout,fighterSize,spriteScale,contactLunge,auraFrame,combatants,plan,mount,preview,skin,weapon};
+return {WEAPONS,ROSTER,fighterStyle,choices,portraits,options:catalog.options,portrait,rankBadge,fighterHud,attackIcon,pose,stageLayout,fighterSize,spriteScale,contactLunge,auraFrame,combatants,plan,mount,preview,skin,weapon};
 });
