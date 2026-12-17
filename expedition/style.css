@@ -635,3 +635,7 @@ body.expedition-open{background:#0b0b13!important}
 #expedition .ex-gear-art.art-knives{background-image:url(assets/v8/gear/knives.webp)}
 #expedition .ex-gear-art.art-katanas{background-image:url(assets/v8/gear/katanas.webp)}
 #expedition .ex-gear-art.art-rings{background-image:url(assets/v8/gear/rings.webp)}
+
+#expedition .ex-gear-art.art-coats2{background-image:url(assets/v8/gear/coats2.webp)}
+#expedition .ex-gear-art.art-katanas2{background-image:url(assets/v8/gear/katanas2.webp)}
+#expedition .ex-fixed-nav button.ex-finish-week:disabled{background:#373943!important;color:#aaaeb8!important;border-color:#565965!important;box-shadow:none!important;opacity:1;cursor:not-allowed;filter:none}

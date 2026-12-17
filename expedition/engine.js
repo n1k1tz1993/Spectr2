@@ -104,12 +104,25 @@ const AFFIXES={
 const AFFIX_N=[0,1,2,3,3];
 const ORANGE_NAMES={weapon:['Звезда рассвета','Эхо бездны'],jacket:['Световой панцирь','Ночная эгида']};
 /* Пулы имён по качеству: генератор берёт случайное из 5 (оранжевый — уникальные имена) */
-const NAME_POOLS=[
- ['Новичка','Ученика','Послушника','Подмастерья','Странника'],
- ['Солдата','Ополченца','Рекрута','Служивого','Гарнизонного'],
- ['Офицера','Стражника','Капитана','Инструктора','Ветерана'],
- ['Бойца','Военного','Гладиатора','Чемпиона','Титана'],
-];
+const GEAR_TITLES={
+ jacket:[
+ 'Пыль дорог|Старая косуха|Запасной состав|Полевая куртка|Худи скитальца|След асфальта|Плащ бродяги|Два журавля',
+ 'Бомбер пилота|Встречный ветер|Лесной дозор|Ночная смена|Худи Воина|Поворот судьбы|Мантия следопыта|Крылья рассвета',
+ 'Линия прибоя|Первый состав|Шинель Адмирала|Плечо Стража|Худи Шторма|Форсаж|Северный фронт|Тигр под снегом',
+ 'Полночный сад|Пульс района|Клятва Стража|Плащ Изгнанника|Худи Бездны|Тень гонщика|Вуаль Хаоса|Танец журавля',
+ 'Мантия Тирана|Куртка Авангард|Призма вечности|Доспех Солнца|Худи Феникса|Эгида Чемпиона|Плащ Владыки|Тигр заката'],
+ katana:[
+ 'Старая гарда|Грань вокзала|Ржавая луна|Забытый долг|Дальний раскат|Маска бродяги|Отлив|Перо ворона',
+ 'Бамбуковый лес|Резонатор|Змеиный след|Рог охотника|Глас бури|Клинок Убийцы|Молодая луна|Крыло сокола',
+ 'Девятый вал|Ионный след|Зуб метели|Осколок неба|Лезвие грома|Ножны Убийц|Лунный прилив|Полёт зимородка',
+ 'Цветущая ночь|Шов пустоты|Змей затмения|Сон сакуры|Раскол небес|Улыбка Они|Серп новолуния|Перо призрака',
+ 'Горизонт|Рассвет эпохи|Золотой дракон|Клык императора|Гнев Райдзина|Лик демона|Луна над вулканом|Последний Феникс'],
+ sword:['Межевой меч|Тупой тесак|Осколок стали','Меч дозора|Зелёный рубеж|Зов чащи','Северный крест|Ледокол|Сталь прилива','Шрам небес|Суд палача|Тёмный обет','Корона войны|Монолит|Солнечный шип'],
+ ring:['Медный обруч|Перстень ученика|Чешуя|Спутник','Узел Цы|Печать дозора|Змеиный круг|Орбита','Пульсар|Око глубин|Ледяной змей|Ось мира','Разлом|Перстень пророка|Кольцо Химеры|Сингулярность','Резонанс|Сердце звезды|Кольцо Дракона|Вечное Солнце'],
+ daggers:['Два гвоздя|Сколы|Пара заноз','Зубы волка|Клыки гадюки|Двойной след','Иголки льда|Близнецы шторма|Полярные звёзды','Змеиный поцелуй|Две тени|Жала Бездны','Близнецы'],
+ spear:['Длинный шип|Дорожная пика|Заточка','Копьё дозорного|Жало осы|Терновник','Молния Севера|Гарпун|Синяя комета','Игла Судьбы|Копьё Разлома|Приговор','Меридиан']
+};
+
 /* ==== РАСХОДНИКИ (переработка): покупаются за крипту, в бою на активного героя ==== */
 const CONSUMABLES=[
 {id:'med',name:'Усиленный стимулятор',price:30,desc:'Восстанавливает 40% максимального HP. Тратит действие.'},
@@ -209,8 +222,15 @@ function rollAffixes(rng,slot,tier,variant=0){
  if(tier===2)return take(2).map(d=>mkJ(rng,d,2)).concat([{id:'might',value:3}]);
  if(tier===3)return [mkJ(rng,take(1)[0],3),{id:'reaction',value:1+rand(rng,2)},{id:'might',value:4}];
  return [{id:'might',value:5},{id:'reaction',value:1},mkJ(rng,variant? 'dodge':'stability',4)];}
-function genGear(rng,slot,tier,type=null){tier=Math.max(0,Math.min(4,tier));if(tier===4)rng=()=>.37;let item;if(slot==='weapon'){type=type||pick(rng,WEAPONS).id;item=gear(type,tier,0);}else item=jacket(tier,0);if(tier<4){const base=slot==='weapon'?(WEAPONS.find(x=>x.id===item.type)||WEAPONS[0]).name:'Куртка';item.name=base+' '+pick(rng,NAME_POOLS[tier]);}
- if(tier===4)item.name=slot==='weapon'?({sword:'Монолит',ring:'Резонанс',katana:'Горизонт',daggers:'Близнецы',spear:'Меридиан'})[item.type]:'Куртка Авангард';item.affixes=rollAffixes(rng,slot,tier,item.variant);if(tier===4)item.power=22;if(tier===4&&slot==='weapon')item.affixes.forEach(a=>{a.value=AFFIXES[a.id].max;});return item;}
+function genGear(rng,slot,tier,type=null){tier=Math.max(0,Math.min(4,tier));let item;if(slot==='weapon'){type=type||pick(rng,WEAPONS).id;item=gear(type,tier,0);}else item=jacket(tier,0);
+ const key=slot==='jacket'?'jacket':item.type;
+ const options=GEAR_TITLES[key][tier].split('|');
+ const model=rand(rng,options.length);
+ item.name=options[model];
+ if(key==='jacket'||key==='katana')item.artModel=model;
+ if(key==='sword'||key==='ring')item.artModel=model;
+ if(tier===4)rng=()=>.37;
+ item.affixes=rollAffixes(rng,slot,tier,item.variant);if(tier===4)item.power=22;if(tier===4&&slot==='weapon')item.affixes.forEach(a=>{a.value=AFFIXES[a.id].max;});return item;}
 function affixText(item){return (item.affixes||[]).map(a=>{const d=AFFIXES[a.id];return d.name+' — '+d.fmt(a.value);});}
 function affixMods(h){const m={dmgPct:0,critPct:0,lifeOnHit:0,venom:0,sunder:0,capacitor:0,hunter:0,execute:0,takenPct:0,dodge:0,block:0,reaction:0,might:0};for(const src of [h.weapon,h.jacket]){(src.affixes||[]).forEach(a=>{const v=a.value;switch(a.id){case 'brutality':m.dmgPct+=v;break;case 'sharp':m.critPct+=v;break;case 'vampiric':m.lifeOnHit+=v;break;case 'venom':m.venom+=v;break;case 'sunder':m.sunder+=v;break;case 'capacitor':m.capacitor+=v;break;case 'hunter':m.hunter+=v;break;case 'executioner':m.execute+=v;break;case 'stability':m.takenPct+=v;break;case 'dodge':m.dodge+=v;break;case 'block':m.block+=v;break;case 'reaction':m.reaction+=v;break;case 'might':m.might+=v;break;}});}return m;}
 function stats(h){if(h.tutorialWeak)return {constitution:8,hp:58,damage:6,defense:0,crit:0,critDamage:100,qi:100,reaction:0};const w=h.weapon.type==='scythe'?{damage:30,crit:10,critDamage:160}:WEAPONS.find(x=>x.id===h.weapon.type)||WEAPONS[0],t=h.weapon.tier,j=h.jacket.tier,level=h.strength==null?Math.floor(h.xp/60):Math.floor(h.strength/5),might=(h.jacket.affixes||[]).reduce((a,x)=>a+(x.id==='might'?x.value:0),0);return {constitution:20+j*6,hp:Math.round((220+j*45+level*5+(h.jacket.power||0)*3)*(h.missionFood==='vitality'?1.15:1))+(h.extraHp||0),damage:Math.round((w.damage+t*7+level*2+might+(h.weapon.sharpen||0)+(h.weapon.power||0))*(h.weapon.variant?1.06:1)*(h.weapon.legendary?1.15:1)*(h.missionFood==='power'?1.1:1)*(h.coins<0?.6:1)),defense:8+j*4+(h.jacket.power||0)+(h.jacket.variant?6:0),crit:Math.min(70,w.crit+t*2+(h.weapon.variant?5:0)),critDamage:w.critDamage+t*10,qi:100,reaction:(h.jacket.affixes||[]).reduce((a,x)=>a+(x.id==='reaction'?x.value:0),0)};}
@@ -604,7 +624,7 @@ function awardCup(s,rng){s.cups=s.cups||[];if(s.cups.includes(s.region))return;s
  const owned=new Set();s.party.forEach(h=>{[h.weapon,...h.bag].forEach(g=>{if(g&&g.legendary)owned.add(g.type);});});
  const left=Object.keys(LEGENDARY).filter(t=>!owned.has(t));
  if(!left.length){s.stones=(s.stones||0)+5;return;}
- const type=left[0];const item=genGear(rng,'weapon',4,type);item.legendary=true;item.name=LEGENDARY[type];item.loreType=type;
+ const type=left[0];const item=genGear(rng,'weapon',4,type);item.legendary=true;delete item.artModel;item.name=LEGENDARY[type];item.loreType=type;
  const owner=randOwner(s,rng);s.party[owner].bag.push(item);s.quest.drops=s.quest.drops||[];s.quest.drops.push({owner,item});
  unlockLore(s,type);log(s.quest,'Кубок региона завоёван! Легендарное оружие: '+item.name+' → '+s.party[owner].name+'. ('+s.cups.length+'/5) Заметка добавлена в Лор.');}
 /* ==== КАМНИ: заточка +1..+10, переброс кубика ==== */
@@ -1152,7 +1172,7 @@ function spend(s,h,amount){if(!Number.isSafeInteger(amount)||amount<0)throw Erro
 function baseHero(s){if(s.quest)throw Error('Доступно только вне миссии и боя');return s.party[s.active];}
 function navigate(s,view){const h=baseHero(s),home=['room','gear','computer','loadout'].includes(view),city=['city','board','shop','cafe','club','lore','tournaments','housing','park','bank','casino'].includes(view);if(!home&&!city)throw Error('Адрес не найден');if(s.weekPhase==='preparation'&&city&&view!=='shop')throw Error('Сначала завершите подготовку к миссии');if(city&&s.weekPhase==='tournaments'&&view!=='tournaments')throw Error('Сначала завершите турниры недели');if(city&&h.location!=='city'&&s.weekPhase!=='preparation'&&s.weekPhase!=='tournaments'){if(!homeTier(s,h)){if(h.actions<1)throw Error('Поездка из пригорода требует 1 действие. Завершите ход недели.');h.actions--;}h.location='city';}if(home)h.location='home';s.view=view;return s;}
 function buyHome(s,tier){const h=baseHero(s),lot=HOUSING.find(x=>x.tier===tier);if(!lot||tier<=homeTier(s,h))throw Error('Выберите квартиру лучше текущей');spend(s,h,lot.price);h.homes[s.region]=tier;return s;}
-function mallItem(rng,slot,tier,type){const fixed=()=>.37,item=genGear(tier===4?fixed:rng,slot,tier,type);item.variant=0;item.power=([0,2,7,13,22][tier])+(tier===4?0:rand(rng,[1,3,4,5,1][tier]));if(tier===4){item.name=slot==='weapon'?({sword:'Монолит',ring:'Резонанс',katana:'Горизонт',daggers:'Близнецы',spear:'Меридиан'})[item.type]:'Куртка Авангард';item.affixes=rollAffixes(fixed,slot,4,0);}const factor=slot==='jacket'?1.18:({sword:1.15,ring:1.08,katana:1.2,daggers:1,spear:1.1})[item.type];item.price=Math.round(([150,550,1400,3200,6500][tier]+item.power*25)*factor/10)*10;return item;}
+function mallItem(rng,slot,tier,type){const fixed=()=>.37,item=genGear(rng,slot,tier,type);item.variant=0;item.power=([0,2,7,13,22][tier])+(tier===4?0:rand(rng,[1,3,4,5,1][tier]));if(tier===4){item.affixes=rollAffixes(fixed,slot,4,0);}const factor=slot==='jacket'?1.18:({sword:1.15,ring:1.08,katana:1.2,daggers:1,spear:1.1})[item.type];item.price=Math.round(([150,550,1400,3200,6500][tier]+item.power*25)*factor/10)*10;return item;}
 function mallStock(s,rng=Math.random){const pool=WEAPONS.map(w=>w.id),quality=()=>{const v=rng();return v<.48?0:v<.88?1:v<.988?2:v<.999?3:4;};s.mall={week:s.week||1,weapons:Array.from({length:3},()=>mallItem(rng,'weapon',quality(),pool.splice(rand(rng,pool.length),1)[0])),jackets:Array.from({length:3},()=>mallItem(rng,'jacket',quality()))};return s;}
 function buyMall(s,slot,index){const h=baseHero(s);if(!['weapons','jackets'].includes(slot)||!Number.isInteger(index))throw Error('Нет такого лота');const it=s.mall?.[slot]?.[index];if(!it)throw Error('Лот уже продан');spend(s,h,it.price);h.bag.push(it);s.mall[slot][index]=null;return s;}
 function buyFood(s,id){const h=baseHero(s),food=FOODS.find(f=>f.id===id);if(!food)throw Error('Блюдо не найдено');if(h.food)throw Error('Вы уже подготовили питание к миссии');spend(s,h,food.price);h.food=id;return s;}
