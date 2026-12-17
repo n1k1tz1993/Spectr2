@@ -37,14 +37,23 @@ const button=(text,action,value='',disabled=false,cls='')=>`<button type="button
 const streetUrl=name=>'expedition/assets/v8/street/'+name+'.webp';
 const streetArt=(name,label='')=>`<img class="ex-street-art" src="${streetUrl(name)}" alt="${esc(label)}" decoding="async">`;
 const streetTile=(name,title,sub,action,value='',disabled=false)=>`<button type="button" class="ex-street-tile" data-ex="${action}" data-value="${esc(value)}" ${disabled?'disabled':''}>${streetArt(name)}<span><b>${esc(title)}</b><small>${esc(sub)}</small></span><i aria-hidden="true">${costsAction(action,value,title)?clock:''} ›</i></button>`;
-const weaponRows={sword:0,katana:1,daggers:2,spear:3};
+const gearSheets={
+ sword:['swords',0,1,2],katana:['katanas',0,1,2,3],ring:['rings',0,1,2,3],
+ daggers:['knives',2],knife:['knives',0,1,3],dagger:['knives',0,3],
+ spear:['pole',0],claws:['pole',3],fist:['pole',1],staff:['pole',2],
+ axe:['heavy',0],hammer:['heavy',1],rapier:['heavy',2],scythe:['heavy',3],
+ blade:['blades',0,2,3],jacket:['coats',0,1,2,3]
+};
+function equipmentArt(item,type){
+ const [sheet,...rows]=gearSheets[type];
+ const tier=Math.min(4,Math.max(0,Math.trunc(item.tier)||0));
+ const seed=item.name?.endsWith(' Новичка')?0:String(item.name||item.id||'').split('').reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,0);
+ const row=type==='jacket'&&rows.includes(item.starter)?item.starter:rows[seed%rows.length];
+ return '<span class="ex-street-item-icon ex-gear-art art-'+sheet+' tier-'+tier+'" style="--ix:'+tier*25+'%;--iy:'+row*100/3+'%"></span>';
+}
 const iconArt=(item)=>{const t=typeof item==='string'?item:item.type,slot=item?.slot;
- if(slot==='weapon'){
-  const tier=item.tier??0,row=weaponRows[t];
-  if(Number.isInteger(row))return `<span class="ex-street-item-icon ex-weapon-art tier-${tier}" style="--ix:${tier*25}%;--iy:${row*100/3}%"></span>`;
-  if(t==='ring')return `<span class="ex-street-item-icon ex-ring tier-${tier}"></span>`;
- }
- if(slot==='jacket')return coatArt(item);
+ if(slot==='weapon'&&Object.hasOwn(gearSheets,t))return equipmentArt(item,t);
+ if(slot==='jacket')return equipmentArt(item,'jacket');
  let ix=slot==='weapon'?({sword:0,katana:1,daggers:2,rapier:3,claws:4,axe:6}[t]??0):(['med','stim','neut','ana'].includes(t)?12:['stab','batt','rage','serum','leech','vamp','crit'].includes(t)?14:15);return `<span class="ex-street-item-icon tier-${item?.tier??0}" style="--ix:${ix%4*100/3}%;--iy:${Math.floor(ix/4)*100/3}%"></span>`};
 let bureauFolders=false, wardrobeFilter='all', packSelected=0, shopSection='shop', auctionIndex=-1, checkOpen=false;
 const art=(tile,cls='',label='')=>`<div class="ex-art ${cls}" style="--sx:${tile%4*100/3}%;--sy:${Math.floor(tile/4)*100/3}%" role="img" aria-label="${esc(label||'Иллюстрация события')}"></div>`;
@@ -456,14 +465,6 @@ function applyCoats(){
  else coatAtlas='';
 }
 applyCoats();
-function coatArt(item){
- const tier=item.tier??0;
- const row=item.starter??(String(item.id||item.name||'').split('').reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,0)%4);
- const pos='--ix:'+tier*25+'%;--iy:'+row*100/3+'%';
- if(coatAtlas)return '<span class="ex-street-item-icon tier-'+tier+'" style="'+pos+';background-image:var(--coat-art);background-size:500% 400%"></span>';
- const ix=item.starter??[0,1,2,2,3][tier];
- return '<span class="ex-street-item-icon tier-'+tier+'" style="--ix:'+ix*100/3+'%;--iy:66.6667%;border-color:'+['#ddd','#5ed686','#559afa','#ba76ff','#ff953e'][tier]+'"></span>';
-}
 root.addEventListener('change',async ev=>{
  const el=ev.target;
  if(el.name==='gift')el.form.elements.quality.disabled=el.value.startsWith('use-');

@@ -589,13 +589,13 @@ body.expedition-open{background:#0b0b13!important}
 @media(max-width:700px){#expedition .ex-finale{height:calc(100svh - 90px);min-height:410px}}
 @media(prefers-reduced-motion:reduce){#expedition .ex-finale *{animation:none!important}}
 
-#expedition .ex-street-item-icon.ex-weapon-art{background-image:url(assets/v8/intro/weapons.webp);background-size:500% 400%}
-#expedition .ex-street-item-icon.ex-ring{background-image:radial-gradient(#ffffff16,transparent),linear-gradient(135deg,#313339,#12141e);overflow:hidden}
-#expedition .ex-ring::before{content:"";display:block;width:100%;height:100%;background:url(assets/v8/street/items.webp) 33.333% 33.333%/400% 400%;mix-blend-mode:screen;filter:var(--tone,grayscale(1))}
-#expedition .ex-ring.tier-1{--tone:hue-rotate(-135deg);background-color:#06351d}
-#expedition .ex-ring.tier-2{--tone:hue-rotate(-55deg)}
-#expedition .ex-ring.tier-3{--tone:none}
-#expedition .ex-ring.tier-4{--tone:hue-rotate(119deg) saturate(1.7)}
+
+
+
+
+
+
+
 #expedition .gm-panel{display:grid;gap:12px;min-width:0;border-top:3px solid #6be6fe;background:linear-gradient(140deg,#11152d,#140d21)}
 #expedition .gm-panel h2{margin:0;font-size:20px}
 #expedition .gm-members,#expedition .gm-groups,.gm-pages{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -625,3 +625,13 @@ body.expedition-open{background:#0b0b13!important}
 #expedition .gm-copy small{font-size:13px;line-height:1.32}
 #expedition .gm-copy small:empty{display:none}
 @media(max-width:380px){#expedition .gm-panel .gm-row{gap:8px;padding:6px}#expedition .gm-title{font-size:16px}#expedition .gm-row .ex-face{width:74px}}
+
+#expedition .ex-street-item-icon.ex-gear-art{background-size:500% 400%;background-repeat:no-repeat;border:0;border-radius:4px;box-shadow:none;background-position:var(--ix) var(--iy)}
+#expedition .ex-gear-art.art-coats{background-image:var(--coat-art,url(assets/v8/gear/coats.webp))}
+#expedition .ex-gear-art.art-heavy{background-image:url(assets/v8/gear/heavy.webp)}
+#expedition .ex-gear-art.art-pole{background-image:url(assets/v8/gear/pole.webp)}
+#expedition .ex-gear-art.art-blades{background-image:url(assets/v8/gear/blades.webp)}
+#expedition .ex-gear-art.art-swords{background-image:url(assets/v8/gear/swords.webp)}
+#expedition .ex-gear-art.art-knives{background-image:url(assets/v8/gear/knives.webp)}
+#expedition .ex-gear-art.art-katanas{background-image:url(assets/v8/gear/katanas.webp)}
+#expedition .ex-gear-art.art-rings{background-image:url(assets/v8/gear/rings.webp)}
