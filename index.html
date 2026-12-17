@@ -1189,7 +1189,23 @@ body:has(#app[data-view=menu]) #orient{display:none}
 .sm-menu{background:#0d0b15}.sm-menu::before{background:linear-gradient(180deg,#10091b20,#10091b85 38%,#0d0b15 80%),url('expedition/assets/v8/street/city.webp') center top/auto 68% no-repeat}.sm-wordmark span{color:#bb72ff!important}.sm-content button,.sm-content .btn{border-color:#8551bc!important;background:#241831!important;color:#f5edff!important}.sm-content button:first-child{background:linear-gradient(110deg,#5f259b,#8a42cd)!important;border-color:#c495ff!important}
 @media(min-width:800px){.sm-home::before{background:linear-gradient(90deg,#0d0b1530,#0d0b15 90%),url('expedition/assets/v8/street/city.webp') center/cover no-repeat}}
 </style><link rel="stylesheet" href="expedition/style.css?v=8.40">
-<link rel="stylesheet" href="expedition/dialogue.css"><script defer src="expedition/dialogue.js?v=8.29"></script><link rel="stylesheet" href="expedition/intro.css?v=8.30"></head>
+<link rel="stylesheet" href="expedition/dialogue.css"><script defer src="expedition/dialogue.js?v=8.29"></script><link rel="stylesheet" href="expedition/intro.css?v=8.30"><style>
+#expedition .in-screen:is(.in-bus,.in-arrival,.in-clerk){background:radial-gradient(ellipse at 50% 30%,#213759,#090a19 75%);justify-content:flex-start}
+#expedition .story-art{width:min(100%,1080px);max-height:56dvh;object-fit:contain;margin:auto 0 0;filter:drop-shadow(0 10px 24px #0007)}
+#expedition .in-screen:has(.story-art) :is(.story-card,.in-talk){margin:0 auto auto;width:min(100%,850px)}
+#expedition .story-line{display:flex;align-items:center;gap:15px;overflow-wrap:anywhere}
+#expedition .story-line .ex-face{width:clamp(72px,21vw,108px);height:clamp(72px,21vw,108px);flex:none;border-radius:12px;box-shadow:0 0 0 2px #73e5ff}
+#expedition .story-line b,#expedition .meal strong{color:#71f7ef}
+#expedition .story-line p{margin:6px 0;font-size:clamp(16px,3vw,20px)}
+#expedition .tech-input{display:flex;align-items:center;gap:6px}
+#expedition .tech-input input{min-width:0;flex:1}
+#expedition .tech-input button{width:auto;font-size:14px;padding:12px 9px}
+#expedition .meals{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(145px,46%),1fr));gap:10px}
+#expedition .meal{display:flex;flex-direction:column;text-align:center;align-items:center;gap:7px;border:1px solid #55466d;background:linear-gradient(150deg,#211f38,#100f20);padding:10px;border-radius:14px;min-width:0}
+#expedition .meal i{display:block;width:min(100%,156px);aspect-ratio:1;background-repeat:no-repeat}
+#expedition .meal button{margin-top:auto;padding:11px 4px;font-size:14px;width:100%}
+#expedition .meal small{color:#ccc3e3}
+</style></head>
 <body><div id="stage"><div id="app"></div></div><button id="classic-main-menu" data-a="menu" type="button" hidden>⌂ Главное меню</button><button id="orient" type="button" aria-label="Повернуть экран" title="Повернуть экран">⟳</button>
 <script>
 'use strict';
@@ -5811,8 +5827,8 @@ render();
 
 // Spectr2 caches only the application shell.
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('sw.js?v=8.41', {updateViaCache:'none'}).catch(() => {});
+  navigator.serviceWorker.register('sw.js?v=8.42', {updateViaCache:'none'}).catch(() => {});
 }
-</script><script src="expedition/world.js?v=8.38"></script><script src="expedition/tournaments.js?v=8.12"></script><script src="expedition/portraits.js?v=8.41"></script><script src="expedition/engine.js?v=8.41"></script><script src="expedition/visuals.js?v=8.41"></script>
-<script src="expedition/ui.js?v=8.41"></script></body></html>
+</script><script src="expedition/world.js?v=8.38"></script><script src="expedition/tournaments.js?v=8.12"></script><script src="expedition/portraits.js?v=8.41"></script><script src="expedition/engine.js?v=8.42"></script><script src="expedition/visuals.js?v=8.41"></script>
+<script src="expedition/ui.js?v=8.42"></script></body></html>
 
