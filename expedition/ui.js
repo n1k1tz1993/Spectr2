@@ -77,31 +77,31 @@ function selectedFace(item){
  const name=V.choices.find(x=>x.id===item.skin).name;
  return face(item)+'<span><small>На арене</small><strong>'+esc(name)+'</strong></span>';
 }
-function appearancePicker(id,portrait=0){
+function appearancePicker(id,portrait=0,compact=false){
  if(!V)return '<input type="hidden" name="faceId" value="'+id+'.0">';
  const selected=V.portraits.find(f=>f.skin===id&&f.portrait===portrait)??V.portraits[0];
  const cards=V.portraits.map((f,i)=>{
   const title=V.choices.find(s=>s.id===f.skin).name+' · портрет '+(i+1);
   return `<label title="${esc(title)}"><input type="radio" name="faceId" value="${f.key}" aria-label="${esc(title)}" ${selected===f?'checked':''}>${face(f)}</label>`;
  });
- return `<div class="ex-picker">
+ return `<div class="ex-picker" ${compact?'style="display:block"':''}>
   <div class="ex-face-list">
    <h3>Выберите портрет <small>${cards.length}</small></h3>
    <div class="ex-face-grid" role="radiogroup" aria-label="Портрет Спектра">${cards.join('')}</div>
   </div>
-  <div class="ex-look-card">
+  ${compact?'':`<div class="ex-look-card">
    <div class="ex-picked" aria-live="polite">${selectedFace(selected)}</div>
    <div id="ex-look-preview">${sprite(selected.skin,'ex-portrait')}</div>
    ${posePicker()}
-  </div>
+  </div>`}
  </div>`;
 }
 function setup(){
  if(previewFaces)return '<section class="ex-panel"><header class="ex-header"><strong>Спектр 2 · примерка без сохранения</strong><a class="ex-lab-link" href="./?v=8.11">В игру</a></header><form>'+appearancePicker(25)+'</form></section>';
  const i=setupIndex,h=drafts[i]||{},skin=h.skin??V?.choices[i]?.id??(25+i);
  return `<section class="ex-panel"><span class="ex-kicker">СОЗДАНИЕ ГЕРОЕВ　/　${setupCount>1?'Игрок '+(i+1)+' из '+setupCount:'Новый Спектр'}</span><form id="ex-setup">
- <label>Имя Спектра<input name="heroName" maxlength="24" autocomplete="off" placeholder="Введите имя" value="${esc(h.name||'')}" required></label>
- ${appearancePicker(skin,h.portrait)}${i?button('Назад','setupBack'):''}<button class="ex-btn primary">${i+1<setupCount?'Передать устройство игроку '+(i+2):'Войти в Бюро'}</button></form></section>`;}
+ <label>Никнейм<input name="heroName" maxlength="24" autocomplete="off" placeholder="Введите никнейм" value="${esc(h.name||'')}" required></label>
+ ${appearancePicker(skin,h.portrait,true)}${i?button('Назад','setupBack'):''}<button class="ex-btn primary">${i+1<setupCount?'Передать устройство игроку '+(i+2):'Войти в Бюро'}</button></form></section>`;}
 const markIcon=n=>'<i aria-hidden="true" class="in-symbol" style="background-position:'+n%5*25+'% '+Math.floor(n/5)*100/3+'%"></i>';
 function dossierIcon(h){
  const n=E.EFFECTS.findIndex(x=>x[0]===h.skill.eff);
@@ -526,6 +526,10 @@ function render(){if(suspended)return;
 function schedule(){clearTimeout(timer);if(suspended||playback)return;if(!state?.quest||state.quest.stage!=='battle'){auto=false;return;}const scheduledQuest=state.quest;if(state.quest.turn==='boss'||auto)timer=setTimeout(()=>{if(suspended||state?.quest!==scheduledQuest||scheduledQuest.stage!=='battle'||playback)return;E.normalizeActive(state);if(auto&&!scheduledQuest.tournamentMatch&&scheduledQuest.turn==='party'){const h=E.alive(state).find(h=>!scheduledQuest.acted.includes(state.party.indexOf(h)));if(h){state.active=state.party.indexOf(h);h.stance='bal';}}const before=V?JSON.parse(JSON.stringify(state)):null;if(auto?E.autoStep(state):E.boss(state)){replayAction(before,'auto');save();render();}},auto?450:950);}
 root.addEventListener('change',ev=>{if(ev.target.name==='faceId'||ev.target.name==='weapon'){
  const form=ev.target.form,preview=root.querySelector?.('#ex-look-preview');
+ if(form?.id==='ex-setup'&&ev.target.name==='faceId'){
+  drafts[setupIndex]={...E.appearance(ev.target.value),name:form.elements.heroName.value};
+  return;
+ }
  if(form&&preview&&V){
   const key=form.elements.faceId.value,{skin,portrait}=E.appearance(key);
   const w=form.elements.weapon?.value||state?.party[state.active]?.weapon.type||'sword';

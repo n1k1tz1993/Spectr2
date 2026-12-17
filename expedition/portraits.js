@@ -25,12 +25,12 @@
  const bySkin=new Map();
  for(const [row,columns] of rows.entries()){
   if(!columns)continue;
-  const skin=row>=26?16+row:15+row;
+  const skin=row===27?26:row>=26?16+row:15+row;
   const list=Array.from(columns,c=>{
-   const portrait=Number(c)-1;
+   const portrait=Number(c)-1+(row===27?4:0);
    return Object.freeze({skin,portrait,row,key:skin+'.'+portrait});
   });
-  bySkin.set(skin,Object.freeze(list));
+  bySkin.set(skin,Object.freeze([...(bySkin.get(skin)||[]),...list]));
  }
  const ids=Object.freeze(Array.from(bySkin.keys()));
  const all=Object.freeze(Array.from(bySkin.values()).flat());
@@ -38,12 +38,14 @@
  const replacements=[30,16,17,23,21,26,19,25,34,28,38,37,33,24,28];
  function activeLook(id){
   if(bySkin.has(id))return id;
+  if(id===43)return 26;
   if(id===41)return 23;
   if(id===22)return 28;
   return Number.isInteger(id)?replacements[id]??25:25;
  }
  function options(id){return bySkin.get(activeLook(id));}
  function resolve(id,n,seed=0){
+  if(id===43)n=4+([0,1,2].includes(n)?n:0);
   const list=options(id);
   return list.find(f=>f.portrait===n)??list[seed%list.length];
  }

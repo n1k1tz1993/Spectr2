@@ -58,12 +58,12 @@ const BODY_SCALE={15:1.034,16:1.01,17:1.045,18:1.018,19:1.024,20:1.042,21:1.027,
 for(const f of ROSTER)f.heightScale=BODY_SCALE[f.id]||1;
 // Street sheets use bottom-aligned 360×320 cells in three rows.
 const street=[
- ['Жёлтая молния',1.021],['Аметист',1.049],['Изумруд',1.055],['Янтарь',1.013],
+ ['Аметист',1.049],['Изумруд',1.055],['Янтарь',1.013],
  ['Кардиган',1.037],['Неон',1.05],['Вольный стиль',1.032],['Орбита',1.029],
  ['Рыжий шторм',1.056],['Чёрная кожа',1.043],['Ежевика',1.015],['Деним',1.028],['Ультрафиолет',1.038]
 ];
 street.forEach(([name,heightScale],i)=>{
- const id=43+i,file='expedition/assets/v8/players/street-'+id+'.webp';
+ const id=44+i,file='expedition/assets/v8/players/street-'+id+'.webp';
  const cell=n=>[n%3*360,Math.floor(n/3)*320,360,320,n===2?158:180,318,300];
  const reach=.54;
  ROSTER.push({id,name,heightScale,file,motion:file,support:file,reach,lunge:.605-reach*.92,hitHeight:.72,
@@ -135,9 +135,9 @@ function portrait(f){
   return '<span class="ex-face" aria-hidden="true" style="background-image:url(expedition/assets/v8/intro/arbiters.webp);background-size:400% 500%;background-position:'+i%4*100/3+'% '+Math.floor(i/4)*25+'%"></span>';
  }
  const fixed=renegadeIndex(f);
- const {row,portrait:i}=catalog.resolve(skin(f),fixed==null?f.portrait:null,fixed??hash(f.name));
+ const {row,portrait:i}=catalog.resolve(fixed==null&&f.skin===43?43:skin(f),fixed==null?f.portrait:null,fixed??hash(f.name));
  const path='expedition/assets/v8/faces/'+Math.floor(row/3)+'.webp'+(row>=27?'?v=825':'');
- const style='background-image:url('+path+');background-position:'+(i*100/3)+'% '+(row%3*50)+'%';
+ const style='background-image:url('+path+');background-position:'+((i%4)*100/3)+'% '+(row%3*50)+'%';
  return '<span class="ex-face" aria-hidden="true" style="'+style+'"></span>';
 }
 function fighterHud(f,side,rank,status=''){
@@ -280,7 +280,7 @@ for(let index=0;index<20;index++){
   reach:.62,lunge:.035,hitHeight:.74});
 }
 // Story and GM encounters must use the same persistent catalog IDs.
-const renegadeSkins=[17,36,40,25,16,30,38,33,37,45,21,18,39,43,27,24,50,20,53,48,29,44,54,23,47];
+const renegadeSkins=[17,36,40,25,16,30,38,33,37,45,21,18,39,26,27,24,50,20,53,48,29,44,54,23,47];
 function renegadeIndex(f){
  const id=f.npc?.id;
  return /^ren(?:[0-9]|1[0-9]|2[0-4])$/.test(id)?Number(id.slice(3)):null;

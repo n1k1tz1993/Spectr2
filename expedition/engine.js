@@ -17,6 +17,7 @@ function assignFaces(t){
  for(const p of t.participants){
   const h=p.fighter;
   if(!h)continue;
+  if(h.skin===43){const face=catalog.resolve(43,h.portrait);h.skin=face.skin;h.portrait=face.portrait;}
   const key=h.skin+'.'+h.portrait;
   if(catalog.find(key)&&!used.has(key))used.add(key);
   else pending.push(p);
