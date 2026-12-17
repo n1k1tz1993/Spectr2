@@ -210,3 +210,35 @@
 #expedition .watch-grid>:nth-child(2):last-child{--team:#ff90e0}
 #expedition .watch-select .gm-groups{display:flex;flex-wrap:wrap;gap:5px}
 #expedition .watch-select .gm-groups button{flex:1 0 auto;min-height:40px;padding:6px 10px}
+
+/* Tournament lobby */
+#expedition .ex-street-item-icon.supply845{background:#07081b url(supplies.webp) var(--sx) var(--sy)/600% 300% no-repeat;border:1px solid #554b76;box-shadow:0 3px 14px #0005;border-radius:12px}
+#expedition .tour845 [hidden]{display:none!important}
+#expedition .tour845{min-width:0;margin:0;max-width:100%}
+#expedition .tour-duel{padding:10px 8px;border:1px solid #45416c;border-radius:16px;background:radial-gradient(ellipse at 18% 40%,#1d6b824f,transparent 58%),radial-gradient(ellipse at 85% 40%,#95377859,transparent 58%),#0c0b1c;text-align:center}
+#expedition .tour-duel header{font-weight:700;color:#e4def9;font-size:15px;margin-bottom:12px}
+#expedition .tour-vs{display:grid;grid-template-columns:minmax(0,1fr) 12% minmax(0,1fr);align-items:center;margin-bottom:14px}
+#expedition .tour-vs>em{font:bold italic clamp(18px,5vw,32px) system-ui;color:#ded6fa;align-self:start;margin-top:115%}
+#expedition .tour-vs .ex-entry{display:flex;flex-direction:column;align-self:start;gap:10px;color:#67ebff}
+#expedition .tour-vs .ex-entry:last-child{color:#ff84d2}
+#expedition .tour-vs .ex-face{display:block;width:min(100%,206px);height:auto;aspect-ratio:1;border:2px solid currentColor;border-radius:15px;box-shadow:0 0 15px #0007}
+#expedition .tour-vs .ex-entry-id{width:100%;gap:6px}
+#expedition .tour-vs .ex-entry-id>b,#expedition .tour-seed .ex-entry-id>b{white-space:normal;overflow-wrap:anywhere;font-size:clamp(16px,4.2vw,21px)}
+#expedition .tour845 .ex-entry-id>b small{display:inline;font-size:11px}
+#expedition .tour-vs .ex-entry-rating{justify-content:center;gap:9px;color:white;font-size:19px}
+#expedition .tour-vs .ex-rank-badge{font-size:16px;padding:3px 9px}
+#expedition .tour-duel .primary{width:100%;min-height:48px}
+#expedition .tour-buttons{display:grid;grid-template-columns:1fr 1.1fr 1.08fr;gap:5px;margin:12px 0}
+#expedition .tour-buttons .ex-btn{font-size:clamp(11px,3vw,15px);padding:6px 2px;min-width:0;min-height:54px;line-height:1.28;white-space:normal;overflow-wrap:anywhere}
+#expedition .tour-buttons .ex-btn[aria-pressed=true]{color:#87f5ff;border-color:#59e6ff;background:#103448}
+#expedition .tour-pick{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+#expedition .tour-seed{display:flex;align-items:center;padding:7px;gap:10px;border-bottom:1px solid #ffffff1a}
+#expedition .tour-seed:has(.ex-human){background:#13303d;border-radius:10px}
+#expedition .tour-seed em{width:2ch;text-align:center;color:#c3b4eb}
+#expedition .tour-seed .ex-face{width:60px;height:auto;aspect-ratio:1}
+#expedition .tour-seed .ex-entry-rating{font-size:16px}
+#expedition .tour-history summary{cursor:pointer;line-height:1.5}
+#expedition .tour-history summary small{display:block;color:#81f1dc}
+#expedition .tour845 .ex-pair{margin-bottom:7px}
+#expedition .tour845 .ex-tree .ex-pair{margin:0}
+#expedition .tour845 .ex-side .ex-entry-id>b{white-space:normal;overflow-wrap:anywhere}
