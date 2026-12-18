@@ -158,7 +158,11 @@ function showHit(stage,replay){
  bar.querySelector('strong').textContent=hp;
  bar.classList.add('ex-loss');
 }
+function resting(f){
+ return f.skipped||(f.stun?'Оглушение':!f.noQi&&f.qi===0&&(f.weapon||f.qiSpent)?'Ци исчерпана':'');
+}
 function pose(id,w,a,p){
+ if(a==='tired')return medals[id]?'down':5;
  if(medals[id]){
   if(a==='raise')return 'raise';
   if(a==='hurt')return p<.30?'recoil':p<.66?4:'down';
@@ -319,10 +323,9 @@ function plan(before,after,requested){const q=before.quest,aq=after.quest||{},du
  if(requested==='auto'){const updated=duel?aq.duel?.[q.side]:actor==='left'?after.party[before.active]:aq.enemy;if(updated?.pack?.length<source.pack?.length)action='item';else if(updated?.ult&&!source.ult)action='super';else if((updated?.qi||0)-(source.qi||0)>=30)action='focus';}if(action==='boss')action=(right.qi||0)>=60?'qi':'attack';
  if(!['attack','qi','skill','super','guard','focus','item'].includes(action))action='attack';
  if(actor==='right'&&q.seven&&aq.fx?.kind==='boss')action=aq.fx.charged?'super':(right.qi>=60?'qi':'attack');
- if(action!=='item'&&(source.stun||source.fatigue))action=source.stun?'idle':'focus';
+ if(aq.fx?.kind==='skip'||source.stun)action='tired';
  const series=action==='attack'&&source.stance==='rage';
- const follow=aq.penalty&&aq.penalty.target===target?.name?{damage:aq.penalty.damage,series:source.stance==='rage'}:null;
- return {left,right,actor,action,damage:follow?Math.max(0,damage-follow.damage):damage,...(follow?{follow}:{}),series,duration:actor==='right'&&q.seven&&action==='super'?1450:series?1450:action==='item'?900:850};
+ return {left,right,actor,action,damage,series,duration:actor==='right'&&q.seven&&action==='super'?1450:series?1450:action==='item'?900:850};
 }
 const images=new Map();
 function load(url){if(images.has(url))return images.get(url);while(images.size>=8)images.delete(images.keys().next().value);const p=new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>{images.delete(url);resolve(null);};img.src=url;});images.set(url,p);return p;}
@@ -356,10 +359,10 @@ function mount(canvas,s,replay,onDone,ending=null){if(!canvas?.getContext)return
  styles.forEach((style,i)=>{
   const fighter=i===0?left:right;
   const acting=replay?.actor===(i===0?'left':'right');
-  const a=acting?replay.action:fighter.guard?'guard':'idle';
+  const a=acting?replay.action:resting(fighter)?'tired':fighter.guard?'guard':'idle';
   const f=pose(style.id,null,a,.5);
   if(style.extraPins||style.poses?.[f])paths[6+i]=style.support;
-  if(ending?.loser===(i===0?'left':'right')||(acting?typeof f==='number':replay?.damage>0))paths[4+i]=style.motion;
+  if(ending?.loser===(i===0?'left':'right')||(typeof f==='number'||(!acting&&replay?.damage>0)))paths[4+i]=style.motion;
  });
  const waiting=setTimeout(()=>{if(!dead){canvas.setAttribute('aria-label','Загрузка спрайтов. Проверьте соединение.');}},3000);
  function begin(){if(dead||began)return;began=true;let hitShown=false;
@@ -370,12 +373,12 @@ function mount(canvas,s,replay,onDone,ending=null){if(!canvas?.getContext)return
  const layout=stageLayout(w,h,true,styles),{size,floor}=layout,impact=.48,activeHit=replay&&replay.damage>0&&p>=impact&&p<.95;
  const stage=canvas.closest('.ex-stage-v8');if(!hitShown&&replay?.damage>0&&p>=impact){showHit(stage,replay);hitShown=true;}if(stage)stage.dataset.impact=activeHit&&!reduced&&replay.action==='super'?'true':'false';
  [left,right].forEach((fighter,i)=>{const side=i===0?'left':'right',acting=replay?.actor===side,receiving=replay&&replay.actor!==side&&activeHit;
- const fallen=ending?.loser===side;const a=fallen?'hurt':acting?replay.action:fighter.guard?'guard':receiving?'hurt':'idle';let phase=fallen?.99:acting?p:receiving?(p-impact)/(.95-impact):0;
+ const fallen=ending?.loser===side;const a=fallen?'hurt':acting?replay.action:receiving&&!fighter.guard?'hurt':resting(fighter)?'tired':fighter.guard?'guard':'idle';let phase=fallen?.99:acting?p:receiving?(p-impact)/(.95-impact):0;
  if(acting&&replay.series)phase=Math.min(.999,(p*5)%1);
  const style=styles[i],bodySize=fighterSize(style,size);
  const move=acting&&!reduced&&['attack','qi','skill','super'].includes(a)?Math.sin(phase*Math.PI)*size*contactLunge(style):0;
  const x=layout[side]+(i===0?1:-1)*move+(receiving&&!reduced?Math.sin(p*70)*3:0);
- const aura=auraFrame(fighter.stance||'bal',reduced?0:now);if(!fighter.noQi&&right.art!=='silence')tile(textures[2],aura.col,aura.row,6,3,x,floor+bodySize*.24,bodySize*.95,false,.72);
+ const aura=auraFrame(fighter.stance||'bal',reduced?0:now);if(!resting(fighter)&&!fighter.noQi&&right.art!=='silence')tile(textures[2],aura.col,aura.row,6,3,x,floor+bodySize*.24,bodySize*.95,false,.72);
  const f=style.extraPins&&a==='super'&&phase<.30?'raise':pose(style.id,weapon(fighter),a,phase);
  const special=style.poses?.[f]&&textures[6+i];
  const animated=typeof f==='number'&&textures[4+i];
@@ -405,7 +408,7 @@ function mount(canvas,s,replay,onDone,ending=null){if(!canvas?.getContext)return
   }
  }
  if(!textures[i]){ctx.fillStyle='#eee';ctx.font='14px system-ui';ctx.textAlign='center';ctx.fillText(textures[i]===undefined?'Загрузка образа…':'Спрайт недоступен',x,floor-bodySize*.45);}
- if(!ending&&!activeHit&&(fighter.stun||fighter.fatigue)){ctx.fillStyle='#e2c47b';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(fighter.stun?'ОГЛУШЕНИЕ':'УСТАЛОСТЬ',x,Math.max(14,floor-bodySize*.98));}
+ if(!ending&&!activeHit&&resting(fighter)){ctx.fillStyle='#e2c47b';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(resting(fighter).toUpperCase(),x,Math.max(14,floor-bodySize*.98));}
 
  });
  // Composite the impact over both fighters, at the height of the actual strike.
