@@ -48,12 +48,12 @@ function migrateLooks(s){
  };
  s.party.forEach((h,i)=>{h.skin??=25+i;fix(h);});
  for(const t of s.tournaments){
-  if(t.participants)assignFaces(t);
+  if(t.circuit)continue;if(t.participants)assignFaces(t);
   for(const p of t.participants||[])fix(p.fighter);
  }
  const q=s.quest;
  if(!q)return;
- const tour=s.tournaments.find(t=>t.id===q.tournamentId);
+ if(q.teams){teamBind(q);return}const tour=s.tournaments.find(t=>t.id===q.tournamentId);if(tour?.circuit)return;
  for(const [i,p] of (q.entrants||[]).entries()){
   const source=p.human!=null?s.party[p.human]:tour?.participants.find(x=>x.id===p.id)?.fighter;
   fix(p.fighter,source);fix(q.templates?.[i],source);fix(q.duel?.[i],source);
@@ -695,7 +695,14 @@ function activity(s,kind,value,rng=Math.random){if(s.quest||s.weekPhase==='prepa
 function initSeasonCalendar(s){if(Array.isArray(s.seasonStarts)&&s.seasonStarts.length)return s.seasonStarts;const by=new Map([[1,1]]);for(const h of (s.history||[]).slice().reverse())if(Number.isInteger(h.season)&&h.title==='Сезон '+h.season&&Number.isInteger(h.day))by.set(h.season+1,Math.min(s.week||1,h.day));if((s.season||1)>1&&!by.has(s.season))by.set(s.season,s.week||1);return s.seasonStarts=[...by].map(([season,week])=>({season,week})).sort((a,b)=>a.season-b.season);}
 function calendarDate(s,week=s.week||s.day||1){const starts=initSeasonCalendar(s);const last=starts.filter(x=>x.week<=week).at(-1)||starts[0];return {season:last.season,week:Math.max(1,week-last.week+1)};}
 function nextSeason(s){if((s.tournaments||[]).some(t=>['registration','active'].includes(t.status)))throw Error('Сначала завершите зарегистрированные турниры');if(s.quest||s.registration||s.weekPhase==='preparation')throw Error('Сначала завершите задание и вернитесь на базу');const season=s.season||1;s.history.unshift({day:s.day,season,title:'Сезон '+season,result:'Сезон завершён: временное влияние сброшено',balance:{...(s.worldBalance||{bureau:0,corporations:0,underground:0})},worldShift:s.worldShift||0});initSeasonCalendar(s);if(s.career)nextDay(s);s.season=season+1;s.seasonStarts.push({season:s.season,week:s.week||1});s.worldShift=0;s.worldBalance={bureau:0,corporations:0,underground:0};board(s);return s;}
-function nextDay(s){if((s.tournaments||[]).some(t=>['registration','active'].includes(t.status)&&t.due<=s.week))throw Error('Сначала завершите турниры недели');if(s.weekPhase==='preparation')throw Error('Закончите подготовку');if(s.quest)throw Error('Завершите операцию');s.day++;s.week=(s.week||1)+1;if(s.career)s.weekOpening=s.week;s.party.forEach(h=>refreshMeals(h,s.week));settleDeposits(s);mallStock(s);weeklyNews(s);s.party.forEach(h=>{if(h.fameBuff?.until<s.week)h.fameBuff=null;if(h.sanction?.until<s.week)h.sanction=null;});s.weekPhase='actions';if(s.career)s.view='room';s.party.forEach(h=>{h.actions=3;h.weekDone=false;h.location='home';if(h.hp>0)h.hp=Math.min(stats(h).hp,h.hp+30);});if(!s.quest){board(s);if(!s.shop||s.shop.day!==s.day)shopStock(s);}return s;}
+function nextDay(s){if((s.tournaments||[]).some(t=>['registration','active'].includes(t.status)&&t.due<=s.week))throw Error('Сначала завершите турниры недели');if(s.weekPhase==='preparation')throw Error('Закончите подготовку');if(s.quest)throw Error('Завершите операцию');s.day++;s.week=(s.week||1)+1;if(s.career){
+ const date=calendarDate(s);
+ if(date.week>44){
+  s.history.unshift({day:s.day,season:date.season,title:'Сезон '+date.season,result:'Сезон завершён',balance:{...s.worldBalance},worldShift:s.worldShift||0});
+  s.season=date.season+1;s.seasonStarts.push({season:s.season,week:s.week});s.worldShift=0;s.worldBalance={bureau:0,corporations:0,underground:0};
+ }
+ s.weekOpening=s.week;
+}s.party.forEach(h=>refreshMeals(h,s.week));settleDeposits(s);mallStock(s);weeklyNews(s);s.party.forEach(h=>{if(h.fameBuff?.until<s.week)h.fameBuff=null;if(h.sanction?.until<s.week)h.sanction=null;});s.weekPhase='actions';if(s.career)s.view='room';s.party.forEach(h=>{h.actions=3;h.weekDone=false;h.location='home';if(h.hp>0)h.hp=Math.min(stats(h).hp,h.hp+30);});if(!s.quest){board(s);if(!s.shop||s.shop.day!==s.day)shopStock(s);}return s;}
 function addCons(h,id,qty=1){for(let i=0;i<qty;i++)h.storage.push(id);}
 function buyCons(s,id,quantity=1){const h=baseHero(s),c=CONSUMABLES.find(x=>x.id===id);if(!c)throw Error('Нет такого товара');if(!Number.isInteger(quantity)||quantity<1||quantity>10)throw Error('Количество: от 1 до 10');const price=Math.round(c.price*mods(s).coins)*quantity;spend(s,h,price);addCons(h,id,quantity);return s;}
 function buyWeapon(s,i){if(s.quest)throw Error('Магазин доступен только на базе');const h=s.party[s.active];const item=s.shop.weapons[i];if(!item)throw Error('Уже продано');const price=Math.round(WEAPON_PRICE[item.tier]*mods(s).coins);spend(s,h,price);h.bag.push(item);s.shop.weapons.splice(i,1);return s;}
@@ -707,7 +714,7 @@ function consume(s,h,e,id,rng){
  const q=s.quest,it=CONSUMABLES.find(c=>c.id===id),err=blockedItem(h,id);
  if(err)throw Error(err);
  if(q.tournamentMatch){
-  const owner=q.entrants[q.side].human;
+  const owner=q.teams?h.owner:q.entrants[q.side].human;
   if(owner!=null){
    const bag=s.party[owner].pack,i=bag.indexOf(id);
    if(i<0)throw Error('Предмет уже потрачен');bag.splice(i,1);
@@ -715,7 +722,7 @@ function consume(s,h,e,id,rng){
   h.guard=0;
  }
  h.pack.splice(h.pack.indexOf(id),1);
- if(q.tournamentMatch)q.templates[q.side].pack=h.pack.slice();
+ if(q.teams)q.lineups[q.side][q.positions[q.side]].pack=h.pack.slice();else if(q.tournamentMatch)q.templates[q.side].pack=h.pack.slice();
  q.penalty=null;q.fx={kind:'item'};
  log(q,h.name+' использует «'+it.name+'».');
  const f=h.effects,max=stats(h).hp;
@@ -753,7 +760,15 @@ function useCons(s,idx,id,rng=Math.random){
 }
 function evacuate(s){const q=s.quest;q.stage='defeat';q.reason='Эвакуация по экстренному вызову: рюкзаки и снаряжение сохранены.';q.turn='none';return s;}
 function equip(s,i){const h=s.party[s.active],item=h.bag[i];if(!item)throw Error('Предмет не найден');if(item.consumable)throw Error('Расходники не надеваются');if(s.quest)throw Error('Нельзя менять снаряжение во время контракта');h.bag.splice(i,1);h.bag.push(item.slot==='weapon'?h.weapon:h.jacket);if(item.slot==='weapon')h.weapon=item;else h.jacket=item;h.hp=Math.min(h.hp,stats(h).hp);return s;}
-function migrate(s){if(!s||!Array.isArray(s.party)||s.party.length<1||s.party.length>6)throw Error('Некорректное сохранение');if(s.version>VERSION)throw Error('Нужна новая версия игры');s.region=({Россия:'Север',Китай:'Азия'})[s.region]||s.region;s.week=s.week||s.day||1;s.weekPhase=s.weekPhase||'actions';s.registration=s.registration||null;s.stones=s.stones||0;s.cups=s.cups||[];s.lore=s.lore||[];s.worldShift=s.worldShift||0;s.season=s.season||1;initSeasonCalendar(s);s.worldBalance=s.worldBalance||{bureau:0,corporations:0,underground:0};s.mode=s.mode||'hotseat';s.party.forEach(h=>{h.roleSkills=normalizeRoles(h.roleSkills||defaultRoles());h.license=h.license||'C';h.rating=h.rating||0;h.fameBuff=h.fameBuff||null;h.sanction=h.sanction||null;h.storage=h.storage||[];h.pack=h.pack||[];h.capacity=h.capacity||1;h.fame=h.fame||0;h.effects=h.effects||{};h.skill=h.skill||{eff:'stun',name:'Сотрясающий удар',icon:'⚡'};h.ultimate=h.ultimate||{name:'Спектральный разлом',icon:'✹'};(h.bag||[]).filter(x=>x.consumable).forEach(x=>addCons(h,x.consumable,x.qty||1));h.bag=(h.bag||[]).filter(x=>!x.consumable);h.storage=h.storage.map(id=>id==='qi'?'stab':id);h.pack=h.pack.map(id=>id==='qi'?'stab':id);});if(!s.shop)shopStock(s);if(s.quest){const q=s.quest;q.squad=q.squad||s.party.map((_,i)=>i);q.acted=q.acted||[];q.drops=q.drops||[];q.log=q.log||[];q.type=q.type||'hunt';if(q.kind==='bureau'&&q.rank===0&&!q.bricks&&!['complete','defeat'].includes(q.stage)){q.bricks=[{kind:'errand'}];q.brickIndex=0;q.stage='errand';q.turn='none';}else if(q.stage==='clue')situation(s);}s.party.forEach(h=>{h.storage=h.storage.map(migrateItem);h.pack=h.pack.map(migrateItem);});s.news=s.news||[];s.npcState=s.npcState||{};migrateMissionCast(s);tournamentState(s);migrateLooks(s);refreshHandles(s);s.party.forEach(h=>h.trophies=h.trophies||[]);if(s.version<6){if(s.quest?.missionId==='c2'&&!s.quest.cargo&&!s.quest.storyNodes){s.quest.storyNodes=JSON.parse(JSON.stringify(WORLD.legacyMissions.c2.nodes));}s.board=(s.board||[]).map(o=>o.missionId==='c2'?campaignOffer('c2'):o);if(s.registration?.offer.missionId==='c2')s.registration.offer=campaignOffer('c2');}cityState(s);if(s.version<7&&!s.quest&&['city','board','shop','cafe','club','lore','tournaments','prepare'].includes(s.view))s.party[s.active].location='city';normalizeActive(s);if(s.career)s.party.forEach(syncCareer);s.version=VERSION;return s;}
+function migrate(s){if(!s||!Array.isArray(s.party)||s.party.length<1||s.party.length>6)throw Error('Некорректное сохранение');if(s.version>VERSION)throw Error('Нужна новая версия игры');s.region=({Россия:'Север',Китай:'Азия'})[s.region]||s.region;s.week=s.week||s.day||1;s.weekPhase=s.weekPhase||'actions';s.registration=s.registration||null;s.stones=s.stones||0;s.cups=s.cups||[];s.lore=s.lore||[];s.worldShift=s.worldShift||0;s.season=s.season||1;initSeasonCalendar(s);s.worldBalance=s.worldBalance||{bureau:0,corporations:0,underground:0};s.mode=s.mode||'hotseat';s.party.forEach(h=>{h.roleSkills=normalizeRoles(h.roleSkills||defaultRoles());h.license=h.license||'C';h.rating=h.rating||0;h.fameBuff=h.fameBuff||null;h.sanction=h.sanction||null;h.storage=h.storage||[];h.pack=h.pack||[];h.capacity=h.capacity||1;h.fame=h.fame||0;h.effects=h.effects||{};h.skill=h.skill||{eff:'stun',name:'Сотрясающий удар',icon:'⚡'};h.ultimate=h.ultimate||{name:'Спектральный разлом',icon:'✹'};(h.bag||[]).filter(x=>x.consumable).forEach(x=>addCons(h,x.consumable,x.qty||1));h.bag=(h.bag||[]).filter(x=>!x.consumable);h.storage=h.storage.map(id=>id==='qi'?'stab':id);h.pack=h.pack.map(id=>id==='qi'?'stab':id);});if(!s.shop)shopStock(s);if(s.quest){const q=s.quest;q.squad=q.squad||s.party.map((_,i)=>i);q.acted=q.acted||[];q.drops=q.drops||[];q.log=q.log||[];q.type=q.type||'hunt';if(q.kind==='bureau'&&q.rank===0&&!q.bricks&&!['complete','defeat'].includes(q.stage)){q.bricks=[{kind:'errand'}];q.brickIndex=0;q.stage='errand';q.turn='none';}else if(q.stage==='clue')situation(s);}s.party.forEach(h=>{h.storage=h.storage.map(migrateItem);h.pack=h.pack.map(migrateItem);});s.news=s.news||[];s.npcState=s.npcState||{};migrateMissionCast(s);tournamentState(s);
+ if(s.career){
+  const current=calendarDate(s);
+  for(let offset=44;offset<current.week;offset+=44){
+   s.season=current.season+offset/44;
+   s.seasonStarts.push({season:s.season,week:s.week-current.week+1+offset});
+  }
+ }
+ migrateLooks(s);refreshHandles(s);s.party.forEach(h=>h.trophies=h.trophies||[]);if(s.version<6){if(s.quest?.missionId==='c2'&&!s.quest.cargo&&!s.quest.storyNodes){s.quest.storyNodes=JSON.parse(JSON.stringify(WORLD.legacyMissions.c2.nodes));}s.board=(s.board||[]).map(o=>o.missionId==='c2'?campaignOffer('c2'):o);if(s.registration?.offer.missionId==='c2')s.registration.offer=campaignOffer('c2');}cityState(s);if(s.version<7&&!s.quest&&['city','board','shop','cafe','club','lore','tournaments','prepare'].includes(s.view))s.party[s.active].location='city';normalizeActive(s);if(s.career)s.party.forEach(syncCareer);s.version=VERSION;return s;}
 function autoStep(s,rng=Math.random){if(s.quest?.tournamentMatch){if(s.quest.stage!=='battle')return false;return duelAuto(s,rng);}const q=s.quest;if(!q||q.stage!=='battle')return false;if(q.turn==='boss')return boss(s,rng);const h=alive(s).find(x=>!q.acted.includes(s.party.indexOf(x)));if(!h){q.turn='boss';return true;}s.active=s.party.indexOf(h);h.stance='bal';if((h.stun||h.effects.seal)&&!h.quickSpent&&h.pack.includes('neut')){useCons(s,s.active,'neut');return true;}if(h.effects.seal)return action(s,h.qi>=20?'qi':'attack',rng);if(q.enemy.objects>0&&['regen','nodes'].includes(q.enemy.mechanic)&&q.round%2===1){attackObject(s,rng);return true;}if(!h.quickSpent&&!h.stun&&h.hp<stats(h).hp*.35&&h.pack.includes('med')){useCons(s,s.active,'med');return true;}if(!h.quickSpent&&!h.stun&&q.round===1&&h.pack.includes('smoke')&&!q.enemy.smoke){useCons(s,s.active,'smoke');return true;}if(!h.quickSpent&&!h.stun&&!h.noQi&&h.qi<20&&h.pack.includes('stab')){useCons(s,s.active,'stab');return true;}const refresh=freshSkill(h,q.enemy);return action(s,!h.ult&&h.qi>=70?'super':h.qi>=25&&refresh?'skill':h.qi>=45?'qi':'attack',rng);}
 function useItem(s,index){const h=s.party[s.active],id=h.pack[index];if(!id)throw Error('Нет предмета');const q=s.quest;if(q&&q.stage!=='battle'){if(!q.squad.includes(s.active)||h.hp<=0)throw Error('Герой не участвует');if(id!=='smoke'||!['storyChoice','storyResult'].includes(q.stage)||q.preSmoke!=null)throw Error('Предмет применяется в бою; дым можно подготовить перед боем');q.preSmoke=s.active;h.pack.splice(index,1);return s;}return useCons(s,s.active,id);}
 /* Campaign transitions v4. One roll per scene, no implicit rerolls. */
@@ -1153,13 +1168,218 @@ function startIntroduction(s,rng=Math.random){
 function upcomingMatch(s,idx=s.active){
  const list=(s.tournaments||[]).filter(t=>['registration','active'].includes(t.status)&&t.entries.includes(idx)).sort((a,b)=>a.due-b.due||Number(b.immediate)-Number(a.immediate));
  for(const t of list){
-  const p=t.participants.find(p=>p.human===idx),m=p&&TOURNAMENTS.pending(t).find(m=>m.a===p.id||m.b===p.id);
+  const p=t.participants.find(p=>p.human===idx||p.members?.some(m=>m.human===idx)),m=p&&TOURNAMENTS.pending(t).find(m=>m.a===p.id||m.b===p.id);
   if(m)return {name:t.name,week:t.due,opponent:TOURNAMENTS.participant(t,m.a===p.id?m.b:m.a)?.name,tid:t.id,mid:m.id,ready:t.status==='active'&&t.due<=s.week&&(t.immediate||s.weekPhase==='tournaments')};
   if(t.status==='registration'||t.status==='active')return {name:t.name,week:t.due,ready:false};
  }return null;
 }
 function processImmediate(s,t,rng=Math.random){let guard=0;while(t.status==='active'&&guard++<20){for(const m of TOURNAMENTS.pending(t)){const a=TOURNAMENTS.participant(t,m.a),b=TOURNAMENTS.participant(t,m.b);if(a.human!=null||b.human!=null)continue;const power=h=>stats(h).hp*stats(h).damage,pa=power(a.fighter),pb=power(b.fighter);while(m.status==='pending')TOURNAMENTS.mapResult(t,m.id,rng()<pa/(pa+pb)?m.a:m.b);}if(TOURNAMENTS.pending(t).length)break;TOURNAMENTS.progress(t);}rewardTournament(s,t);return s;}
 
+const circuits={
+ elite:{name:'Пояс элитного дивизиона',every:1,n:1,size:16,power:25},
+ duo:{name:'Чемпионы Дуо',every:1,n:2,size:8,power:42},
+ trio:{name:'Чемпионы Трио',every:1,n:3,size:8,power:42},
+ first:{name:'Пояс первого дивизиона',every:3,n:1,size:16,power:55},
+ absolute:{name:'Пояс абсолютного чемпиона',every:5,n:1,size:20,power:78},
+ league2:{name:'Лига 2×2',start:4,n:2,size:100,power:60},
+ league3:{name:'Лига 3×3',start:14,n:3,size:100,power:60},
+ cup2:{name:'Чемпионат 2×2',start:17,n:2,size:16,power:60},
+ cup3:{name:'Чемпионат 3×3',start:26,n:3,size:16,power:60}
+};
+function circuitDue(s,k){
+ const c=circuits[k],w=calendarDate(s).week;
+ return s.week+(c.every?(c.every-s.week%c.every)%c.every:(c.start-w+44)%44);
+}
+function bookCircuit(s,k,ids){
+ const c=circuits[k];
+ if(!s.career||!c||s.quest||s.weekPhase!=='actions'||!ids.length||ids.length>c.n||new Set(ids).size!==ids.length)throw Error('Проверьте состав');
+ const due=circuitDue(s,k);
+ if(s.tournaments?.some(t=>t.kind===k&&t.status==='active'))throw Error('Турнир уже идёт');
+ const booked=s.bookings??=[];
+ if(ids.some(i=>!Number.isInteger(i)||!s.party[i]?.actions||s.party[i].actions<1||s.belts?.[k]?.members.some(m=>m.human===i)||booked.some(b=>b.k===k&&b.ids.includes(i))))throw Error('Проверьте действия и текущую заявку бойца');
+ if(booked.filter(b=>b.k===k).length>=c.size)throw Error('Нет мест');
+ booked.push({k,due,ids:ids.slice()});ids.forEach(i=>s.party[i].actions--);
+}
+function launchCircuits(s,rng){
+ const list=tournamentState(s);
+ for(const [k,c] of Object.entries(circuits)){
+  if(circuitDue(s,k)!==s.week||list.some(t=>t.kind===k&&t.startWeek===s.week))continue;
+  const bookings=(s.bookings||[]).filter(b=>b.k===k&&b.due<=s.week);
+  const belt=s.belts?.[k],entries=bookings.flatMap(b=>b.ids).concat(belt?.members.flatMap(m=>m.human==null?[]:[m.human])||[]);
+  const t={id:'t'+(++s.tournamentSeq),circuit:true,name:c.name,kind:k,entries,participants:[],matches:[],status:'active',startWeek:s.week,due:s.week,phase:'seed',round:0};
+  const pool=handles(),used=new Set([...s.party,...(belt?.members||[])].map(h=>h.name));let j=Math.floor(rng()*pool.length);
+  function squad(ids=[],defending=false){
+   const seed=t.participants.length;
+   const members=defending&&belt?belt.members:Array.from({length:c.n},(_,i)=>{
+    const human=ids[i]??null;
+    if(human!=null)return {human,name:s.party[human].name,rating:s.party[human].rating||0};
+    while(used.has(pool[j%pool.length]))j++;
+    const name=pool[j++%pool.length];used.add(name);
+    const strength=Math.min(100,c.power+Math.floor(rng()*18)+(defending?5:0));
+    return {name,human,strength,rating:strength*22+200,look:j%lookIds.length,roll:Math.floor(rng()*10000000)};
+   });
+   const p={id:'p'+seed,seed,name:members.map(m=>m.name).join(' / '),members,human:members.find(m=>m.human!=null)?.human??null,rating:members.reduce((n,m)=>n+m.rating,0)/c.n};
+   t.participants.push(p);return p.id;
+  }
+  t.field=Array.from({length:c.size},(_,i)=>squad(bookings[i]?.ids));
+  if(c.every)t.holder=squad([],true);
+  for(let i=c.size-1;i>0;i--){const a=Math.floor(rng()*(i+1));[t.field[i],t.field[a]]=[t.field[a],t.field[i]];}
+  list.push(t);
+ }
+ for(let i=list.length-1;i>=0;i--){
+  const t=list[i];if(t.circuit&&t.status==='complete'&&!t.entries.length&&t.startWeek<s.week-6&&list.some(x=>x.kind===t.kind&&x.startWeek>t.startWeek&&x.status==='complete'))list.splice(i,1);
+ }
+ s.bookings=(s.bookings||[]).filter(b=>b.due>s.week);
+}
+function circuitRows(t){
+ const rows=TOURNAMENTS.table(t,t.sw,'swiss');
+ for(const r of rows)r.wins+=Number(t.byes?.includes(r.id)||false);
+ for(const r of rows)r.bh=r.opponents.reduce((n,id)=>n+rows.find(x=>x.id===id).wins,0);
+ return rows.sort((a,b)=>b.wins-a.wins||b.bh-a.bh||a.seed-b.seed);
+}
+function circuitStage(s,t){
+ const k=t.kind,league=k.startsWith('league'),prev=t.phase,round=++t.round,won=t.matches.filter(m=>m.round===round-1).map(m=>m.winner);
+ function add(stage,a,b,bo,group=null){
+  t.phase=stage;t.matches.push({id:t.id+'m'+t.matches.length,a,b,bo,stage,round,group,maps:[],score:[0,0],winner:null,status:'pending'});
+ }
+ function pair(stage,ids,bo){for(let i=0;i<ids.length/2;i++)add(stage,ids[i],ids[ids.length-1-i],bo)}
+ if(prev==='seed'&&k==='absolute'){
+  t.pools=Array.from({length:4},(_,g)=>t.field.slice(g*5,g*5+5));
+  for(let leg=0;leg<2;leg++)t.pools.forEach((g,i)=>g.forEach((a,j)=>g.slice(j+1).forEach(b=>add('groups',leg?b:a,leg?a:b,1,i))));
+  return;
+ }
+ if(prev==='groups'){
+  t.due=t.startWeek+1;t.top=[];
+  t.pools.forEach((g,i)=>{const [a,b,c]=TOURNAMENTS.table(t,g,'groups',i);t.top.push(a.id);add('playin',b.id,c.id,3,i)});return;
+ }
+ if(league&&(prev==='seed'||prev==='qual1')){
+  const rate=id=>TOURNAMENTS.participant(t,id).rating;
+  pair(prev==='seed'?'qual1':'qual2',(prev==='seed'?t.field:won).slice().sort((a,b)=>rate(b)-rate(a)),1);return;
+ }
+ if(prev==='qual2'||prev==='seed'&&k==='first'){t.sw=league?won:t.field;t.byes=[];t.swRound=0}
+ if(t.sw&&['qual2','seed','swiss'].includes(prev)){
+  const rows=circuitRows(t),ids=rows.map(r=>r.id);
+  if(t.swRound<5){
+   if(league)t.due=t.startWeek+3;
+   t.swRound++;
+   if(ids.length%2){const bye=ids.slice().reverse().find(x=>!t.byes.includes(x));ids.splice(ids.indexOf(bye),1);t.byes.push(bye)}
+   function pairSwiss([a,...rest]){
+    if(!a)return [];
+    const met=rows.find(r=>r.id===a).opponents;
+    for(const b of rest)if(!met.includes(b)){const tail=pairSwiss(rest.filter(x=>x!==b));if(tail)return [[a,b],...tail]}
+   }
+   for(const [a,b] of pairSwiss(ids))add('swiss',a,b,1,t.swRound);return;
+  }
+  const n=league?4:2;t.top=ids.slice(0,n);pair('playin',ids.slice(n,n*3),1);
+  if(league)t.due=t.startWeek+5;return;
+ }
+ if(prev==='playin'){
+  if(league)t.due=t.startWeek+6;
+  t.top.forEach((a,i)=>add(t.top.length===2?'semi':'quarter',a,won[k==='absolute'?i^1:won.length-1-i],3));return;
+ }
+ if(prev==='final'&&t.holder){t.challenger=won[0];add('title',won[0],t.holder,3);return}
+ if(prev==='title'||prev==='final'){
+  t.status='complete';t.paid=true;t.winner=won[0];const p=TOURNAMENTS.participant(t,t.winner);
+  if(t.holder)(s.belts??={})[k]={name:p.name,members:p.members,week:s.week};
+  for(const m of p.members)if(m.human!=null)(s.party[m.human].trophies??=[]).push({name:t.name,week:s.week});
+  return;
+ }
+ const ids=prev==='seed'?t.field:won,stage=({16:'last16',8:'quarter',4:'semi',2:'final'})[ids.length];
+ if(league)t.due=t.startWeek+(ids.length===4?7:8);
+ pair(stage,ids,league||k==='elite'&&ids.length===2?5:3);
+}
+function advanceCircuit(s,t,rng){
+ while(t.status==='active'&&t.due<=s.week){
+  for(const m of TOURNAMENTS.pending(t)){
+   const a=TOURNAMENTS.participant(t,m.a),b=TOURNAMENTS.participant(t,m.b);
+   if(a.human!=null||b.human!=null)continue;
+   if(t.kind==='duo'||t.kind==='trio'){
+    const sim={...s,tournaments:[t]};
+    openArena(sim,t,m,[a,b]);
+    while(m.status==='pending'){
+     while(sim.quest.stage==='battle')duelAuto(sim,rng);
+     if(m.status==='pending')startTournamentMap(sim);
+    }
+   }else while(m.status==='pending'){
+    let x=0,y=0;
+    while(x<a.members.length&&y<b.members.length){
+     if(rng()<1/(1+10**((b.members[y].rating-a.members[x].rating)/900)))y++;else x++;
+    }
+    TOURNAMENTS.mapResult(t,m.id,x===a.members.length?m.b:m.a);
+   }
+  }
+  if(TOURNAMENTS.pending(t).length)return;
+  circuitStage(s,t);
+ }
+}
+function circuitFace(m){const skin=lookIds[m.look];return {skin,portrait:catalog.resolve(skin,null,m.roll%180+skin).portrait}}
+function circuitFighter(s,m){
+ if(m.human!=null)return {...s.party[m.human],owner:m.human};
+ let r=m.roll;const rng=()=>((r=Math.imul(r,1664525)+1013904223>>>0)/4294967296);
+ const f=tournamentNpc(m.strength>=65?'regional':m.strength>=40?'semi':'rookie',r%180,rng,lookIds[m.look]);
+ Object.assign(f,{name:m.name,strength:m.strength,rating:m.rating,owner:null});f.license=careerRank(f);return f;
+}
+function arenaFighter(h,relay){
+ const f=JSON.parse(JSON.stringify(h));resetFighter(f);
+ if(relay)f.qi=100;
+ f.maxHp=stats(f).hp;f.armor=stats(f).defense;f.bleed=0;f.stunUsed=0;return f;
+}
+function relayTurn(s){
+ const q=s.quest;
+ let h=q.duel[q.side];
+ if(q.duel.every(f=>f.hp>0))tickDuelStatus(q,h,q.duel[1-q.side]);
+ if(q.duel.some(f=>f.hp<=0)||q.steps>=300){
+  const [a,b]=q.duel;
+  const loser=a.hp/a.maxHp===b.hp/b.maxHp?q.side:Number(a.hp/a.maxHp>b.hp/b.maxHp);
+  q.duel[loser].hp=0;
+  log(q,q.duel[loser].name+' · Выбыл');
+  if(q.positions[loser]+1>=q.teams[loser].length)return finishTournamentMap(s,1-loser);
+  q.positions[loser]++;
+  q.positions.forEach((pos,i)=>{q.teams[i][pos]=arenaFighter(q.lineups[i][pos],true)});
+  q.steps=0;q.round=1;q.penalty=null;q.side=loser;
+  teamBind(q);openingBarrier(q);
+  log(q,q.duel[1-loser].name+' остаётся. Выходит '+q.duel[loser].name+'.');
+  h=q.duel[q.side];
+ }
+ q.enemy=q.duel[1-q.side];q.turn=h.owner==null?'boss':'party';
+ if(h.owner!=null)s.active=h.owner;
+ return true;
+}
+function teamBind(q){
+ q.duel=q.teams.map((team,i)=>team[q.positions[i]]);
+ q.enemy=q.duel[1-q.side];
+}
+function teamTurn(s){
+ const q=s.quest;
+ if(q.relay)return relayTurn(s);
+ for(;;){
+  for(const team of q.teams)for(const f of team)if(f.hp<=0&&!f.out){
+   f.out=true;f.hp=0;log(q,f.name+' · Выбыл');
+  }
+  const i=q.side,j=1-i;
+  const hp=q.teams.map(team=>team.reduce((v,f)=>v+Math.max(0,f.hp)/f.maxHp,0));
+  if(!hp[0]||!hp[1]||q.steps>=600)return finishTournamentMap(s,hp[0]===hp[1]?j:Number(hp[1]>hp[0]));
+  const live=(side,idx)=>{const team=q.teams[side];while(team[idx].hp<=0)idx=(idx+1)%team.length;return idx};
+  q.positions[i]=live(i,q.cursor[i]);
+  q.positions[j]=q.order[j].find(x=>q.teams[j][x].hp>0)??live(j,0);
+  teamBind(q);
+  const h=q.duel[i];q.turn=h.owner==null?'boss':'party';
+  if(h.owner!=null)s.active=h.owner;
+  tickDuelStatus(q,h,q.enemy);
+  if(h.hp>0)return true;
+  q.cursor[i]=(q.positions[i]+1)%q.teams[i].length;
+ }
+}
+function teamStep(s,quick){
+ const q=s.quest,i=q.side,h=q.duel[i],e=q.duel[1-i];
+ if(quick&&h.hp>0&&e.hp>0)return true;
+ if(!quick&&h.hp>0)detonate(h,q);
+ if(h.hp>0)endDuelResponse(h,e);
+ q.order[i]=[q.positions[i],...q.order[i].filter(n=>n!==q.positions[i])];
+ q.cursor[i]=(q.positions[i]+1)%q.teams[i].length;
+ q.side=1-i;q.round=Math.floor(++q.steps/2)+1;
+ teamTurn(s);return true;
+}
 function tournamentState(s){s.tournaments=s.tournaments||[];s.tournamentSeq=s.tournamentSeq||0;return s.tournaments;}
 function createTournament(s,options={}){if(s.quest||s.weekPhase!=='actions')throw Error('Создание доступно во время недельных действий');tournamentState(s);const t=TOURNAMENTS.create('custom',options,s.week,'t'+(++s.tournamentSeq));s.tournaments.push(t);s.view='tournaments';return t.id;}
 function joinTournament(s,key,idx){if(s.quest||s.weekPhase!=='actions')throw Error('Запись закрыта до следующей недели');if(!Number.isInteger(idx)||!s.party[idx])throw Error('Выберите героя');const h=s.party[idx];if(s.career&&h.actions<1)throw Error('Запись требует 1 действие');const list=tournamentState(s);let t=list.find(t=>t.id===key);if(!t&&TOURNAMENTS.PRESETS[key]){t=list.find(t=>t.kind===key&&t.startWeek===s.week&&t.status==='registration');if(!t){t=TOURNAMENTS.create(key,{},s.week,'t'+(++s.tournamentSeq));list.push(t);}}if(!t||t.status!=='registration'||t.startWeek!==s.week)throw Error('Запись недоступна');if(t.entries.includes(idx))throw Error('Герой уже записан');if(t.entries.length>=t.size)throw Error('Все места заняты');t.entries.push(idx);if(s.career){h.actions--;t.singleWeek=true;if(TOURNAMENTS.WEEKLY_PRIZES[t.kind])t.weeklyPrizes=true;}s.view='tournaments';return t.id;}
@@ -1180,26 +1400,43 @@ function tournamentLooks(s,t){
 }
 function tournamentNpc(kind,i,rng,skin){const tier=kind==='regional'?3:kind==='semi'?1:0;const h=hero(signatureNames[i%signatureNames.length],WEAPONS[i%5].id,skin);h.portrait=catalog.resolve(skin,null,i+skin).portrait;h.xp=Math.min(tier,2)*180;h.rating=(kind==='regional'?1800:kind==='semi'?1000:0)+((i*37+53)%240);h.license=careerRank(h);h.weapon=genGear(rng,'weapon',tier,h.weapon.type);h.jacket=genGear(rng,'jacket',tier);h.skill={eff:EFFECTS[i%EFFECTS.length][0],name:EFFECTS[i%EFFECTS.length][1],icon:ICONS[i%ICONS.length]};resetFighter(h);return h;}
 function rewardTournament(s,t){if(t.status!=='complete'||t.paid)return;t.paid=true;const winner=TOURNAMENTS.participant(t,t.winner);if(t.intro){if(winner?.human!=null){const h=s.party[winner.human];if(!h.introWon){h.coins+=500;h.introWon=true;h.license='D';}s.history.unshift({day:s.day,title:t.name,result:'Победа · стартовый бонус 500 крипты',coins:500});}return;}if(t.kind==='ladder'){const player=t.participants.find(p=>p.human!=null),npc=t.participants.find(p=>p.human==null),h=s.party[player.human],won=winner.id===player.id,expect=1/(1+10**((npc.rating-h.rating)/400)),delta=Math.round(40*((won?1:0)-expect)),before=h.rating;ratingChange(h,delta);s.ladderRatings[npc.worldId]=npc.worldId?.startsWith('pro-')?Math.max(2600,Math.min(3199,npc.rating-delta)):Math.min(2599,Math.max(0,npc.rating-delta));s.ladderResult={name:npc.name,won,delta:h.rating-before,rank:careerRank(h)};return;}if(s.career&&t.weeklyPrizes&&TOURNAMENTS.WEEKLY_PRIZES[t.kind]&&t.placements?.length===4){const prizes=TOURNAMENTS.WEEKLY_PRIZES[t.kind],ratings=TOURNAMENTS.WEEKLY_RATING[t.kind];t.payouts=t.placements.map((id,i)=>{const p=TOURNAMENTS.participant(t,id),base=prizes[i];let coins=base,strength=0;if(p.human!=null){const h=s.party[p.human];coins=Math.round(base*mods(s).coins*(h.sanction?.until>=s.week?h.sanction.tournament:1));h.coins+=coins;if(i===0){strength=growStrength(h,t.kind);h.trophies=h.trophies||[];if(t.reward.cup)h.trophies.push({id:t.id,name:'Кубок новичков',region:s.region,week:s.week});}ratingChange(h,ratings[i]);}return {id,name:p.name,place:i+1,coins,rating:ratings[i],strength,human:p.human};});const result=t.payouts.map(p=>p.place+' место: '+p.name+' — '+p.coins+' крипты, +'+p.rating+' рейтинга').join('; ');addNews(s,t.name+' · результаты',result,'interview');s.history.unshift({day:s.day,title:t.name,result,coins:0});return;}if(winner?.human!=null){const h=s.party[winner.human];h.coins+=Math.round(t.reward.coins*mods(s).coins*(h.sanction?.until>=s.week?h.sanction.tournament:1));if(s.career)growStrength(h,t.kind);ratingChange(h,s.career&&t.kind==='local'?0:t.reward.rating);h.trophies=h.trophies||[];if(t.reward.cup)h.trophies.push({id:t.id,name:'Кубок новичков',region:s.region,week:s.week});}addNews(s,t.name+' · результаты',winner.name+' — победитель. '+(t.kind==='custom'?'Пользовательский турнир, без рейтинговой награды.':'Награда: '+t.reward.coins+' крипты'+(s.career&&t.kind==='local'?' (без рейтинга).':' и '+t.reward.rating+' рейтинга.')),'interview');s.history.unshift({day:s.day,title:t.name,result:'Победитель: '+winner.name,coins:0});}
-function prepareTournaments(s,rng=Math.random){if(s.quest)return false;const list=tournamentState(s);for(const t of list){if(t.immediate){if(t.kind==='local'&&!t.paid){t.name='Ежедневный Турнир';t.reward.rating=0;}if(t.status==='active')processImmediate(s,t,rng);continue;}if(t.status==='complete'){rewardTournament(s,t);continue;}if(t.startWeek>s.week||s.career&&s.weekPhase!=='tournaments')continue;if(s.career&&TOURNAMENTS.WEEKLY_PRIZES[t.kind]){t.weeklyPrizes=true;t.singleWeek=true;t.due=Math.min(t.due,s.week);}if(t.status==='registration'){if(!t.entries.length&&t.kind!=='custom'){t.status='cancelled';continue;}let people=t.entries.map(i=>({id:'h'+i,human:i,name:s.party[i].name}));const looks=tournamentLooks(s,t);for(let i=people.length;i<t.size;i++){const fighter=tournamentNpc(t.kind,i,rng,looks[(i-t.entries.length)%looks.length]);if(s.career&&t.kind!=='custom'){const level=t.kind==='regional'?3:t.kind==='semi'?2:1,band=CAREER_LEVELS[level];fighter.rating=band.rating+Math.floor(rng()*200);fighter.strength=Math.round(band.cap*(.65+rng()*.3));fighter.license=careerRank(fighter);fighter.weapon=genGear(rng,'weapon',Math.max(0,level-1),fighter.weapon.type);fighter.jacket=genGear(rng,'jacket',Math.max(0,level-1));resetFighter(fighter);}people.push({id:t.id+'n'+i,human:null,name:fighter.name,fighter});}for(let i=people.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[people[i],people[j]]=[people[j],people[i]];}for(const p of people){const hero=p.human!=null?s.party[p.human]:p.fighter;p.rating=p.rating??hero.rating??0;p.startRank=careerRank({rating:p.rating,strength:hero.strength});}TOURNAMENTS.start(t,people);nameEntrants(s,t);assignFaces(t);}let guard=0;while(t.status==='active'&&t.due<=s.week&&guard++<300){const pending=TOURNAMENTS.pending(t);for(const m of pending){const a=TOURNAMENTS.participant(t,m.a),b=TOURNAMENTS.participant(t,m.b);if(a.human!=null||b.human!=null)continue;const power=h=>{const st=stats(h);return st.hp*st.damage;};const pa=power(a.fighter),pb=power(b.fighter);while(m.status==='pending')TOURNAMENTS.mapResult(t,m.id,rng()<pa/(pa+pb)?m.a:m.b);}if(TOURNAMENTS.pending(t).length)break;TOURNAMENTS.progress(t);}rewardTournament(s,t);}return list.some(t=>t.status==='active'&&t.due<=s.week);}
+function prepareTournaments(s,rng=Math.random){if(s.quest)return false;const list=tournamentState(s);
+ if(s.career&&s.weekPhase==='tournaments')launchCircuits(s,rng);
+ for(const t of list){
+ if(t.circuit){if(s.weekPhase==='tournaments')advanceCircuit(s,t,rng);continue}
+ if(t.immediate){if(t.kind==='local'&&!t.paid){t.name='Ежедневный Турнир';t.reward.rating=0;}if(t.status==='active')processImmediate(s,t,rng);continue;}if(t.status==='complete'){rewardTournament(s,t);continue;}if(t.startWeek>s.week||s.career&&s.weekPhase!=='tournaments')continue;if(s.career&&TOURNAMENTS.WEEKLY_PRIZES[t.kind]){t.weeklyPrizes=true;t.singleWeek=true;t.due=Math.min(t.due,s.week);}if(t.status==='registration'){if(!t.entries.length&&t.kind!=='custom'){t.status='cancelled';continue;}let people=t.entries.map(i=>({id:'h'+i,human:i,name:s.party[i].name}));const looks=tournamentLooks(s,t);for(let i=people.length;i<t.size;i++){const fighter=tournamentNpc(t.kind,i,rng,looks[(i-t.entries.length)%looks.length]);if(s.career&&t.kind!=='custom'){const level=t.kind==='regional'?3:t.kind==='semi'?2:1,band=CAREER_LEVELS[level];fighter.rating=band.rating+Math.floor(rng()*200);fighter.strength=Math.round(band.cap*(.65+rng()*.3));fighter.license=careerRank(fighter);fighter.weapon=genGear(rng,'weapon',Math.max(0,level-1),fighter.weapon.type);fighter.jacket=genGear(rng,'jacket',Math.max(0,level-1));resetFighter(fighter);}people.push({id:t.id+'n'+i,human:null,name:fighter.name,fighter});}for(let i=people.length-1;i>0;i--){const j=Math.floor(rng()*(i+1));[people[i],people[j]]=[people[j],people[i]];}for(const p of people){const hero=p.human!=null?s.party[p.human]:p.fighter;p.rating=p.rating??hero.rating??0;p.startRank=careerRank({rating:p.rating,strength:hero.strength});}TOURNAMENTS.start(t,people);nameEntrants(s,t);assignFaces(t);}let guard=0;while(t.status==='active'&&t.due<=s.week&&guard++<300){const pending=TOURNAMENTS.pending(t);for(const m of pending){const a=TOURNAMENTS.participant(t,m.a),b=TOURNAMENTS.participant(t,m.b);if(a.human!=null||b.human!=null)continue;const power=h=>{const st=stats(h);return st.hp*st.damage;};const pa=power(a.fighter),pb=power(b.fighter);while(m.status==='pending')TOURNAMENTS.mapResult(t,m.id,rng()<pa/(pa+pb)?m.a:m.b);}if(TOURNAMENTS.pending(t).length)break;TOURNAMENTS.progress(t);}rewardTournament(s,t);}return list.some(t=>t.status==='active'&&t.due<=s.week);}
 function finishWeekEvents(s){s.weekPhase='tournaments';s.view='tournaments';if(!prepareTournaments(s))nextDay(s);return s;}
 function finishTournamentWeek(s){if(s.quest||s.weekPhase!=='tournaments')throw Error('Турнирная часть недели ещё не началась');if(prepareTournaments(s))throw Error('Сначала сыграйте назначенные матчи');return nextDay(s);}
-function startTournamentMatch(s,tid,mid){if(s.quest)throw Error('Завершите текущий бой');const t=tournamentState(s).find(t=>t.id===tid),m=t?.matches.find(m=>m.id===mid);if(!t||!(t.immediate?s.weekPhase==='actions':s.weekPhase==='tournaments')||t.status!=='active'||t.due>s.week||m?.status!=='pending')throw Error('Матч недоступен');const entrants=[m.a,m.b].map(id=>TOURNAMENTS.participant(t,id));if(!entrants.some(p=>p.human!=null))throw Error('Матч NPC рассчитывается автоматически');s.quest={kind:'tournament',tournamentId:tid,tournamentMatch:mid,title:t.name,rank:t.kind==='regional'?2:t.kind==='semi'?1:0,squad:entrants.filter(p=>p.human!=null).map(p=>p.human),entrants,templates:entrants.map(p=>JSON.parse(JSON.stringify(p.human==null?p.fighter:s.party[p.human]))),earned:0,log:[],stage:'battle',scene:3};startTournamentMap(s);return s;}
+function startTournamentMatch(s,tid,mid){if(s.quest)throw Error('Завершите текущий бой');const t=tournamentState(s).find(t=>t.id===tid),m=t?.matches.find(m=>m.id===mid);if(!t||!(t.immediate?s.weekPhase==='actions':s.weekPhase==='tournaments')||t.status!=='active'||t.due>s.week||m?.status!=='pending')throw Error('Матч недоступен');const entrants=[m.a,m.b].map(id=>TOURNAMENTS.participant(t,id));if(!entrants.some(p=>p.human!=null))throw Error('Матч NPC рассчитывается автоматически');return openArena(s,t,m,entrants)}
+function openArena(s,t,m,entrants){const tid=t.id,mid=m.id;s.quest={kind:'tournament',tournamentId:tid,tournamentMatch:mid,title:t.name,rank:t.kind==='regional'?2:t.kind==='semi'?1:0,squad:entrants.filter(p=>p.human!=null).map(p=>p.human),entrants,templates:t.circuit?[]:entrants.map(p=>JSON.parse(JSON.stringify(p.human==null?p.fighter:s.party[p.human]))),earned:0,log:[],stage:'battle',scene:3};
+ if(t.circuit){
+  const q=s.quest,teams=entrants.map(p=>p.members.map(m=>circuitFighter(s,m)));
+  q.templates=teams.map(team=>team[0]);q.squad=teams.flat().map(h=>h.owner).filter(i=>i!=null);
+  if(teams[0].length>1){
+   q.lineups=teams;q.relay=t.kind.startsWith('league')||t.kind.startsWith('cup');
+  }
+ }
+ startTournamentMap(s);return s;}
 function tournamentMatch(s){const q=s.quest,t=s.tournaments.find(t=>t.id===q.tournamentId);return {t,m:t.matches.find(m=>m.id===q.tournamentMatch)};}
 function openingBarrier(q){
  const second=q.duel[1-q.side];
  second.effects.barrier=Math.round(second.maxHp*.10);
  log(q,second.name+' ходит вторым. Стартовый барьер: '+second.effects.barrier+' HP.');
 }
-function startTournamentMap(s){const q=s.quest,{m}=tournamentMatch(s);q.duel=q.templates.map(h=>{const f=JSON.parse(JSON.stringify(h));resetFighter(f);f.maxHp=stats(f).hp;f.armor=stats(f).defense;f.bleed=0;f.stunUsed=0;return f;});q.side=m.maps.length%2;q.stage='battle';q.round=1;q.steps=0;q.fx=null;q.penalty=null;q.log=['Карта '+(m.maps.length+1)+' · BO'+m.bo+'. Арена восстанавливает HP и Ци перед каждой картой.'];q.acted=[];q.started=false;openingBarrier(q);duelTurn(s);}
+function startTournamentMap(s){const q=s.quest,{m}=tournamentMatch(s);const init=h=>arenaFighter(h,q.relay);
+if(q.lineups){
+  q.teams=q.lineups.map(team=>team.map(init));q.order=[[],[]];q.cursor=[0,0];q.positions=[0,0];q.duel=q.teams.map(team=>team[0]);
+ }else q.duel=q.templates.map(init);
+ q.side=m.maps.length%2;q.stage='battle';q.round=1;q.steps=0;q.fx=null;q.penalty=null;q.log=['Карта '+(m.maps.length+1)+' · BO'+m.bo+'. Арена восстанавливает HP и Ци перед каждой картой.'];q.acted=[];q.started=false;openingBarrier(q);if(q.teams){log(q,q.relay?'Дуэли 1×1 · победитель остаётся':'Общий бой · цель — последний ходивший соперник');teamTurn(s)}else duelTurn(s);}
 function duelTurn(s){const q=s.quest,p=q.entrants[q.side];const h=q.duel[q.side],e=q.duel[1-q.side];if(!q.started){q.started=true;tickDuelStatus(q,h,e);if(h.hp<=0){if(tournamentMatch(s).t.intro&&q.entrants[q.side].human!=null){h.hp=1;log(q,'Учебный барьер защитил от поражения.');}else return finishTournamentMap(s,1-q.side);}}q.turn=p.human==null?'boss':'party';if(p.human!=null)s.active=p.human;q.enemy=q.duel[1-q.side];q.enemy.sprite=q.entrants[1-q.side].human==null?5:q.duel[1-q.side].skin;}
-function finishTournamentMap(s,winner){const q=s.quest,{t,m}=tournamentMatch(s);if(q.stage!=='battle')return false;TOURNAMENTS.mapResult(t,m.id,q.entrants[winner].id);q.stage='tournamentMapResult';q.turn='none';q.result=q.duel[winner].name+' выигрывает карту. Счёт '+m.score.join(':')+'.';return true;}
-function continueTournament(s,rng=Math.random){const q=s.quest;if(q?.stage!=='tournamentMapResult')throw Error('Карта не закончена');const {t,m}=tournamentMatch(s);if(m.status==='pending'){startTournamentMap(s);return s;}s.quest=null;s.view='tournaments';if(s.career&&TOURNAMENTS.WEEKLY_PRIZES[t.kind])t.weeklyPrizes=true;TOURNAMENTS.progress(t);if(t.immediate){processImmediate(s,t,rng);if(t.intro&&t.status==='complete'){startIntroduction(s,rng);if(s.party.every(h=>h.introWon))s.notice='Стартовый бонус: 500 крипты';}if(t.kind==='ladder')s.view='ladder';}else prepareTournaments(s,rng);return s;}
+function finishTournamentMap(s,winner){const q=s.quest,{t,m}=tournamentMatch(s);if(q.stage!=='battle')return false;TOURNAMENTS.mapResult(t,m.id,q.entrants[winner].id);q.stage='tournamentMapResult';q.turn='none';q.result=(q.teams?q.entrants[winner].name:q.duel[winner].name)+' выигрывает карту. Счёт '+m.score.join(':')+'.';return true;}
+function continueTournament(s,rng=Math.random){const q=s.quest;if(q?.stage!=='tournamentMapResult')throw Error('Карта не закончена');const {t,m}=tournamentMatch(s);if(m.status==='pending'){startTournamentMap(s);return s;}s.quest=null;s.view='tournaments';if(s.career&&TOURNAMENTS.WEEKLY_PRIZES[t.kind])t.weeklyPrizes=true;if(!t.circuit)TOURNAMENTS.progress(t);if(t.immediate){processImmediate(s,t,rng);if(t.intro&&t.status==='complete'){startIntroduction(s,rng);if(s.party.every(h=>h.introWon))s.notice='Стартовый бонус: 500 крипты';}if(t.kind==='ladder')s.view='ladder';}else prepareTournaments(s,rng);return s;}
 function surrenderTournament(s){const q=s.quest;if(!q?.tournamentMatch||q.stage!=='battle')throw Error('Нет текущей карты');if(tournamentMatch(s).t.intro)throw Error('Вступительный турнир нужно завершить.');return finishTournamentMap(s,1-(q.entrants[q.side].human==null&&q.entrants[1-q.side].human!=null?1-q.side:q.side));}
 function duelAction(s,a,rng=Math.random){
  const q=s.quest;if(q?.stage!=='battle')return false;
  const h=q.duel[q.side],e=q.duel[1-q.side],item=a.startsWith('item:');
  const quick=item?consume(s,h,e,a.slice(5),rng):false;
- if(!item)performMove(s,h,e,a,rng);
+ if(!item)performMove(s,h,e,a,rng);if(q.teams)return teamStep(s,quick);
  if(e.hp<=0){if(tournamentMatch(s).t.intro&&q.entrants[1-q.side].human!=null){e.hp=1;log(q,'Учебный барьер защитил от поражения.');}else return finishTournamentMap(s,q.side);}
  if(h.hp<=0){if(tournamentMatch(s).t.intro&&q.entrants[q.side].human!=null){h.hp=1;log(q,'Учебный барьер защитил от поражения.');}else return finishTournamentMap(s,1-q.side);}
  if(quick)return true;
@@ -1358,7 +1595,7 @@ function bankCredit(s,enabled=true){const h=baseHero(s);if(!enabled&&h.coins<0)t
 function bankDeposit(s,amount){const h=baseHero(s);amount=Number(amount);if(!Number.isSafeInteger(amount)||amount<1||amount>h.coins)throw Error('Во вклад можно внести только собственную крипту, целое положительное число');h.coins-=amount;h.deposits.push({principal:amount,start:s.week,due:s.week+10,status:'active'});return s;}
 function settleDeposits(s){for(const h of s.party)for(const d of h.deposits||[])if(d.status==='active'&&d.due<=s.week){d.payout=Math.floor(d.principal*1.2);h.coins+=d.payout;d.status='paid';d.paidWeek=s.week;}}
 function playCasino(s,game,bet,choice={},rng=Math.random){const h=baseHero(s);bet=Number(bet);if(!Number.isSafeInteger(bet)||bet<1||bet>5000)throw Error('Ставка: целое число от 1 до 5000');if(!['slot','roulette'].includes(game))throw Error('Игра не найдена');if(game==='roulette'&&(!['red','black'].includes(choice.color)||!Number.isInteger(Number(choice.number))||Number(choice.number)<0||Number(choice.number)>99))throw Error('Выберите цвет и число 0–99');if(h.coins<bet)throw Error('Для игры нужны собственные средства');let result;if(game==='roulette'){const roll=rng(),color=roll<.45?'red':roll<.9?'black':'green',number=rand(rng,100),multiplier=color===choice.color?(number===Number(choice.number)?10:2):0;result={game,color,number,multiplier};}else{const reels=[rand(rng,5),rand(rng,5),rand(rng,5)],unique=new Set(reels).size;result={game,reels,multiplier:unique===1?10:unique===2?1:0};}const payout=bet*result.multiplier;h.coins+=payout-bet;s.casinoResult={...result,hero:s.active,bet,payout,net:payout-bet};return s;}
-function normalizeActive(s){const q=s.quest;if(!q||!q.squad?.length)return s;const valid=q.squad.filter(i=>s.party[i]),living=valid.filter(i=>s.party[i].hp>0);if(!valid.includes(s.active)||q.stage==='battle'&&living.length&&s.party[s.active]?.hp<=0)s.active=living.find(i=>!q.acted?.includes(i))??living[0]??valid[0];return s;}
+function normalizeActive(s){const q=s.quest;if(!q||q.teams||!q.squad?.length)return s;const valid=q.squad.filter(i=>s.party[i]),living=valid.filter(i=>s.party[i].hp>0);if(!valid.includes(s.active)||q.stage==='battle'&&living.length&&s.party[s.active]?.hp<=0)s.active=living.find(i=>!q.acted?.includes(i))??living[0]??valid[0];return s;}
 const MISSION_DETAILS={
  Америка:['На соседнем фасаде сменяются портреты участников регионального чемпионата. Курьер в форме команды придерживает вам дверь: до вечернего эфира город живёт обычной жизнью.','За защитным стеклом дежурный Бюро отмечает маршрут. Здесь помнят, почему официальные поединки переносят на арену: целая улица дороже любого спора.','Тёплый свет терминала ложится на мокрый асфальт. На экране новостей бегут результаты лиги, но ваш контракт ещё не стал заголовком.'],
  Европа:['За старым каменным фасадом гудят новые подъёмники. На вывеске клуба рядом дата основания и расписание матчей Конкорда.','У входа сохранили старую мозаику; над ней висит современный кристальный указатель Бюро. Сотрудник убирает чашку чая и освобождает вам проход.','Трамвай звенит за оградой. Прохожие спорят о турнирной сетке, пока вы заканчиваете дело, которого в афише нет.'],
@@ -1367,5 +1604,5 @@ const MISSION_DETAILS={
  Азия:['За воротами тихого сада видны лабораторные башни. Сотрудники несут кондукторы в защищённых футлярах: даже исследование Ци здесь начинается с осторожности.','Пахнет чаем и нагретым металлом. Техник проверяет приборы, а с открытой площадки слышен размеренный счёт тренирующихся Спектров.','Солнце ложится на черепичные крыши между новыми корпусами. На проходной горит кристальный знак Бюро, дальше снова начинается обычный город.']};
 function missionDetail(s){const q=s.quest;if(!q?.missionId||q.storyNodes)return '';const n=storyNode(s);if(n?.camp)return 'Браслеты подавления превращают даже сильного Спектра в обычного работника. Здесь меряют время сменами, а имена за воротами заменяют суммами наград. Не каждый заключённый готов ждать освобождения.';if(q.rank===4)return ['Сведения об операции не появятся в открытой сетке Бюро. Там, где заканчиваются официальные матчи, команды и корпорации сводят счёты без свидетелей.','Вы помните Прецедент Острова: поединок Спектров за пределами арены может стать бедствием. Даже здесь важны не только победа, но и те, кто окажется рядом.','Камень лишь пробуждает Ци. Ни Бюро, ни самые богатые команды до сих пор не могут объяснить, почему откликается один человек из ста тысяч.'][q.storyIndex%3];const list=MISSION_DETAILS[s.region]||MISSION_DETAILS.Америка;return list[(q.storyIndex+Number(q.missionId.slice(1)||0))%list.length];}
 
-return {attackLabel,gmWatchRoster,gmWatchStart,gmWatchStep,gmRoster,gmStart,START_COATS,recruit,registerKit,registerPower,signEntry,chooseLeague,graduate,auctionState,toggleAuction,auctionList,auctionBuy,auctionRemove,buyFoodStock,selectFoodStock,weeklyMissionBoard,startIntroduction,upcomingMatch,battleArena,calendarDate,CAREER_LEVELS,MISSION_RATING,STRENGTH_STATUSES,DAILY_STRENGTH_CAP,TOURNAMENT_STRENGTH_CAP,MAX_STRENGTH,strengthInfo,careerRank,careerInfo,enableCareer,growStrength,ratingChange,ladderView,ladderOpponent,playImmediate,skillInfo,openingBarrier,guardPercent,blockedItem,activeLook,PORTRAITS,appearance,narrateFight,CITIES,HOUSING,FOODS,homeTier,availableCoins,spend,navigate,buyHome,mallItem,mallStock,buyMall,buyFood,walkPark,bankCredit,bankDeposit,playCasino,normalizeActive,missionDetail,storyDC,duelItem,TOURNAMENTS,createTournament,joinTournament,unjoinTournament,prepareTournaments,finishTournamentWeek,startTournamentMatch,continueTournament,surrenderTournament,WORLD,campaignOffer,storyCheck,storyChoice,storyAdvance,storyNode,storyBattleEnd,newsAction,issueLicense,testParty,enemyObjects,attackObject,offerSettlement,settlement,offer,ROLE_SKILLS,NARRATIONS,setRoleSkills,roleBonus,challengeSkill,enroll,cancelEnrollment,finishTurn,readyHero,nextSeason,APPROACHES,CHALLENGES,missionBricks,challengeBonus,challengeSelect,challengeRoll,challengeContinue,worldChoice,EFFECTS,ICONS,ITEMS,PACK_PRICES,SITUATIONS,choose,migrate,setSkills,buy,buyPack,moveItem,transfer,useItem,autoStep,gear,jacket,squadParty,VERSION,REGIONS,RANKS,WEAPONS,RARITIES,STANCES,SCENES,NPCS,BEASTS,AFFIXES,CONSUMABLES,WEAPON_PRICE,ORANGE_NAMES,newGame,board,start,roll,select,stance,action,boss,win,fail,leave,abandon,advance,tournament,activity,nextDay,equip,stats,mods,regionDesc,alive,genGear,affixText,affixMods,addCons,buyCons,buyWeapon,shopStock,useCons,evacuate,dropLoot,lootSlots,rankOf,sharpen,reroll,buyOrange,awardCup,renameItem,LEGENDARY,LORE_NOTES,ORANGE_PRICE};
+return {circuitFace,circuits,circuitRows,circuitDue,bookCircuit,attackLabel,gmWatchRoster,gmWatchStart,gmWatchStep,gmRoster,gmStart,START_COATS,recruit,registerKit,registerPower,signEntry,chooseLeague,graduate,auctionState,toggleAuction,auctionList,auctionBuy,auctionRemove,buyFoodStock,selectFoodStock,weeklyMissionBoard,startIntroduction,upcomingMatch,battleArena,calendarDate,CAREER_LEVELS,MISSION_RATING,STRENGTH_STATUSES,DAILY_STRENGTH_CAP,TOURNAMENT_STRENGTH_CAP,MAX_STRENGTH,strengthInfo,careerRank,careerInfo,enableCareer,growStrength,ratingChange,ladderView,ladderOpponent,playImmediate,skillInfo,openingBarrier,guardPercent,blockedItem,activeLook,PORTRAITS,appearance,narrateFight,CITIES,HOUSING,FOODS,homeTier,availableCoins,spend,navigate,buyHome,mallItem,mallStock,buyMall,buyFood,walkPark,bankCredit,bankDeposit,playCasino,normalizeActive,missionDetail,storyDC,duelItem,TOURNAMENTS,createTournament,joinTournament,unjoinTournament,prepareTournaments,finishTournamentWeek,startTournamentMatch,continueTournament,surrenderTournament,WORLD,campaignOffer,storyCheck,storyChoice,storyAdvance,storyNode,storyBattleEnd,newsAction,issueLicense,testParty,enemyObjects,attackObject,offerSettlement,settlement,offer,ROLE_SKILLS,NARRATIONS,setRoleSkills,roleBonus,challengeSkill,enroll,cancelEnrollment,finishTurn,readyHero,nextSeason,APPROACHES,CHALLENGES,missionBricks,challengeBonus,challengeSelect,challengeRoll,challengeContinue,worldChoice,EFFECTS,ICONS,ITEMS,PACK_PRICES,SITUATIONS,choose,migrate,setSkills,buy,buyPack,moveItem,transfer,useItem,autoStep,gear,jacket,squadParty,VERSION,REGIONS,RANKS,WEAPONS,RARITIES,STANCES,SCENES,NPCS,BEASTS,AFFIXES,CONSUMABLES,WEAPON_PRICE,ORANGE_NAMES,newGame,board,start,roll,select,stance,action,boss,win,fail,leave,abandon,advance,tournament,activity,nextDay,equip,stats,mods,regionDesc,alive,genGear,affixText,affixMods,addCons,buyCons,buyWeapon,shopStock,useCons,evacuate,dropLoot,lootSlots,rankOf,sharpen,reroll,buyOrange,awardCup,renameItem,LEGENDARY,LORE_NOTES,ORANGE_PRICE};
 });

@@ -4,7 +4,8 @@ const E=window.Expedition,V=window.SpectrVisuals,KEY='spectr2.expedition.v7',roo
 let state=null,timer=null,notice='',setupCount=1,dialog=null,setupIndex=0,drafts=[],auto=false,packOpen=false,playback=null,stopVisual=null,battleTab='actions',suspended=false,visualEpoch=0;
 // Isolated previews share the real screens but never read/write a career slot.
 const previewStory=window.location?.search==='?demo=intro',previewGM=window.location?.search==='?demo=gm';
-const previewLeague=window.location?.search==='?demo=league';
+const previewBelts=window.location?.search==='?demo=belts';
+const previewLeague=window.location?.search==='?demo=league'||previewBelts;
 const previewWeek=window.location?.search==='?demo=week';
 const isolated=previewGM||previewStory||previewLeague||previewWeek;
 const training=window.location?.search==='?demo=combat';
@@ -33,7 +34,7 @@ if(previewBracket){
  Object.assign(state,{season:1,weekOpening:1,week:1,day:1,view:'room'});
 }else if(previewLeague){
  state=E.enableCareer(E.newGame(['Спектр'],['sword'],'Корея',[25]));
- Object.assign(state,{season:2,seasonStarts:[{season:1,week:1},{season:2,week:8}],week:13,day:13,view:'board'});
+ Object.assign(state,{season:2,seasonStarts:[{season:1,week:1},{season:2,week:45}],week:78,day:78,view:previewBelts?'club':'board'});
  state.party[0].location='city';
 }else if(previewGM){
  state=E.enableCareer(E.newGame(['Спектр'],['sword'],'Север',[25]));
@@ -236,7 +237,7 @@ function showInduction(){
  if(host)inductionTalk(host);
  root.scrollTop=0;
 }
-function calendarLabel(w){const d=E.calendarDate(state,w);return 'Сезон '+d.season+' · неделя '+d.week;}
+function calendarLabel(w){const d=E.calendarDate(state,w);while(d.week>44){d.week-=44;d.season++}return 'Сезон '+d.season+' · неделя '+d.week;}
 function header(){if(!previewBracket&&!state.quest){const names={gm:'ГМ-режим',room:'Комната',fridge:'Холодильник',city:'Город',board:'Бюро',tournaments:'Турниры',gear:'Шкаф',world:'Карта мира',computer:'Остальное',shop:'Магазин',ladder:'Рейтинг',prepare:'Запись на миссию',loadout:'Подготовка',housing:'Жильё',club:'Клуб',park:'Парк',bank:'Банк',casino:'Казино',cafe:'Ресторан',lore:'Архив',activity:'Результат'};return '<h1 class="ex-page-title">'+(names[state.view]||'Карьера')+'</h1>';}if(previewBracket)return '<header class="ex-header"><strong>Демо · без сохранения</strong><a class="ex-lab-link" href="./?v=8.11">В игру</a></header>';const title=state.quest?.tournamentMatch?'Турнирная арена':state.quest?'Операция Бюро':state.view==='city'?'Город':state.view==='room'?'Личная комната':({board:'Бюро',shop:'Центральный молл',housing:'Жильё',park:'Парк',bank:'Банк',casino:'Казино',gear:'Личный шкаф',computer:'Компьютер',cafe:'Ресторан',club:'Бойцовский клуб',tournaments:'Арена',lore:'Архив',prepare:'Запись',loadout:'Подготовка'})[state.view]||'Между миссиями';return `<header class="ex-header"><div><span class="ex-kicker">SPECTR / 2170</span><h1>${title}</h1>${state.testing?'<b>ТЕСТОВЫЙ РЕЖИМ</b>':''}</div><div class="ex-meta">${esc(state.induction?'Бюро':state.region)}<br><span>${calendarLabel(state.week||state.day)} · Камни ${state.stones} · Кубки ${state.cups.length}/5</span></div><div class="ex-header-actions">${!state.quest?button('⌂ Комната','room')+button('◇ Город'+(state.party[state.active].location!=='city'&&!E.homeTier(state)&&state.weekPhase==='actions'?' · 1 действие':''),'city'):''}${state.weekPhase==='preparation'?button('К подготовке','loadout'):state.sandbox?button('Завершить сцену','gmExit'):state.quest&&!state.quest.tournamentMatch?button('Эвакуация','abandonPrompt'):''}</div></header>`;}
 function party(){const q=state.quest;if(!q){
  const h=state.party[state.active],c=E.careerInfo(h),match=E.upcomingMatch(state),date=calendarLabel(state.week);
@@ -272,95 +273,273 @@ function careerMeter(h){const c=E.careerInfo(h);return `<div class="ex-career-me
 function ladder(){const h=state.party[state.active],c=E.careerInfo(h),rank=state.ladderRank||c.rank,l=E.ladderView(state,rank),enemy=E.ladderOpponent(state),row=(x,pos)=>`<tr class="${x.id===l.own.id?'ex-ladder-me':''}"><td>#${pos}</td><td><b>${esc(x.name)}</b><small>${esc(x.region)}</small></td><td>${x.rating}</td><td>${x.strength}<small>${E.strengthInfo(x).status}</small></td></tr>`;return `<section class="ex-panel"><span class="ex-kicker">БЮРО · ЕДИНАЯ МИРОВАЯ ЛЕСТНИЦА</span><h2>Рейтинг Спектров</h2>${streetArt('map')}${ratingLegend()}<p>Мировое место <b>#${l.worldPlace.toLocaleString('ru-RU')}</b> из ${l.total.toLocaleString('ru-RU')} · ранг ${c.rank}</p>${state.ladderResult?`<p class="ex-notice">${state.ladderResult.won?'Победа':'Поражение'} · ${esc(state.ladderResult.name)} · ${state.ladderResult.delta>=0?'+':''}${state.ladderResult.delta} рейтинга</p>`:''}<div class="ex-rank-tabs">${E.CAREER_LEVELS.map(r=>button(r.id,'ladderRank',r.id,false,r.id===rank?'chosen':'')).join('')}</div><p>Ранг ${rank} · ${l.rankTotal.toLocaleString('ru-RU')} Спектров${rank===c.rank?' · ваше место #'+l.place:''}</p><div class="ex-table-scroll"><table class="ex-standings ex-ladder"><thead><tr><th>Место</th><th>Спектр</th><th>Рейтинг</th><th>Сила</th></tr></thead><tbody>${rank===c.rank?row(l.own,l.place):''}${l.leaders.filter(x=>x.id!==l.own.id).map(x=>row(x,x.place)).join('')}</tbody></table></div>${rank===c.rank&&l.place>10?`<h3>Соперники рядом с вами</h3><div class="ex-table-scroll"><table class="ex-standings ex-ladder"><tbody>${l.near.filter(x=>x.id!==l.own.id).map(x=>row(x,x.place)).join('')}</tbody></table></div>`:''}<p>Подбор · ${enemy?esc(enemy.name)+' · '+enemy.rating+' рейтинга · '+esc(enemy.region):'нет соперника'}</p>${button('Лестничный бой · 1 действие','ladderFight','',h.actions<1||state.weekPhase!=='actions'||!enemy,'primary')}${button('Назад в Бюро','bureauHome')}</section>`;}
 let leagueRegion='',leaguePage='overview';
 const leagueCodes={'Америка':'usl','Европа':'eut','Корея':'krt','Север':'rut','Азия':'cnt'};
-function clubSeason(region,season,week){
- const code=leagueCodes[region],clubs=gmTeams[0].filter(x=>x[1].startsWith(code+'_'));
- const roster=(window.spectrPros||[]).filter(p=>( {'Россия':'Север','Китай':'Азия'}[p.region]||p.region)===region).sort((a,b)=>b.rating-a.rating);
- if(roster.length<6||clubs.length<6)return null;
- // Replaying the same completed rounds produces the same season without touching combat RNG.
- let seed=2166136261;
- for(const c of code+'|'+season+'|'+state.party.map(h=>h.name).join('|'))seed=Math.imul(seed^c.charCodeAt(0),16777619)>>>0;
- const roll=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
- const teams=clubs.slice(0,6).map(([name,logo],i)=>({name,logo,i,players:[],wins:0,losses:0,diff:0}));
- roster.forEach((p,i)=>{const j=Math.floor(i/6)%2?5-i%6:i%6;teams[j].players.push({...p,wins:0,games:0,streak:0,best:0,club:teams[j].name})});
- teams.forEach(t=>t.power=Math.round(t.players.reduce((n,p)=>n+p.rating,0)/t.players.length));
- const sorted=()=>teams.slice().sort((a,b)=>b.wins-a.wins||b.diff-a.diff||b.power-a.power||a.i-b.i);
- let order=teams.slice(),schedule=[],played=[],champ=null,second=null;
- function pair(a,b,w,title){
-  const m={a,b,w,title,score:[0,0],maps:[]};schedule.push(m);
-  if(w>week||!a||!b)return null;
-  for(let k=0;k<3&&Math.max(...m.score)<2;k++){
-   const [x,y]=[a,b].map(t=>t.players[(w-1+k)%t.players.length]);
-   const side=roll()<1/(1+10**((y.rating-x.rating)/600))?0:1;
-   m.score[side]++;m.maps.push({x,y,side});
-   [x,y].forEach((p,i)=>{p.games++;p.wins+=Number(i===side);p.streak=i===side?p.streak+1:0;p.best=Math.max(p.best,p.streak)});
+// Legacy bracket generators use local season state, never the classic save.
+const GL=['A','B','C','D'], WC_SW_ROUNDS=5, WF_BLOCKS=['G1','G1','G2','G2','QF','SF','F'];
+const lgRating=(L,i)=>L.teams[i].power, wcRating=lgRating;
+function rrRounds(ids) {   // круговая система: список туров, в туре — пары
+  ids = ids.slice(); const n = ids.length, R = [];
+  for (let k = 0; k < n - 1; k++) {
+    const rd = []; for (let i = 0; i < n / 2; i++) rd.push(k % 2 ? [ids[n - 1 - i], ids[i]] : [ids[i], ids[n - 1 - i]]);
+    R.push(rd); ids.splice(1, 0, ids.pop());
   }
-  m.win=m.score[0]===2?a:b;m.lose=m.win===a?b:a;
-  if(w<=5){m.win.wins++;m.lose.losses++;a.diff+=m.score[0]-m.score[1];b.diff-=m.score[0]-m.score[1]}
-  played.push(m);return m.win;
- }
- for(let w=1;w<=5;w++){
-  for(let i=0;i<3;i++)pair(order[i],order[5-i],w,'Тур '+w);
-  order.splice(1,0,order.pop());
- }
- const table=sorted(),seeds=week>=5?table:[];
- const left=pair(seeds[0],seeds[3],6,'Полуфинал 1'),right=pair(seeds[1],seeds[2],6,'Полуфинал 2');
- champ=pair(left,right,7,'Финал');if(champ)second=champ===left?right:left;
- const players=teams.flatMap(t=>t.players).filter(p=>p.games);
- const pct=players.slice().sort((a,b)=>b.wins/b.games-a.wins/a.games||b.games-a.games||b.rating-a.rating)[0];
- const streak=players.slice().sort((a,b)=>b.best-a.best||b.streak-a.streak)[0];
- const upset=played.filter(m=>m.lose.power>m.win.power).sort((a,b)=>(b.lose.power-b.win.power)-(a.lose.power-a.win.power))[0];
- const feature=played.slice().reverse().find(m=>[m.a,m.b].includes(table[0])&&[m.a,m.b].includes(table[1]))||upset||played.at(-1);
- return {teams,table,played,schedule,champ,second,streak,pct,feature};
+  return R;
+}
+const lgGroupTable = (L, g) => lgTable(L).filter(x => L.groups[g].includes(x.i));
+function lgNextRU(L) {   // Северная лига: 1-е место — в полуфинал, места 2–6 играют плей-ин Bo3, из группы выходит один
+  const st = (k, g) => lgStage(L, k).filter(m => m.grp === g), W = m => m.w;
+  const add = (k, g, a, b, label) => Object.assign(lgAdd(L, k, a, b, 3, label), { grp: g });
+  const G2 = [0, 1];
+  if (L.phase === 'RR') {
+    L.gt = G2.map(g => lgGroupTable(L, g).map(x => x.i)); L.gtop = L.gt.map(t => t[0]); L.top = L.gtop.slice();
+    L.phase = 'RPA'; return G2.map(g => add('RPA', g, L.gt[g][4], L.gt[g][5], `Группа ${GL[g]} · 5-е против 6-го`));
+  }
+  if (L.phase === 'RPA') { L.phase = 'RPB'; return [].concat(...G2.map(g => [add('RPB', g, L.gt[g][2], L.gt[g][3], `Группа ${GL[g]} · 3-е против 4-го`), add('RPB', g, L.gt[g][1], W(st('RPA', g)[0]), `Группа ${GL[g]} · 2-е против победителя 5–6`)])); }
+  if (L.phase === 'RPB') { L.phase = 'RPC'; return G2.map(g => { const [x, y] = st('RPB', g); return add('RPC', g, W(y), W(x), `Группа ${GL[g]} · финал плей-ина`); }); }
+  if (L.phase === 'RPC') { const pi = G2.map(g => W(st('RPC', g)[0])); L.phase = 'SF'; return [lgAdd(L, 'SF', L.gtop[0], pi[1], 5, '1-е группы A против плей-ина B'), lgAdd(L, 'SF', L.gtop[1], pi[0], 5, '1-е группы B против плей-ина A')]; }
+  return null;
+}
+function lgNextEU(L) {   // стадии после групп в лиге Европы
+  if (L.fmt === 'ru20') return lgNextRU(L);
+  const st = (k, g) => lgStage(L, k).filter(m => m.grp === g), W = m => m.w, Lo = m => m.w === m.a ? m.b : m.a;
+  const add = (k, g, a, b, bo, label) => Object.assign(lgAdd(L, k, a, b, bo, label), { grp: g });
+  const G4 = [0, 1, 2, 3];
+  if (L.phase === 'RR') {
+    const T = G4.map(g => lgGroupTable(L, g).map(x => x.i));
+    L.gtop = T.map(t => t[0]); L.top = L.gtop.slice();
+    L.phase = 'EPA';
+    return [].concat(...G4.map(g => [add('EPA', g, T[g][1], T[g][4], 3, `Группа ${GL[g]} · 2-е против 5-го`), add('EPA', g, T[g][2], T[g][3], 3, `Группа ${GL[g]} · 3-е против 4-го`)]));
+  }
+  if (L.phase === 'EPA') {
+    L.phase = 'EPB';
+    return [].concat(...G4.map(g => { const [x, y] = st('EPA', g); return [add('EPB', g, W(x), W(y), 3, `Группа ${GL[g]} · верхняя сетка`), add('EPB', g, Lo(x), Lo(y), 3, `Группа ${GL[g]} · нижняя сетка`)]; }));
+  }
+  if (L.phase === 'EPB') {
+    L.phase = 'EPC';
+    return G4.map(g => { const [u, l] = st('EPB', g); return add('EPC', g, Lo(u), W(l), 3, `Группа ${GL[g]} · финал нижней сетки`); });
+  }
+  if (L.phase === 'EPC') {
+    L.phase = 'EPD';
+    return G4.map(g => { const u = st('EPB', g)[0], l = st('EPC', g)[0]; return add('EPD', g, W(u), W(l), 3, `Группа ${GL[g]} · финал плей-ина`); });
+  }
+  if (L.phase === 'EPD') {
+    const pi = G4.map(g => W(st('EPD', g)[0]));
+    L.phase = 'QF';
+    return [[0, 1], [1, 0], [2, 3], [3, 2]].map(([a, b]) => lgAdd(L, 'QF', L.gtop[a], pi[b], 5, `1-е группы ${GL[a]} против плей-ина ${GL[b]}`));
+  }
+  if (L.phase === 'QF') { const w = lgStage(L, 'QF').map(W); L.phase = 'SF'; return [lgAdd(L, 'SF', w[0], w[1], 5), lgAdd(L, 'SF', w[2], w[3], 5)]; }
+  return null;
+}
+function lgTable(L) {
+  const t = L.teams.map((T, i) => ({ i, pts: 0, w: 0, d: 0, l: 0, gw: 0, gl: 0, pl: 0 }));
+  for (const m of L.M) {
+    if (m.st !== 'RR' || !m.done) continue;
+    const wa = m.g.filter(x => x === m.a).length, wb = m.g.length - wa, A = t[m.a], B = t[m.b];
+    A.pl++; B.pl++; A.gw += wa; A.gl += wb; B.gw += wb; B.gl += wa;
+    if (m.w === null) { A.d++; B.d++; A.pts++; B.pts++; } else { const W = t[m.w], Ls = t[m.w === m.a ? m.b : m.a]; W.w++; Ls.l++; W.pts += 3; }
+  }
+  return t.sort((x, y) => y.pts - x.pts || (y.gw - y.gl) - (x.gw - x.gl) || lgRating(L, y.i) - lgRating(L, x.i));
+}
+const lgStage = (L, st) => L.M.filter(m => m.st === st);
+const lgAdd = (L, st, a, b, bo, label) => { const m = { st, a, b, bo, g: [], done: false, w: null, wk: L.week, label: label || '' }; L.M.push(m); return m; };
+function lgNextRound(L) {   // создать следующий «матч лиги» (тур или стадию плей-офф); null — сезон закончен
+
+  if (L.wc) return wcNext(L);
+  if (L.wf) return wfNext(L);
+  const win = st => lgStage(L, st).map(m => m.w);
+  if ((L.fmt === 'eu40' || L.fmt === 'ru20') && L.phase !== 'SF' && L.phase !== 'F' && !(L.phase === 'RR' && L.ri < L.sched.length)) return lgNextEU(L);
+  if (L.phase === 'RR') {
+    if (L.ri < L.sched.length) { const rd = L.sched[L.ri++]; return rd.map(([a, b]) => lgAdd(L, 'RR', a, b, L.rrBo || 2, 'Тур ' + L.ri)); }
+    const t = lgTable(L).map(x => x.i); L.top = t.slice(0, 2); L.final10 = t;
+    if (L.fmt === 'kr12') { L.phase = 'KP'; return [lgAdd(L, 'KP', t[2], t[5], 3, '3-е против 6-го'), lgAdd(L, 'KP', t[3], t[4], 3, '4-е против 5-го')]; }
+    L.phase = 'PI1'; return [[2, 9], [3, 8], [4, 7], [5, 6]].map(([x, y]) => lgAdd(L, 'PI1', t[x], t[y], 3, `${x + 1}-е против ${y + 1}-го`));
+  }
+  if (L.phase === 'KP') {   // 1-е место играет с худшим по таблице победителем плей-ина
+    const ord = L.final10, w = lgStage(L, 'KP').map(m => m.w).sort((a, b) => ord.indexOf(a) - ord.indexOf(b));
+    L.phase = 'SF'; return [lgAdd(L, 'SF', L.top[0], w[1], 5), lgAdd(L, 'SF', L.top[1], w[0], 5)];
+  }
+  if (L.phase === 'PI1') { const w = win('PI1'); L.phase = 'PI2'; return [lgAdd(L, 'PI2', w[0], w[3], 3), lgAdd(L, 'PI2', w[1], w[2], 3)]; }
+  if (L.phase === 'PI2') { const w = win('PI2'); L.phase = 'SF'; return [lgAdd(L, 'SF', L.top[0], w[1], 5), lgAdd(L, 'SF', L.top[1], w[0], 5)]; }
+  if (L.phase === 'SF') { const w = win('SF'); L.phase = 'F'; return [lgAdd(L, 'F', w[0], w[1], 5)]; }
+  if (L.phase === 'F') { L.phase='done'; return null; }
+  return null;
+}
+function wcSwissTable(L) {
+  const t = L.sw.map(i => ({ i, w: 0, l: 0, opp: [] }));
+  for (const m of L.M) if (m.st[0] === 'W' && m.done) {
+    const A = t.find(x => x.i === m.a), B = t.find(x => x.i === m.b);
+    if (A) A.opp.push(m.b); if (B) B.opp.push(m.a);
+    const W = t.find(x => x.i === m.w), Lo = t.find(x => x.i === (m.w === m.a ? m.b : m.a)); if (W) W.w++; if (Lo) Lo.l++;
+  }
+  t.forEach(x => { x.w += (L.bye || {})[x.i] || 0; });
+  const wins = i => (t.find(x => x.i === i) || { w: 0 }).w;
+  t.forEach(x => { x.bh = x.opp.reduce((a, o) => a + wins(o), 0); });
+  return t.sort((a, b) => b.w - a.w || b.bh - a.bh || wcRating(L, b.i) - wcRating(L, a.i));
+}
+function wcNext(L) {
+  const W = m => m.w;
+  if (L.phase === 'K1' || L.phase === 'K2') {   // этап 1, часть 1: отбор Bo3 — 100 → 50 → 25
+    const st = L.phase, ent = st === 'K1' ? L.ko : lgStage(L, 'K1').map(W);
+    const o = ent.slice().sort((a, b) => wcRating(L, b) - wcRating(L, a)), out = [];
+    for (let k = 0; k < Math.floor(o.length / 2); k++) out.push(lgAdd(L, st, o[k], o[o.length - 1 - k], 3, 'Этап 1 · отбор'));
+    L.phase = st === 'K1' ? 'K2' : 'KD'; return out;
+  }
+  if (L.phase === 'KD') { L.sw = lgStage(L, 'K2').map(W); L.phase = 'W'; }   // этап 1, часть 2: швейцарка для 25
+  if (L.phase === 'W' && L.wsr < WC_SW_ROUNDS && L.sw.length > 1) {   // раунд швейцарки
+    const t = wcSwissTable(L), free = t.map(x => x.i), out = [];
+    L.wsr++;
+    if (free.length % 2) { const b = free.pop(); L.bye = L.bye || {}; L.bye[b] = (L.bye[b] || 0) + 1; }   // нечётное число — последний в таблице отдыхает с победой
+    while (free.length > 1) {
+      const a = free.shift(), played = t.find(x => x.i === a).opp;
+      let k = free.findIndex(b => !played.includes(b)); if (k < 0) k = 0;
+      const b = free.splice(k, 1)[0];
+      out.push(lgAdd(L, 'W' + L.wsr, a, b, 1, 'Этап 1 · швейцарская система'));
+    }
+    return out;
+  }
+  if (L.phase === 'W') {   // этап 2: сетка до степени двойки, посев по рейтингу (1-й и 2-й встречаются только в финале)
+    let B = 1; while (B < L.n2 + 1) B *= 2;
+    const need = Math.max(0, B - L.n2), q = wcSwissTable(L).slice(0, need).map(x => x.i);
+    const seeds = [...Array(L.n2).keys()].concat(q).sort((a, b) => wcRating(L, b) - wcRating(L, a));
+    let ord = [0, 1]; while (ord.length < B) ord = [].concat(...ord.map(x => [x, 2 * ord.length - 1 - x]));
+    L.slots = ord.map(k => seeds[k] != null ? seeds[k] : null);
+    L.phase = 'B';
+  } else if (L.pairs) {   // победители прошлого раунда
+    const st = L.lastSt, ms = lgStage(L, st);
+    L.slots = L.pairs.map(([a, b]) => a == null ? b : b == null ? a : ms.find(m => m.a === a && m.b === b).w);
+  }
+  if (L.slots.length <= 1) return null;
+  const n = L.slots.length, st = n === 2 ? 'F' : n === 4 ? 'SF' : n === 8 ? 'QF' : 'R' + n;
+  L.pairs = []; for (let k = 0; k < n; k += 2) L.pairs.push([L.slots[k], L.slots[k + 1]]);
+  L.lastSt = st;
+  const out = L.pairs.filter(([a, b]) => a != null && b != null).map(([a, b]) => lgAdd(L, st, a, b, st === 'F' ? 5 : 3, 'Wild Card'));
+  return out.length ? out : wcNext(L);
+}
+const wcNextStage = L => L.phase === 'K1' || L.phase === 'K2' ? 1 : L.phase === 'KD' ? 2 : L.phase === 'W' ? (L.wsr < WC_SW_ROUNDS && L.sw.length > 1 ? 2 : 3) : (L.pairs ? (L.pairs.length * 2 > 16 ? 3 : 4) : 3);
+const WC_PART = ['', 'этап 1 · отбор Bo3', 'этап 1 · швейцарская система', 'этап 2 · сетка Bo3', 'этап 3 · плей-офф'];
+function wfNext(L) {
+  const b = WF_BLOCKS[L.block];
+  if (!b) return null;
+  if (b === 'G1' || b === 'G2') {
+    const gs = L.block % 2 ? [2, 3] : [0, 1];
+    if (L.rIn < 3) {
+      const k = L.rIn++, out = [];
+      for (const g of gs) for (const [a, c] of L.rr[g][k]) out.push(Object.assign(lgAdd(L, 'RR', b === 'G1' ? a : c, b === 'G1' ? c : a, 1, `Группа ${GL[g]} · круг ${b === 'G1' ? 1 : 2}`), { grp: g }));
+      return out;
+    }
+    L.block++; L.rIn = 0; return [];
+  }
+  if (L.rIn) { L.block++; L.rIn = 0; return WF_BLOCKS[L.block] ? [] : null; }   // стадия плей-офф сыграна — следующая в новый ход; после финала — итоги
+  L.rIn = 1;
+  const W = m => m.w;
+  if (b === 'QF') {
+    const T = [0, 1, 2, 3].map(g => lgGroupTable(L, g).map(x => x.i));
+    L.phase = 'QF';
+    return [[0, 1], [1, 0], [2, 3], [3, 2]].map(([x, y]) => lgAdd(L, 'QF', T[x][0], T[y][1], 5, `1-е группы ${GL[x]} против 2-го группы ${GL[y]}`));
+  }
+  if (b === 'SF') { const w = lgStage(L, 'QF').map(W); L.phase = 'SF'; return [lgAdd(L, 'SF', w[0], w[2], 5), lgAdd(L, 'SF', w[1], w[3], 5)]; }
+  if (b === 'F') { const w = lgStage(L, 'SF').map(W); L.phase = 'F'; return [lgAdd(L, 'F', w[0], w[1], 5)]; }
+  return null;
 }
 function seasonPhase(w){
- if(w<=5)return 'Регулярный сезон · тур '+w+' из 5';
- return (['Полуфиналы региональных лиг','Финалы региональных лиг','Wild Card','Чемпионат мира · ¼ финала','Чемпионат мира · полуфиналы','Чемпионат мира · финал'])[w-6]||'Межсезонье';
+ if(w<=8)return 'Регулярный сезон';
+ if(w<=13)return w===13?'Региональные финалы':w===12?'Региональные полуфиналы':'Региональный плей-офф';
+ if(w<19)return 'Перерыв перед Wild Card · '+(w-13)+'/5';
+ if(w<23)return 'Wild Card · '+['отбор','швейцарская система','сетка','плей-офф'][w-19];
+ if(w<28)return 'Перерыв перед ЧМ · '+(w-22)+'/5';
+ if(w<35)return 'Чемпионат мира · '+(w<32?'группы': ['четвертьфиналы','полуфиналы','финал'][w-32]);
+ return 'Межсезонье · '+(w-34)+'/10';
+}
+function seasonRoll(key){
+ let n=2166136261;
+ for(const c of key)n=Math.imul(n^c.charCodeAt(0),16777619);
+ return ()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296);
+}
+function resolveRound(L,round,w,roll,history,visible,prefix=''){
+ for(const m of round){
+  const a=L.teams[m.a],b=L.teams[m.b],score=[0,0],maps=[],x=a.players[0],y=b.players[0];
+  while(m.bo===2?maps.length<2:Math.max(...score)<=m.bo/2){
+   const side=Number(roll()>1/(1+10**((b.power-a.power)/850)));
+   score[side]++;m.g.push(side?m.b:m.a);maps.push({x,y,side});
+   if(visible&&!prefix)[x,y].forEach((p,k)=>{p.games++;p.wins+=Number(k===side);p.streak=k===side?p.streak+1:0;p.best=Math.max(p.best,p.streak)});
+  }
+  m.done=true;m.w=score[0]===score[1]?null:score[0]>score[1]?m.a:m.b;
+  const title=prefix+({F:'Финал',SF:'Полуфинал',QF:'Четвертьфинал'}[m.st]||m.label||'Плей-ин')+' · BO'+m.bo;
+  history.push({a,b,w,st:m.st,title,done:visible,win:visible?L.teams[m.w]:null,lose:visible&&m.w!=null?m.w===m.a?b:a:null,score:visible?score:[],maps:visible?maps:[]});
+ }
+}
+function snakeGroups(n,count){
+ const groups=Array.from({length:count},()=>[]);
+ for(let i=0;i<n;i++)groups[Math.floor(i/count)%2?count-1-i%count:i%count].push(i);
+ return groups;
+}
+function clubSeason(region,season,week){
+ const code=leagueCodes[region],clubs=gmTeams[0].filter(x=>x[1].startsWith(code+'_'));
+ if(!clubs.length)return null;
+ if(code==='eut')clubs.push(...gmTeams[1].slice(0,15));
+ const roster=(window.spectrPros||[]).filter(p=>({'Россия':'Север','Китай':'Азия'}[p.region]||p.region)===region).sort((a,b)=>b.rating-a.rating);
+ const roll=seasonRoll(code+season),teams=clubs.map(([name,logo],i)=>{
+  const p=roster[i]||{name:name.split(' ')[0]+' Ace',rating:1650+Math.floor(roll()*300),skin:25+i%6};
+  return {name,logo,power:p.rating,players:[{...p,club:name,games:0,wins:0,best:0,streak:0}]};
+ }).sort((a,b)=>b.power-a.power);
+ const groups=snakeGroups(teams.length,code==='eut'?4:code==='rut'?2:1),rr=groups.map(rrRounds);
+ const first=rr[0].map((_,k)=>rr.flatMap(r=>r[k])),sched=first.concat(first.map(r=>r.map(([a,b])=>[b,a])));
+ const L={teams,groups,sched,phase:'RR',M:[],ri:0,fmt:({eut:'eu40',rut:'ru20',krt:'kr12'})[code],rrBo:['cnt','usl'].includes(code)?2:1};
+ const schedule=[];
+ while(L.phase!=='F'){
+  if(L.ri>=sched.length&&week<8)break;
+  const round=lgNextRound(L);if(!round)break;
+  const w=L.phase==='RR'?Math.ceil(L.ri*8/sched.length):({F:13,SF:12,QF:11,EPA:9,EPB:9,EPC:10,EPD:10,RPA:9,RPB:10,RPC:11,PI1:9,PI2:10,KP:11})[L.phase];
+  resolveRound(L,round,w,roll,schedule,w<=week);
+  if(w>week&&L.phase!=='RR')break;
+ }
+ const played=schedule.filter(m=>m.done),rows=lgTable({...L,M:L.M.filter((m,i)=>schedule[i].done)});
+ const table=rows.map(r=>Object.assign(teams[r.i],{wins:r.w,losses:r.l,draws:r.d,pts:r.pts})),pools=groups.map(g=>table.filter(t=>g.includes(teams.indexOf(t))));
+ const final=played.find(m=>m.st==='F'),champ=final?.win,second=final?.lose,third=table.find(t=>played.some(m=>m.st==='SF'&&m.lose===t));
+ const players=teams.flatMap(t=>t.players).filter(p=>p.games),pct=players.slice().sort((a,b)=>b.wins/b.games-a.wins/a.games)[0],streak=players.slice().sort((a,b)=>b.best-a.best)[0];
+ const feature=played.filter(m=>m.lose&&m.lose.power>m.win.power).sort((a,b)=>(b.lose.power-b.win.power)-(a.lose.power-a.win.power))[0]||played.at(-1);
+ return {teams,table,pools,played,schedule,champ,second,third,streak,pct,feature};
 }
 function international(now){
- if(now.week<8)return null;
- const finals=E.REGIONS.map(r=>clubSeason(r.label,now.season,7));
- if(finals.some(f=>!f?.champ||!f.second))return null;
- const rank=(a,b)=>b.power-a.power||a.logo.localeCompare(b.logo);
- const champs=finals.map(f=>f.champ).sort(rank);
- const pool=finals.map(f=>({...f.second,wins:0,diff:0}));
- const matches=[];
- function duel(a,b,w,title){
-  const m={a,b,w,title,score:[0,0],maps:[]};matches.push(m);
-  if(w>now.week)return null;
-  let seed=2166136261;
-  for(const ch of [now.season,w,a.logo,b.logo].join('/'))seed=Math.imul(seed^ch.charCodeAt(0),16777619)>>>0;
-  for(let i=0;i<3&&Math.max(...m.score)<2;i++){
-   const [x,y]=[a,b].map(t=>t.players[(matches.length+i)%t.players.length]);
-   const roll=(seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296;
-   const side=roll<1/(1+10**((y.rating-x.rating)/600))?0:1;
-   m.maps.push({x,y,side});m.score[side]++;
-  }
-  m.win=m.score[0]===2?a:b;
-  if(w===8){m.win.wins++;a.diff+=m.score[0]-m.score[1];b.diff-=m.score[0]-m.score[1]}
-  return m.win;
+ if(now.week<19)return null;
+ const roll=seasonRoll('global'+now.season),finals=E.REGIONS.map(r=>clubSeason(r.label,now.season,13)),direct=finals.flatMap(f=>[f.champ,f.second,f.third]);
+ const low=finals.flatMap(f=>f.pools.flatMap(g=>g.slice(f.teams.length===20?-4:-2))).filter(t=>!direct.includes(t));
+ const high=finals.flatMap(f=>f.teams).filter(t=>!direct.includes(t)&&!low.includes(t));
+ const reserves=gmTeams[1].slice(15);
+ while(low.length<100){
+  const i=low.length,[n,logo]=reserves[i%reserves.length],name=n+' · '+String.fromCharCode(65+Math.floor(i/reserves.length));
+  low.push({name,logo,power:1450+Math.floor(roll()*500),players:[{name:n.split(' ')[0]+' '+['Storm','Zen','Ace','Wave','Zero'][Math.floor(i/reserves.length)]}]});
  }
- for(let i=0;i<pool.length;i++)for(let j=i+1;j<pool.length;j++)duel(pool[i],pool[j],8,'Wild Card');
- pool.sort((a,b)=>b.wins-a.wins||b.diff-a.diff||rank(a,b));
- const seeds=champs.concat(pool.slice(0,3));
- const q=[0,3,1,2].map((n,i)=>duel(seeds[n],seeds[7-n],9,'ЧМ · четвертьфинал '+(i+1)));
- const semi=[0,2].map((n,i)=>duel(q[n],q[n+1],10,'ЧМ · полуфинал '+(i+1)));
- const winner=duel(...semi,11,'ЧМ · финал');
- return {pool,matches,winner,played:matches.filter(m=>m.win)};
+ const L={M:[],teams:high.concat(low),n2:high.length,ko:low.map((_,k)=>high.length+k),sw:[],bye:{},wsr:0,phase:'K1'},matches=[];
+ for(let rd;(rd=wcNext(L));){
+  const st=rd[0].st,w=st.startsWith('K')?19:st.startsWith('W')?20:st.startsWith('R')?21:22;
+  if(w>now.week)break;
+  resolveRound(L,rd,w,roll,matches,true,'Wild Card · '+st+' · ');
+ }
+ const ticket=matches.find(m=>m.st==='F')?.win;
+ let pools=[];
+ if(now.week>=28&&ticket){
+  const groups=snakeGroups(16,4),teams=direct.concat(ticket).sort((a,b)=>b.power-a.power);
+  const F={M:[],teams,groups,rr:groups.map(rrRounds),phase:'RR',block:0,rIn:0};
+  for(let rd;28+F.block<=now.week&&(rd=wfNext(F));)resolveRound(F,rd,28+F.block,roll,matches,true,'ЧМ · ');
+  pools=groups.map((_,i)=>lgGroupTable(F,i).map(r=>({...teams[r.i],pts:r.pts})));
+ }
+ return {matches,played:matches,pools,ticket,winner:matches.find(m=>m.w===34)?.win};
 }
 function weekOpening(){
  const now=E.calendarDate(state),w=now.week,region=E.REGIONS.find(r=>r.label===state.region);
  const league=clubSeason(state.region,now.season,w),world=international(now);
  const phase=seasonPhase(w);
- const focus=w<=5?league?.table[0]:w===6?league?.schedule[17].a:w===7?league?.champ:w===8?world?.pool[0]:w<=10?world?.played.at(-1)?.win:world?.winner;
- const caption=w<=5?'Лидер таблицы':w===6?'Финалист':w===7?'Чемпион региона':w===8?'Лидер отбора':w<=10?'Победитель последнего матча':'Чемпион мира';
- const next=w<=5?'Неделя '+(w+1)+' · '+seasonPhase(w+1):w===6?'Неделя 7 · региональный финал':w===7?'Неделя 8 · Wild Card':w===8?'Неделя 9 · старт чемпионата мира':w===9?'Неделя 10 · полуфиналы чемпионата мира':w===10?'Неделя 11 · финал чемпионата мира':'Региональные лиги стартуют на первой неделе сезона '+(now.season+1);
- return `<section class="week847 ${w>=8?'global847':''}"><article><header><span>Сезон ${now.season}</span><b>${esc(w>=8?'Мировая серия':state.region)}</b></header>
+ const focus=world?.winner||world?.ticket||league?.champ||league?.table[0];
+ const caption=world?.winner?'Чемпион мира':world?.ticket?'Победитель Wild Card':league?.champ?'Чемпион региона':'Лидер таблицы';
+ const target=[9,12,13,19,20,21,22,28,32,33,34].find(n=>n>w);
+ const next=w>=14&&w<19?'Wild Card · неделя 19':w>=23&&w<28?'Чемпионат мира · неделя 28':target?'Неделя '+target+' · '+seasonPhase(target):'Региональные лиги · сезон '+(now.season+1)+', неделя 1';
+ return `<section class="week847 ${w>=19?'global847':''}"><article><header><span>Сезон ${now.season}</span><b>${esc(w>=19?'Мировая серия':state.region)}</b></header>
  <h1>Неделя <strong>${String(w).padStart(2,'0')}</strong></h1>
- <div class="wk-progress" aria-hidden="true">${Array.from({length:11},(_,i)=>'<i class="'+(i===w-1?'now':i<w?'past':'')+'"></i>').join('')}</div>
- <div class="wk-body"><small>${esc(w<8?region?.league:w===8?'Межрегиональный отбор':w<=11?'Мировая арена':'Итоги чемпионата')}</small>
+ <div class="wk-progress" aria-hidden="true">${Array.from({length:44},(_,i)=>'<i class="'+(i===w-1?'now':i<w?'past':'')+'"></i>').join('')}</div>
+ <div class="wk-body"><small>${esc(w<19?region?.league:w<28?'Межрегиональный отбор':'Мировая арена')}</small>
  <h2>${phase}</h2>
  ${focus?`<div class="wk-club"><img src="img/team/${esc(focus.logo)}.webp" alt=""><div><small>${caption}</small><b>${esc(focus.name)}</b></div></div>`:''}
- <footer><small>Далее</small>${next}${w<=10?'<small style="margin-top:8px">Старт следующей лиги · сезон '+(now.season+1)+', неделя 1</small>':''}</footer></div>
+ <footer><small>Далее</small>${next}${Object.entries(E.circuits).filter(([k,c])=>E.circuitDue(state,k)===state.week&&c.every!==1).map(([k,c])=>'<small>'+c.name+'</small>').join('')}</footer></div>
  ${button('Начать неделю','beginWeek',state.week,false,'primary')}</article></section>`;
 }
 
@@ -377,23 +556,24 @@ function leagueView(){
  const star=(p,title,info)=>'<article><small>'+title+'</small><div class="lg-line">'+face(p)+'<span><b>'+esc(p.name)+'</b><small>'+esc(p.club)+'</small><strong>'+info+'</strong></span></div></article>';
  function match(m){
   const side=(t,i)=>'<div class="'+(t&&t===m.win?'lg-win':'')+'">'+(t?crest(t)+esc(t.name):m.w===11?'Победитель ПФ '+(i+1):m.w===10?'Победитель ЧФ '+((m===world.matches[14]?1:3)+i):m.w===7?'Победитель ПФ '+(i+1):([1,4,2,3][(m===schedule[15]?0:2)+i])+' место')+'</div>';
-  const content='<small>'+m.title+' · неделя '+m.w+'</small><div class="lg-pair">'+side(m.a,0)+'<strong>'+(m.win?m.score.join(' : '):'VS')+'</strong>'+side(m.b,1)+'</div>';
-  return m.win?'<details><summary>'+content+'</summary>'+m.maps.map(({x,y,side},i)=>'<p>Карта '+(i+1)+' · '+esc(x.name)+' '+(side?'0 : 1':'1 : 0')+' '+esc(y.name)+'</p>').join('')+'</details>':'<article>'+content+'</article>';
+  const content='<small>'+esc(m.title)+' · неделя '+m.w+'</small><div class="lg-pair">'+side(m.a,0)+'<strong>'+(m.done?m.score.join(' : '):'VS')+'</strong>'+side(m.b,1)+'</div>';
+  return m.done?'<details><summary>'+content+'</summary>'+m.maps.map(({x,y,side},i)=>'<p>Карта '+(i+1)+' · '+esc(x.name)+' '+(side?'0 : 1':'1 : 0')+' '+esc(y.name)+'</p>').join('')+'</details>':'<article>'+content+'</article>';
  }
  const world=international(now);
- const worldGrid=world?'<h3>Wild Card · три путёвки на ЧМ</h3>'+world.pool.map((t,i)=>'<div class="lg-line lg-place"><strong>'+(i+1)+'</strong>'+club(t)+'<b>'+t.wins+'–'+(4-t.wins)+'</b></div>').join('')+'<h3>Чемпионат мира</h3>'+world.matches.slice(10).map(match).join(''):'';
- const standings='<h3>Регулярный сезон</h3><small>Победы – поражения · четыре лучших клуба выходят в полуфиналы.</small>'+table.map((t,i)=>'<div class="lg-line lg-place"><strong>'+(i+1)+'</strong>'+club(t)+'<b>'+t.wins+'–'+t.losses+'</b></div>').join('');
+ const calendar='<details class="events848"><summary>Календарь сезона · 44 недели</summary><p>1–8 · Регулярный сезон<br>9–13 · Региональный плей-офф<br>14–18 · Перерыв<br>19–22 · Wild Card<br>23–27 · Перерыв<br>28–34 · Чемпионат мира<br>35–44 · Межсезонье</p><p>На ЧМ выходят по три клуба из каждого региона и победитель Wild Card. Четыре группы по четыре клуба, два круга BO1. Два лучших клуба каждой группы выходят в сетку BO5.</p></details>';
+ const worldGrid=world?'<h3>Wild Card · одна путёвка на ЧМ</h3>'+(world.ticket?team(world.ticket,'Победитель отбора'):'')+'<details><summary>Матчи Wild Card</summary>'+world.matches.filter(m=>m.w<28).map(match).join('')+'</details>'+world.pools.map((g,i)=>'<h3>ЧМ · группа '+GL[i]+'</h3>'+g.map(t=>'<div class="lg-line">'+club(t)+'<b>'+t.pts+' оч.</b></div>').join('')).join('')+world.matches.filter(m=>m.w>=28).map(match).join(''):'';
+ const standings='<small>Два круга · победа, ничья, поражение · очки</small>'+league.pools.map((g,k)=>'<h3>Группа '+GL[k]+'</h3>'+g.map((t,i)=>'<div class="lg-line lg-place"><strong>'+(i+1)+'</strong>'+club(t)+'<b>'+t.wins+'–'+t.draws+'–'+t.losses+' · '+t.pts+'</b></div>').join('')).join('');
  const news=(world?'<h3>'+seasonPhase(week)+'</h3>'+(world.winner?team(world.winner,'Чемпион мира'):match(world.played.at(-1))):'')+(champ?team(champ,'Чемпион сезона '+now.season):'')+
  (streak?.best>=3?star(streak,'Серия побед на картах',streak.best+' подряд'+(streak.streak===streak.best?' · продолжается':'')):'')+
  (pct?star(pct,'Лучший процент побед',Math.round(100*pct.wins/pct.games)+'% · '+pct.wins+' из '+pct.games+' карт'):'')+
- (feature?'<h3>Интересный матч</h3><small>'+([feature.a,feature.b].includes(table[0])&&[feature.a,feature.b].includes(table[1])?'Встреча лидеров':feature.win.power<feature.lose.power?'Победа над фаворитом':'Матч тура')+'</small>'+match(feature):'')+
+ (feature?'<h3>Интересный матч</h3><small>'+([feature.a,feature.b].includes(table[0])&&[feature.a,feature.b].includes(table[1])?'Встреча лидеров':feature.win&&feature.win.power<feature.lose.power?'Победа над фаворитом':'Матч тура')+'</small>'+match(feature):'')+
  '<h3>Команды</h3>'+team(past,'Прошлый чемпион')+team(table[0],'Фаворит · лидер регулярного сезона')+team(table[1],'Претендент · 2 место');
- const grid=standings+'<h3>Плей-офф · BO3</h3>'+schedule.slice(15).map(match).join('')+'<h3>Матчи по турам</h3>'+schedule.slice(0,15).map(match).join('');
+ const grid=worldGrid+standings+'<h3>Плей-офф</h3>'+schedule.filter(m=>m.st!=='RR').map(match).join('')+'<details><summary>Матчи по турам</summary>'+schedule.filter(m=>m.st==='RR').map(match).join('')+'</details>';
  return `<section class="ex-panel league846">${back}<div class="lg-regions">${E.REGIONS.map(r=>button(r.label,'leagueRegion',r.label,false,r.label===region?'chosen':'')).join('')}</div>
  <span class="ex-kicker">${calendarLabel(state.week)}</span><h2>${esc(E.REGIONS.find(r=>r.label===region).league)}</h2>
- <p>${champ?'Чемпион лиги определён':week===6?'Полуфиналы':'Регулярный сезон · тур '+week+' из 5'} · ${played.length} из 18 матчей</p>
+ <p>${seasonPhase(week)} · сыграно в регионе — ${played.length}</p>
  <div class="tour-buttons">${[['overview','Обзор'],['grid','Турнирная сетка'],['scores','Результаты']].map(([key,title])=>button(title,'leagueTab',key,false,leaguePage===key?'chosen':'')).join('')}</div>
- ${leaguePage==='grid'?worldGrid+grid:leaguePage==='scores'?(world?world.played.slice().reverse().map(match).join(''):'')+played.slice().reverse().map(match).join(''):news}</section>`;
+ ${calendar}${leaguePage==='grid'?grid:leaguePage==='scores'?(world?world.played.slice().reverse().map(match).join(''):'')+played.slice().reverse().map(match).join(''):news}</section>`;
 }
 
 function dailyLobby(){
@@ -401,7 +581,7 @@ function dailyLobby(){
  return `<section class="ex-panel league846">${button('‹ В Бюро','bureauHome')}<h2>Ежедневный турнир</h2><p>4 участника · две сетки · финал BO3</p><p>Победа приносит 60 крипты и до 3 силы, пока сила ниже 20.</p>
  ${current?button('Продолжить · '+esc(current.name),'calendar','','','primary'):state.party.map((h,i)=>`<article><div class="lg-line">${face(h)}<span><b>${esc(h.name)}</b><small>Ранг ${E.careerRank(h)} · рейтинг ${h.rating} · сила ${h.strength}</small></span></div>${button('Записаться · 1 действие','localTour',i,h.actions<1||state.weekPhase!=='actions','primary')}</article>`).join('')}</section>`;
 }
-function bureauNav(){const h=state.party[state.active];return `<section class="ex-location">${streetArt('bureau','Бюро Спектров')}</section><div class="ex-street-tiles">${streetTile('map','Мировая лестница','Рейтинг · все регионы','ladder')}${streetTile('trophy','Ежедневный турнир','Регистрация · 1 действие','dailyLobby')}${streetTile('trophy','Региональные турниры','Запись на конец недели','regionalLobby')}${streetTile('map','Региональная лига','Команды · сетка · результаты','leagueHome')}${streetTile('trophy','Прошедшие турниры','Сетки и результаты','pastTours')}${streetTile('archive','Доска миссий Бюро','Контракты','missionBoard')}</div>`;}
+function bureauNav(){const h=state.party[state.active];return `<section class="ex-location">${streetArt('bureau','Бюро Спектров')}</section><div class="ex-street-tiles">${streetTile('map','Мировая лестница','Рейтинг · все регионы','ladder')}${streetTile('trophy','Ежедневный турнир','Регистрация · 1 действие','dailyLobby')}${streetTile('trophy','Региональные турниры','Запись на конец недели','regionalLobby')}${streetTile('map','Региональная лига','Команды · сетка · результаты','leagueHome')}${streetTile('trophy','Командные турниры','Лиги и чемпионаты 2×2 и 3×3','teamLobby')}${streetTile('trophy','Прошедшие турниры','Сетки и результаты','pastTours')}${streetTile('archive','Доска миссий Бюро','Контракты','missionBoard')}</div>`;}
 function archiveView(){
  const past=(state.tournaments||[]).filter(t=>t.status==='complete'&&t.kind!=='ladder').reverse();
  return `<section class="ex-panel"><span class="ex-kicker">БЮРО СПЕКТРОВ</span><h2>Прошедшие турниры</h2>${button('‹ В Бюро','bureauHome')}</section>${past.map(t=>`<details class="ex-panel tour-history" data-history="${esc(t.id)}"><summary>${esc(t.name)} · ${calendarLabel(t.startWeek)}<small>Победитель · ${esc(E.TOURNAMENTS.participant(t,t.winner)?.name||'—')}</small></summary><div></div></details>`).join('')||'<section class="ex-panel">Пока нет завершённых турниров.</section>'}`;
@@ -412,7 +592,7 @@ root.addEventListener('toggle',ev=>{
  const t=state.tournaments.find(x=>x.id===el.dataset.history);
  if(t)el.lastElementChild.innerHTML=tourBracket(t);
 },true);
-function board(){if(bureauFolders==='league')return leagueView();if(bureauFolders==='daily')return dailyLobby();if(bureauFolders==='regional'&&state.weekPhase==='actions')return button('‹ В Бюро','bureauHome')+tournamentsView(true);if(bureauFolders==='history')return archiveView();const list=E.weeklyMissionBoard(state),h=state.party[state.active],rank=E.careerInfo(h).i,reg=state.registration;state.board=list;if(!bureauFolders)return bureauNav();return `<section class="ex-panel"><h2>Доска миссий Бюро</h2><div class="ex-folder-grid">${list.map((o,i)=>{const booked=reg&&(o.missionId?reg.offer.missionId===o.missionId:reg.offer.weeklyId===o.weeklyId),locked=rank<Math.min(o.rank,2),r=E.RANKS[o.rank].id;return `<button type="button" class="ex-folder" data-ex="prepare" data-value="${i}" data-rank="${r}" ${locked||state.weekPhase!=='actions'?'disabled':''}><span>${r}</span><b>${esc(o.title)}</b>${booked?'✓':locked?'🔒':clock}</button>`;}).join('')}</div>${button('Назад в Бюро','bureauHome')}</section>`;}
+function board(){if(bureauFolders==='teams')return eventLobby(false);if(bureauFolders==='league')return leagueView();if(bureauFolders==='daily')return dailyLobby();if(bureauFolders==='regional'&&state.weekPhase==='actions')return button('‹ В Бюро','bureauHome')+tournamentsView(true);if(bureauFolders==='history')return archiveView();const list=E.weeklyMissionBoard(state),h=state.party[state.active],rank=E.careerInfo(h).i,reg=state.registration;state.board=list;if(!bureauFolders)return bureauNav();return `<section class="ex-panel"><h2>Доска миссий Бюро</h2><div class="ex-folder-grid">${list.map((o,i)=>{const booked=reg&&(o.missionId?reg.offer.missionId===o.missionId:reg.offer.weeklyId===o.weeklyId),locked=rank<Math.min(o.rank,2),r=E.RANKS[o.rank].id;return `<button type="button" class="ex-folder" data-ex="prepare" data-value="${i}" data-rank="${r}" ${locked||state.weekPhase!=='actions'?'disabled':''}><span>${r}</span><b>${esc(o.title)}</b>${booked?'✓':locked?'🔒':clock}</button>`;}).join('')}</div>${button('Назад в Бюро','bureauHome')}</section>`;}
 
 function gearView(){const h=state.party[state.active],st=E.stats(h);return `<section class="ex-panel"><span class="ex-kicker">СНАРЯЖЕНИЕ / ${esc(h.name)}</span><h2>Личный шкаф</h2>${streetArt('wardrobe','Домашнее хранилище')}<details class="ex-advanced"><summary>Внешность и параметры</summary>${V?`<form id="ex-appearance" class="ex-appearance">${appearancePicker(V.skin(h),h.portrait)}<div><p class="ex-muted">Портрет определяет облик на арене. Характеристики и экипировка сохраняются.</p><p><a class="ex-lab-link" href="sprites.html" target="_blank" rel="noopener">Посмотреть все движения</a></p><button class="ex-btn" type="submit">Сохранить образ</button></div></form>`:''}<div class="ex-stats">${Object.entries({'Боевой опыт':h.xp,'Телосложение':st.constitution,'Здоровье':st.hp,'Урон':st.damage,'Защита':st.defense,'Шанс крита':st.crit+'%','Критический урон':st.critDamage+'%'}).map(([k,v])=>`<div><span>${k}</span><b>${v}</b></div>`).join('')}</div></details><div class="ex-equipment">${[h.weapon,h.jacket].map(item=>`<div class="ex-item tier-${item.tier}">${iconArt(item)}<small>${item.slot==='weapon'?'Оружие':'Куртка'}</small><h3>${esc(item.customName||item.name)}</h3><p>${E.affixText(item).map(esc).join(' · ')}</p>${item.slot==='weapon'?`<p>${E.WEAPONS.find(w=>w.id===item.type).desc}</p>`:'<p>Повышает телосложение и защиту.</p>'}</div>`).join('')}</div><h3>Домашнее хранилище</h3><div class="ex-filter-row">${[['all','Все'],['weapon','Оружие'],['jacket','Куртки'],['cons','Расходники']].map(([k,n])=>button(n,'wardrobeFilter',k,false,wardrobeFilter===k?'chosen':'')).join('')}</div><div class="ex-wardrobe-grid">${h.bag.length?h.bag.map((item,i)=>wardrobeFilter!=='all'&&wardrobeFilter!==item.slot?'':`<div class="ex-inventory tier-${item.tier}">${iconArt(item)}<span>${esc(item.customName||item.name)} · ${E.affixText(item).map(esc).join(' · ')}</span>${button('Надеть','equip',i)}${button('На аукцион','auctionList',i)}</div>`).join(''):'<p class="ex-muted">Встреченные в заданиях персонажи помогут найти новое снаряжение.</p>'}${['all','cons'].includes(wardrobeFilter)?h.storage.map((id,i)=>`<div class='ex-inventory'>${iconArt(id)}<span>${esc(E.ITEMS.find(x=>x.id===id)?.name)}</span>${button('В сумку','pack',i,h.pack.length>=h.capacity)}</div>`).join(''):''}</div>${button('Магазин','shop')}${button('Открыть сумку','packs')}<details class='ex-advanced'><summary>Заточка и способности</summary><h3>Заточка</h3><p>Камней: ${state.stones}. Оружие +${h.weapon.sharpen||0}.</p>${button('Заточить · 1 камень','sharpen','',h.weapon.tier===0||h.weapon.tier===4||!state.stones)}<h3>Ролевые навыки</h3><form id="ex-roles">${roleFields(h)}<button class="ex-btn" type="submit">Сохранить навыки</button></form><h3>Способности</h3><form id="ex-skills" class="power-editor">${skillFields(h)}<button class="ex-btn primary" type="submit">Сохранить способности</button></form><p class="ex-muted">Критический урон 200% означает двойной урон. Каждое попадание в серии проверяется отдельно.</p></details></section>`;}
 function diceControls(kind){return `<div class="ex-dice-controls">${button('Бросить d20','roll',kind,false,'primary')}<form id="ex-dice" data-kind="${kind}"><label>Результат своего кубика<input name="dice" type="number" min="1" max="20" step="1" placeholder="1–20" required inputmode="numeric"></label><button class="ex-btn" type="submit">Применить</button></form></div>`;}
@@ -466,7 +646,7 @@ function battle(){if(playback?.ending)return victoryView(playback.ending);const 
  const actions=h.stun?button('Оглушение · пропустить ход','action','attack',!can,'primary'):[button((V?.attackIcon?.(h.weapon.type)||'')+E.attackLabel(h),'action','attack',!can,'primary'),button(esc(h.flowIcon||'🌀')+' '+esc(h.impulseName)+' · '+(20-cost),'action','qi',!can||!!h.lock||h.qi<20-cost),button(dossierIcon(h)+' '+esc(h.skill.name)+' · '+(25-cost),'action','skill',!can||!!h.lock||h.qi<25-cost||!!h.effects.seal),button(esc(h.ultimate.icon)+' '+esc(h.ultimate.name)+' · '+(70-cost),'action','super',!can||!!h.lock||h.qi<70-cost||h.ult||!!h.effects.seal),button('Блок '+String(E.guardPercent(h.defUses)).replace('.',',')+'%','action','guard',!can),button('Медитация +40 Ци','action', 'focus',!can||h.noQi)].join('');
  const items=h.pack.map((id,i)=>{const it=E.CONSUMABLES.find(x=>x.id===id);const reason=E.blockedItem(h,id);
  return button(iconArt(id)+'<span>'+esc(it.name)+' · '+(reason?esc(reason):it.quick?'Без потери хода':'За ход')+'<small>'+esc(it.desc)+'</small></span>',duel?'duelItem':'useItem',duel?id:i,!can||!!reason);}).join('')||'<p class="ex-muted">Рюкзак пуст. Подготовьте расходники перед заданием.</p>';
- const arena=E.battleArena(state);return `<section class="ex-battle-v8" data-arena="${arena}"><div class="ex-battle-strip"><div><span class="ex-kicker">${q.seven?'СЕМЁРКА · '+esc(q.enemy.role)+' · S':state.sandbox?'ГМ · РАНГ '+E.RANKS[q.rank].id+(q.enemy.gmTeam?' · <img width="24" height="24" src="img/team/'+esc(q.enemy.gmTeam[1])+'.webp" alt=""> '+esc(q.enemy.gmTeam[0]):''):training?'Тренировка · без сохранения':duel?esc(t.name)+' · BO'+m.bo:'ОПЕРАЦИЯ · РАНГ '+E.RANKS[q.rank].id}</span><b role="status">${duel?m.score.join(' : ')+' · ':''}Раунд ${q.round} · ${playback?(playback.plan.penalty?'Штрафная атака':'Действие выполняется'):can?'Ход: '+esc(h.name):'Ход противника'}</b></div><div>${button(auto?'Стоп':'Автобой','auto','',!!playback)}${button(duel?'Досчитать карту':'Досчитать этот бой','fast','',!!playback)}</div></div><div class="ex-stage-v8">${bars(pair.left,'left')}${bars(pair.right,'right')}<canvas id="ex-combat-canvas" aria-label="Бой: ${esc(pair.left.name)} против ${esc(pair.right.name)}"></canvas><span class="ex-arena-caption">${arena==='forest'?'БЮРО / ЛЕСНАЯ ЗОНА':state.induction?'БЮРО / ВСТУПИТЕЛЬНЫЙ ТУРНИР':'БЮРО / АРЕНА '+state.region.toUpperCase()}</span></div><aside class="ex-command-v8"><div class="ex-command-name"><span class="ex-kicker">${esc(h.name)}</span>${weaponTag(h.weapon)}</div><nav class="ex-battle-tabs" aria-label="Боевые команды">${[['actions','Приёмы'],['items','Рюкзак '+h.pack.length],['log','Ход боя']].map(([key,title])=>button(title,'battleTab',key,!!playback,battleTab===key?'chosen':'')).join('')}</nav><div class="ex-command-content">${battleTab==='items'?'<div class="ex-item-actions">'+items+'</div>':battleTab==='log'?'<div class="ex-battle-log" aria-live="polite">'+gmEquipment(q.enemy||{})+q.log.slice(-12).map(x=>'<p>'+esc(x)+'</p>').join('')+'</div>':`<div class="ex-stances">${Object.entries(E.STANCES).map(([key,v])=>button(v.name,'stance',key,!can,h.stance===key?'chosen':'')).join('')}</div><div class="ex-actions">${actions}</div><details class="ex-move-help"><summary>Эффекты и стойка</summary><p>${h.noQi?'Цы подавлена. Доступны обычные атаки, блок и предметы.':'Блок даёт 10 Ци.'} Первые три блока поглощают 90% урона, затем 60%, 30%, 15%, 7,5% и по 5% до конца боя.</p><p>${esc(E.skillInfo(h.skill.eff,h.jacket))}</p><p>${esc(fighterStatus(h))}</p><p>${h.stance==='rage'?'5 ударов по 25%; получаемый урон +25%.':h.stance==='bal'?'Один удар полной силы; получаемый урон +10%.':'Удар на 70%; получаемый урон −25%.'}</p></details>`}</div><div class="ex-battle-exits">${!duel&&q.enemy.objects?button('Разрушить опору · '+q.enemy.objects,'object','',!can):''}${state.sandbox?button('Завершить сцену','gmExit'):duel?(t.intro?'':button('Сдать карту','tournamentSurrender','',!can)):q.missionId?button('Отступить','retreat','',!can):''}</div></aside><div class="ex-battle-bottom">${training?'<p>Для проверки начните с «Сотрясающего удара» без предметов. Первый бросок задан для оглушения. <a class="ex-lab-link" href="?demo=combat">Заново</a></p>':duel?'<p>Карта '+(m.maps.length+1)+' · Нокаут сохраняет экипировку</p>':party()}</div></section>`;
+ const arena=E.battleArena(state);return `<section class="ex-battle-v8" data-arena="${arena}"><div class="ex-battle-strip"><div><span class="ex-kicker">${q.seven?'СЕМЁРКА · '+esc(q.enemy.role)+' · S':state.sandbox?'ГМ · РАНГ '+E.RANKS[q.rank].id+(q.enemy.gmTeam?' · <img width="24" height="24" src="img/team/'+esc(q.enemy.gmTeam[1])+'.webp" alt=""> '+esc(q.enemy.gmTeam[0]):''):training?'Тренировка · без сохранения':duel?esc(t.name)+' · BO'+m.bo+(q.teams?q.relay?' · 1×1':' · общий бой':''):'ОПЕРАЦИЯ · РАНГ '+E.RANKS[q.rank].id}</span><b role="status">${duel?m.score.join(' : ')+' · ':''}Раунд ${q.round} · ${playback?(playback.plan.penalty?'Штрафная атака':'Действие выполняется'):can?'Ход: '+esc(h.name):'Ход противника'}</b></div><div>${button(auto?'Стоп':'Автобой','auto','',!!playback)}${button(duel?'Досчитать карту':'Досчитать этот бой','fast','',!!playback)}</div></div><div class="ex-stage-v8">${bars(pair.left,'left')}${bars(pair.right,'right')}<canvas id="ex-combat-canvas" aria-label="Бой: ${esc(pair.left.name)} против ${esc(pair.right.name)}"></canvas><span class="ex-arena-caption">${arena==='forest'?'БЮРО / ЛЕСНАЯ ЗОНА':state.induction?'БЮРО / ВСТУПИТЕЛЬНЫЙ ТУРНИР':'БЮРО / АРЕНА '+state.region.toUpperCase()}</span></div><aside class="ex-command-v8"><div class="ex-command-name"><span class="ex-kicker">${esc(h.name)}</span>${weaponTag(h.weapon)}</div><nav class="ex-battle-tabs" aria-label="Боевые команды">${[['actions','Приёмы'],['items','Рюкзак '+h.pack.length],['log','Ход боя']].map(([key,title])=>button(title,'battleTab',key,!!playback,battleTab===key?'chosen':'')).join('')}</nav><div class="ex-command-content">${battleTab==='items'?'<div class="ex-item-actions">'+items+'</div>':battleTab==='log'?'<div class="ex-battle-log" aria-live="polite">'+gmEquipment(q.enemy||{})+q.log.slice(-12).map(x=>'<p>'+esc(x)+'</p>').join('')+'</div>':`<div class="ex-stances">${Object.entries(E.STANCES).map(([key,v])=>button(v.name,'stance',key,!can,h.stance===key?'chosen':'')).join('')}</div><div class="ex-actions">${actions}</div><details class="ex-move-help"><summary>Эффекты и стойка</summary><p>${h.noQi?'Цы подавлена. Доступны обычные атаки, блок и предметы.':'Блок даёт 10 Ци.'} Первые три блока поглощают 90% урона, затем 60%, 30%, 15%, 7,5% и по 5% до конца боя.</p><p>${esc(E.skillInfo(h.skill.eff,h.jacket))}</p><p>${esc(fighterStatus(h))}</p><p>${h.stance==='rage'?'5 ударов по 25%; получаемый урон +25%.':h.stance==='bal'?'Один удар полной силы; получаемый урон +10%.':'Удар на 70%; получаемый урон −25%.'}</p></details>`}</div><div class="ex-battle-exits">${!duel&&q.enemy.objects?button('Разрушить опору · '+q.enemy.objects,'object','',!can):''}${state.sandbox?button('Завершить сцену','gmExit'):duel?(t.intro?'':button('Сдать карту','tournamentSurrender','',!can)):q.missionId?button('Отступить','retreat','',!can):''}</div></aside><div class="ex-battle-bottom">${training?'<p>Для проверки начните с «Сотрясающего удара» без предметов. Первый бросок задан для оглушения. <a class="ex-lab-link" href="?demo=combat">Заново</a></p>':q.teams?'<div class="sides848">'+q.teams.map((team,i)=>'<div>'+team.map((f,j)=>'<span class="'+(f.hp<=0?'out':q.positions[i]===j?'live':'')+'">'+esc(f.name)+' · '+(f.hp<=0?'Выбыл':q.relay&&j>q.positions[i]?'в резерве':f.hp+' HP')+'</span>').join('')+'</div>').join('')+'</div>':duel?'<p>Карта '+(m.maps.length+1)+' · Нокаут сохраняет экипировку</p>':party()}</div></section>`;
 }
 
 function preparation(){const o=state.board[state.preparing],selected=state.registration&&(o.missionId?state.registration.offer.missionId===o.missionId:state.registration.offer.weeklyId===o.weeklyId)?state.registration.squad:[state.active];return `<section class="ex-panel"><span class="ex-kicker">РАНГ ${E.RANKS[o.rank].id}</span><h2>Запись на миссию</h2><h3>${esc(o.rank===0?'Документы Бюро':o.title)}</h3><small>+ ${E.MISSION_RATING[o.rank]} рейтинга · ${clock} 1 действие каждого участника</small><form id="ex-launch">${state.party.map((h,i)=>`<label class="ex-invite"><input type="checkbox" name="squad" value="${i}" ${selected.includes(i)?'checked':''}> ${esc(h.name)} · ${h.actions}/3 действия</label>`).join('')}<button class="ex-btn primary" type="submit">${clock} Записаться на конец недели</button></form>${button('Назад к заданиям','backBoard')}</section>`;}
@@ -483,7 +663,7 @@ function computer(){
  ${button('Новости','computerPage','news',false,journal?'':'chosen')}${button('Журнал','computerPage','journal',false,journal?'chosen':'')}${button('Почта','activityPrompt','mail')}</nav>
  <span class="ex-kicker">${journal?'ХРОНИКА СЕЗОНА':'ГАЗЕТА СПЕКТРОВ'} · ${calendarLabel(state.week)}</span>
  ${articles||'<p>'+(journal?'В журнале ещё нет записей.':'Свежий выпуск пока не вышел.')+'</p>'}
- ${journal?button('Завершить сезон','seasonPrompt'):''}${button('В комнату','room')}</section>`;
+ ${button('В комнату','room')}</section>`;
 }
 function activity(){const a=state.event;return story(a.ok?10:11,a.ok?'УСПЕХ':'ОПЫТ ПОЛУЧЕН',`${esc(a.name)} · d20: ${a.roll}`,`${a.ok?'Действие прошло удачно.':'Не всё получилось, но попытка была полезной.'} Получено ${a.xp} опыта и ${a.coins} крипты. Порог проверки: ${a.dc}.`,button('На базу','room','','','primary'));}
 function auctionSetting(){return button('NPC на аукционе: '+(state.auction?.enabled===false?'выкл.':'вкл.'),'auctionToggle');}
@@ -515,7 +695,50 @@ function tourName(t,id){
  const rating=seedRating(p),rank=p.startRank||E.careerRank({rating,strength:h?.strength});
  return `<span class="ex-entry ${local?'ex-human':''}" title="${esc(p.name)}">${face(h)||'<span class="ex-face ex-face-empty">?</span>'}<span class="ex-entry-id"><b>${esc(p.name)}${local?'<small> • Вы</small>':''}</b><span class="ex-entry-rating"><span class="ex-rank-badge" data-rank="${rank}" aria-label="Ранг ${rank}">${rank}</span><strong aria-label="Рейтинг ${rating}">${rating}</strong></span>${h?.strength!=null?'<small class="lg-power">Сила '+h.strength+'</small>':''}</span></span>`;
 }
-function tourBracket(t){
+const eventInfo={
+ elite:'16 бойцов · BO3, финал BO5. Победитель встречается с чемпионом в BO3.',
+ duo:'8 дуэтов · сетка BO3 и титульный бой BO3.',
+ trio:'8 троек · сетка BO3 и титульный бой BO3.',
+ first:'16 бойцов · 5 раундов швейцарки BO1. Первые двое в полуфинале, места 3–6 играют плей-ин BO1. Дальше BO3, включая защиту пояса.',
+ absolute:'Две недели. Сначала 4 группы по 5, два круга BO1. Затем вторые и третьи места играют плей-ин BO3. Победителей ждут лидеры других групп. Все серии до титула — BO3.'
+};
+const stageNames={last16:'1/8 финала',qual1:'Отбор · 100 → 50',qual2:'Отбор · 50 → 25',swiss:'Швейцарская система',groups:'Групповой этап',playin:'Плей-ин',quarter:'Четвертьфинал',semi:'Полуфинал',final:'Финал',title:'Бой за титул'};
+function beltImage(k,size=''){
+ const file={elite:'0',first:'1',absolute:'2',duo:'team_0',trio:'team_1'}[k];
+ return file?'<img class="belt849 '+size+'" src="expedition/belt_'+file+'.webp" alt="'+esc(E.circuits[k].name)+'">':'';
+}
+function eventLobby(club){
+ const list=state.tournaments||[];
+ return '<section class="ex-panel events848">'+(club?'':button('‹ В Бюро','bureauHome'))+'<h2>'+(club?'Титулы клуба':'Командные турниры')+'</h2><p>Запись до конца недели старта · 1 действие с каждого. Свободные места в команде займут напарники из Бюро. '+(club?'Дуо и Трио сражаются всем составом. Цель — последний ходивший соперник. Когда у бойца заканчиваются HP, команда продолжает без него.':'Дуэли 1×1 в порядке заявки. Победитель остаётся, вместо выбывшего выходит следующий. Каждая дуэль начинается с полными HP и Ци.')+'</p>'+
+ Object.entries(E.circuits).filter(([k,c])=>!!c.every===club).map(([k,c])=>{
+  const previous=list.slice().reverse().find(t=>t.kind===k&&t.status==='complete');
+  const active=list.find(t=>t.kind===k&&t.status==='active'),booked=(state.bookings||[]).filter(b=>b.k===k),belt=state.belts?.[k];
+  const info=eventInfo[k]||(k.startsWith('cup')?'16 команд · на выбывание, все серии BO3.':'100 команд · два отбора BO1, пять раундов швейцарки BO1. Топ-4 в четвертьфинале BO3, места 5–12 в плей-ине BO1. Полуфиналы и финал BO5.');
+  const when=active?'Следующий этап · '+calendarLabel(active.due):'Старт · '+calendarLabel(E.circuitDue(state,k));
+  return '<details><summary>'+beltImage(k)+'<small>'+when+'</small><h3>'+c.name+'</h3>'+(belt?'♛ '+esc(belt.name):previous?'♛ '+esc(E.TOURNAMENTS.participant(previous,previous.winner)?.name):'')+'</summary><p>'+(c.every?c.every===1?'Каждую неделю. ':'Каждые '+c.every+' нед. ':'')+info+'</p>'+
+   (active?tourBracket(active):booked.map(b=>'<p>Заявка · '+b.ids.map(i=>esc(state.party[i].name)).join(' / ')+'</p>').join('')+
+   state.party.map((h,i)=>{
+    const champion=belt?.members.some(m=>m.human===i),taken=booked.some(b=>b.ids.includes(i));
+    return '<label><input type="checkbox" data-team="'+k+'" value="'+i+'" '+(champion||taken||!h.actions?'disabled':'')+'>'+face(h)+esc(h.name)+(champion?' · защита титула':taken?' · в заявке':'')+'</label>';
+   }).join('')+button('Записаться · до '+c.n+' чел.','bookCircuit',k,false,'primary'))+(previous?'<details><summary>Последний розыгрыш</summary>'+tourBracket(previous)+'</details>':'')+'</details>';
+ }).join('')+'</section>';
+}
+function circuitView(t){
+ const P=id=>E.TOURNAMENTS.participant(t,id),name=id=>esc(P(id).name);
+ const ready=t.due<=state.week&&state.weekPhase==='tournaments';
+ function card(m,play=false){
+  return '<article><small>'+stageNames[m.stage]+(m.group!=null?' · '+(m.stage==='swiss'?m.group:GL[m.group]):'')+' · BO'+m.bo+'</small>'+
+   [m.a,m.b].map((id,i)=>'<div class="'+(id===m.winner?'won':'')+'">'+(play?P(id).members.map(f=>face(f.human==null?E.circuitFace(f):state.party[f.human])).join(''):'')+'<span>'+name(id)+'</span><b>'+m.score[i]+'</b></div>').join('')+(play&&ready?button('Играть матч','tournamentMatch',t.id+'|'+m.id,false,'primary'):'')+'</article>';
+ }
+ const pending=E.TOURNAMENTS.pending(t).filter(m=>P(m.a).human!=null||P(m.b).human!=null);
+ const table=rows=>rows.map((r,i)=>'<p>'+(i+1)+'. '+name(r.id)+' · '+r.wins+'–'+r.losses+'</p>').join('');
+ return '<div class="events848">'+beltImage(t.kind,'arena849')+(t.holder?'<p>♛ Защищает титул · '+name(t.holder)+'</p>':'')+(t.challenger?'<p>Претендент · '+name(t.challenger)+'</p>':'')+
+ pending.map(m=>card(m,true)).join('')+(t.winner?'<h3>Победа · '+name(t.winner)+'</h3>':'')+
+ (t.sw?'<details><summary>Швейцарская таблица</summary>'+table(E.circuitRows(t))+'</details>':'')+
+ (t.pools||[]).map((g,i)=>'<details><summary>Группа '+GL[i]+'</summary>'+table(E.TOURNAMENTS.table(t,g,'groups',i))+'</details>').join('')+
+ [...new Set(t.matches.map(m=>m.stage))].reverse().map(stage=>'<details><summary>'+stageNames[stage]+'</summary>'+t.matches.filter(m=>m.stage===stage).map(m=>card(m)).join('')+'</details>').join('')+'</div>';
+}
+function tourBracket(t){if(t.circuit)return circuitView(t);
  if(!t.participants.length)return '';
  const T=E.TOURNAMENTS,played=t.matches.filter(m=>m.status==='done').length;
  const human=id=>T.participant(t,id)?.human!=null;
@@ -613,12 +836,12 @@ function introActive(){return state?.tournaments?.find(t=>t.intro&&t.status==='a
 function tournamentsView(signup=false){
  const active=(state.tournaments||[]).filter(t=>t.status==='active'&&t.due<=state.week&&(t.immediate?state.weekPhase==='actions':state.weekPhase==='tournaments'));
  if(!signup&&active.length)return active.map(t=>`<section class="ex-panel"><span class="ex-kicker">${calendarLabel(state.week)}</span><h2>${esc(t.name)}</h2>${t.intro?'<p>Приз победителю · 500 крипты</p>':''}${tourBracket(t)}</section>`).join('');
- const T=E.TOURNAMENTS,list=state.tournaments||[],open=state.weekPhase==='actions'&&(signup||!list.some(t=>t.immediate&&t.status==='active')),due=list.some(t=>t.status==='active'&&t.due<=state.week);const rules={rookie:'32 игрока · сетка BO1 · финал BO3 · вся сетка в конце недели. Кубок победителю.',semi:'16 игроков · 4 группы по 4 · круг BO2 в первую неделю · топ-2 в плей-офф BO1 во вторую · финал BO3 в третью.',regional:'20 игроков · 5 групп по 4 · круг BO2 в первую неделю · топ-2 в швейцарку BO1 (4 раунда) во вторую · топ-4 в полуфиналы и финал BO3 в третью.'};const label=t=>({registration:'Открыта запись',active:'Идёт турнир',complete:'Завершён',cancelled:'Отменён'})[t.status];return `<section class="ex-panel"><span class="ex-kicker">ТУРНИРНЫЙ КАЛЕНДАРЬ</span><h2>Региональные турниры · ${calendarLabel(state.week)}</h2>${button('Прошедшие турниры','pastTours')}${open?'<p>Запись открыта всем рангам: 1 действие. Бои проходят в конце недели после заданий. Первые 4 места получают крипту и рейтинг.</p>':''}${state.weekPhase==='tournaments'&&!due?button('Завершить турнирную неделю','tournamentWeek','',due,'primary'):''}<details><summary>Очки и равенство результатов</summary><p>BO2 — две карты, возможна ничья 1:1. Победа 3 очка, ничья 1, поражение 0. В группах: очки, разница карт, выигранные карты, жеребьёвка. В швейцарке после очков — Бухгольц (сумма очков соперников), затем карты и жеребьёвка. Повторных пар нет.</p></details></section>${open?`<details class="ex-panel" ${open?'open':''}><summary>Запись на конец недели</summary><div class="ex-offers">${Object.entries(T.PRESETS).map(([key,c])=>`<article class="ex-panel"><h3>${c.name}</h3>${state.career?'<b>Сила соперников · '+({rookie:'26–38',semi:'46–66',regional:'58–85'})[key]+'</b>':''}<p>${state.career?(key==='rookie'?'Любительский · 32 игрока · BO1, финал BO3.':key==='semi'?'Полупро · группы BO2, плей-офф BO1, финал BO3.':'Профессиональный · группы, швейцарка, финальная сетка BO3.')+' Все этапы после завершения недели.':rules[key]}</p>${state.career?`<div class="ex-weekly-prizes">${T.WEEKLY_PRIZES[key].map((coins,i)=>`<div><span>${i+1} место</span><b>${coins} крипты</b><small>+${T.WEEKLY_RATING[key][i]} рейтинга</small></div>`).join('')}</div><small>Победитель получает силу, пока не достигнут статус «Профессионал».</small>`:`<p>Победителю: ${c.reward.coins} крипты, ${c.reward.rating} рейтинга.</p>`}${state.party.map((h,i)=>{const entered=list.some(t=>t.kind===key&&t.startWeek===state.week&&t.entries.includes(i));return button(face(h)+esc(h.name)+(entered?' · записан':' · записаться'),'joinTournament',key+'|'+i,!open||entered||state.career&&h.actions<1);}).join('')}</article>`).join('')}</div></details><details class="ex-panel"><summary>Создать свой турнир</summary><p>Участие добровольное. Сетка, группы с плей-офф, швейцарка или круговая лига. Свои турниры не создают крипту и официальный рейтинг.</p><form id="ex-custom-tournament" class="ex-loadout"><label>Название<input name="name" maxlength="60" value="Турнир друзей" required></label><label>Формат<select name="format"><option value="knockout">Сетка на выбывание</option><option value="groups">Группы → плей-офф</option><option value="swiss">Швейцарка</option><option value="roundrobin">Один круг</option></select></label><label>Всего игроков<select name="size">${[4,8,16,20,32].map(n=>`<option ${n===8?'selected':''}>${n}</option>`).join('')}</select></label><label>Серия основного этапа<select name="bo">${[1,2,3,5].map(n=>`<option value="${n}">BO${n}</option>`).join('')}</select></label><label>Групп (для группового формата)<select name="groups">${[2,4,5,8].map(n=>`<option>${n}</option>`).join('')}</select></label><label>Выходят из группы<select name="qualify"><option>1</option><option selected>2</option></select></label><label>Плей-офф<select name="playoffBo">${[1,3,5].map(n=>`<option value="${n}">BO${n}</option>`).join('')}</select></label><label>Финал<select name="finalBo">${[1,3,5].map(n=>`<option value="${n}" ${n===3?'selected':''}>BO${n}</option>`).join('')}</select></label><label>Раундов швейцарки (не больше половины игроков)<input name="rounds" type="number" min="2" max="7" value="3"></label><p>Сетка: 4/8/16/32 игрока и BO1/3/5. В групповом формате размер групп одинаковый, выход в сетку — 2/4/8/16 участников. Группы и плей-офф своего турнира разделены неделей; остальные свои форматы играются за одну неделю.</p><button class="ex-btn" ${open?'':'disabled'}>Создать · без автоматической записи</button></form></details>`:''}${list.filter(t=>!t.immediate&&['registration','active'].includes(t.status)).reverse().sort((a,b)=>Number(b.status==='active')-Number(a.status==='active')).map(t=>`<section class="ex-panel"><h3>${esc(t.name)} · ${label(t)}</h3><p>Старт: ${calendarLabel(t.startWeek)}. ${t.status==='active'?'Следующий этап: '+calendarLabel(t.due):''}</p><p>Игроки: ${t.entries.map(i=>esc(state.party[i].name)).join(', ')||'пока никто'}</p>${t.status==='registration'?state.party.map((h,i)=>button(face(h)+esc(h.name)+(t.entries.includes(i)?' · отменить запись':' · участвовать'),t.entries.includes(i)?'unjoinTournament':'joinTournament',t.id+'|'+i,!open||!t.entries.includes(i)&&(t.entries.length>=t.size||state.career&&h.actions<1))).join(''):''}${t.payouts?.length?`<h4>Призовые места</h4><div class="ex-weekly-prizes">${t.payouts.map(p=>`<div><span>${p.place} · ${esc(p.name)}</span><b>+${p.coins} крипты${p.rating?' · +'+p.rating+' рейтинга':''}${p.strength?' · +'+p.strength+' силы':''}</b></div>`).join('')}</div>`:""}${t.kind==='local'?`<p>Победителю: 60 крипты и до статуса «Боец» +3 силы. Рейтинг не меняется.</p>`:""}${tourBracket(t)}</section>`).join('')}<section class="ex-panel"><h3>Личные кубки</h3>${state.party.map(h=>`<p>${esc(h.name)}: ${(h.trophies||[]).map(c=>esc(c.name)+' · '+calendarLabel(c.week)).join(', ')||'пока нет'} · рейтинг ${h.rating||0}</p>`).join('')}</section>`;}
+ const T=E.TOURNAMENTS,list=state.tournaments||[],open=state.weekPhase==='actions'&&(signup||!list.some(t=>t.immediate&&t.status==='active')),due=list.some(t=>t.status==='active'&&t.due<=state.week);const rules={rookie:'32 игрока · сетка BO1 · финал BO3 · вся сетка в конце недели. Кубок победителю.',semi:'16 игроков · 4 группы по 4 · круг BO2 в первую неделю · топ-2 в плей-офф BO1 во вторую · финал BO3 в третью.',regional:'20 игроков · 5 групп по 4 · круг BO2 в первую неделю · топ-2 в швейцарку BO1 (4 раунда) во вторую · топ-4 в полуфиналы и финал BO3 в третью.'};const label=t=>({registration:'Открыта запись',active:'Идёт турнир',complete:'Завершён',cancelled:'Отменён'})[t.status];return `<section class="ex-panel"><span class="ex-kicker">ТУРНИРНЫЙ КАЛЕНДАРЬ</span><h2>Региональные турниры · ${calendarLabel(state.week)}</h2>${button('Прошедшие турниры','pastTours')}${open?'<p>Запись открыта всем рангам: 1 действие. Бои проходят в конце недели после заданий. Первые 4 места получают крипту и рейтинг.</p>':''}${state.weekPhase==='tournaments'&&!due?button('Завершить турнирную неделю','tournamentWeek','',due,'primary'):''}<details><summary>Очки и равенство результатов</summary><p>BO2 — две карты, возможна ничья 1:1. Победа 3 очка, ничья 1, поражение 0. В группах: очки, разница карт, выигранные карты, жеребьёвка. В швейцарке после очков — Бухгольц (сумма очков соперников), затем карты и жеребьёвка. Повторных пар нет.</p></details></section>${open?`<details class="ex-panel" ${open?'open':''}><summary>Запись на конец недели</summary><div class="ex-offers">${Object.entries(T.PRESETS).map(([key,c])=>`<article class="ex-panel"><h3>${c.name}</h3>${state.career?'<b>Сила соперников · '+({rookie:'26–38',semi:'46–66',regional:'58–85'})[key]+'</b>':''}<p>${state.career?(key==='rookie'?'Любительский · 32 игрока · BO1, финал BO3.':key==='semi'?'Полупро · группы BO2, плей-офф BO1, финал BO3.':'Профессиональный · группы, швейцарка, финальная сетка BO3.')+' Все этапы после завершения недели.':rules[key]}</p>${state.career?`<div class="ex-weekly-prizes">${T.WEEKLY_PRIZES[key].map((coins,i)=>`<div><span>${i+1} место</span><b>${coins} крипты</b><small>+${T.WEEKLY_RATING[key][i]} рейтинга</small></div>`).join('')}</div><small>Победитель получает силу, пока не достигнут статус «Профессионал».</small>`:`<p>Победителю: ${c.reward.coins} крипты, ${c.reward.rating} рейтинга.</p>`}${state.party.map((h,i)=>{const entered=list.some(t=>t.kind===key&&t.startWeek===state.week&&t.entries.includes(i));return button(face(h)+esc(h.name)+(entered?' · записан':' · записаться'),'joinTournament',key+'|'+i,!open||entered||state.career&&h.actions<1);}).join('')}</article>`).join('')}</div></details><details class="ex-panel"><summary>Создать свой турнир</summary><p>Участие добровольное. Сетка, группы с плей-офф, швейцарка или круговая лига. Свои турниры не создают крипту и официальный рейтинг.</p><form id="ex-custom-tournament" class="ex-loadout"><label>Название<input name="name" maxlength="60" value="Турнир друзей" required></label><label>Формат<select name="format"><option value="knockout">Сетка на выбывание</option><option value="groups">Группы → плей-офф</option><option value="swiss">Швейцарка</option><option value="roundrobin">Один круг</option></select></label><label>Всего игроков<select name="size">${[4,8,16,20,32].map(n=>`<option ${n===8?'selected':''}>${n}</option>`).join('')}</select></label><label>Серия основного этапа<select name="bo">${[1,2,3,5].map(n=>`<option value="${n}">BO${n}</option>`).join('')}</select></label><label>Групп (для группового формата)<select name="groups">${[2,4,5,8].map(n=>`<option>${n}</option>`).join('')}</select></label><label>Выходят из группы<select name="qualify"><option>1</option><option selected>2</option></select></label><label>Плей-офф<select name="playoffBo">${[1,3,5].map(n=>`<option value="${n}">BO${n}</option>`).join('')}</select></label><label>Финал<select name="finalBo">${[1,3,5].map(n=>`<option value="${n}" ${n===3?'selected':''}>BO${n}</option>`).join('')}</select></label><label>Раундов швейцарки (не больше половины игроков)<input name="rounds" type="number" min="2" max="7" value="3"></label><p>Сетка: 4/8/16/32 игрока и BO1/3/5. В групповом формате размер групп одинаковый, выход в сетку — 2/4/8/16 участников. Группы и плей-офф своего турнира разделены неделей; остальные свои форматы играются за одну неделю.</p><button class="ex-btn" ${open?'':'disabled'}>Создать · без автоматической записи</button></form></details>`:''}${list.filter(t=>!t.immediate&&['registration','active'].includes(t.status)).reverse().sort((a,b)=>Number(b.status==='active')-Number(a.status==='active')).map(t=>`<section class="ex-panel"><h3>${esc(t.name)} · ${label(t)}</h3><p>Старт: ${calendarLabel(t.startWeek)}. ${t.status==='active'?'Следующий этап: '+calendarLabel(t.due):''}</p><p>Игроки: ${t.entries.map(i=>esc(state.party[i].name)).join(', ')||'пока никто'}</p>${t.status==='registration'?state.party.map((h,i)=>button(face(h)+esc(h.name)+(t.entries.includes(i)?' · отменить запись':' · участвовать'),t.entries.includes(i)?'unjoinTournament':'joinTournament',t.id+'|'+i,!open||!t.entries.includes(i)&&(t.entries.length>=t.size||state.career&&h.actions<1))).join(''):''}${t.payouts?.length?`<h4>Призовые места</h4><div class="ex-weekly-prizes">${t.payouts.map(p=>`<div><span>${p.place} · ${esc(p.name)}</span><b>+${p.coins} крипты${p.rating?' · +'+p.rating+' рейтинга':''}${p.strength?' · +'+p.strength+' силы':''}</b></div>`).join('')}</div>`:""}${t.kind==='local'?`<p>Победителю: 60 крипты и до статуса «Боец» +3 силы. Рейтинг не меняется.</p>`:""}${tourBracket(t)}</section>`).join('')}<section class="ex-panel"><h3>Личные кубки</h3>${state.party.map(h=>`<p>${esc(h.name)}: ${(h.trophies||[]).map(c=>beltImage(Object.keys(E.circuits).find(k=>E.circuits[k].name===c.name),'mini849')+esc(c.name)+' · '+calendarLabel(c.week)).join(', ')||'пока нет'} · рейтинг ${h.rating||0}</p>`).join('')}</section>`;}
 function tournamentDuelView(){if(training&&state.quest.stage==='tournamentMapResult')return '<section class="ex-panel"><h2>Тренировка завершена</h2><p>'+esc(state.quest.result)+'</p><a class="ex-lab-link" href="?demo=combat">Ещё раз</a> · <a class="ex-lab-link" href="./?v=8.11">В игру</a></section>';const q=state.quest,t=state.tournaments.find(t=>t.id===q.tournamentId),m=t.matches.find(m=>m.id===q.tournamentMatch);if(q.stage==='tournamentMapResult')return story(14,'РЕЗУЛЬТАТ КАРТЫ',esc(t.name),esc(q.result),button(m.status==='pending'?'Следующая карта серии':'К турнирной сетке','tournamentContinue','','','primary'));return battle();}
 
 function travelLabel(){const h=state.party[state.active];return h.location==='city'||E.homeTier(state)||state.weekPhase!=='actions'?'Перемещение бесплатно':'Выезд из пригорода · 1 действие';}
 function roomArt(tier){const city=E.CITIES[state.region],windowX=tier?270:360,windowW=tier?570:270;return `<svg class="ex-location-art" viewBox="0 0 1000 620" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="v7sky" x2="0" y2="1"><stop stop-color="#73b9d1"/><stop offset="1" stop-color="#f3e5b7"/></linearGradient><linearGradient id="v7wall" x2="0" y2="1"><stop stop-color="${tier>1?'#516b70':'#677577'}"/><stop offset="1" stop-color="#314b59"/></linearGradient><clipPath id="v7window"><rect x="${windowX}" y="40" width="${windowW}" height="300"/></clipPath></defs><rect width="1000" height="450" fill="url(#v7wall)"/><path d="M0 450H1000V620H0Z" fill="${tier>1?'#9c8d78':'#7b7970'}"/><path d="M0 500H1000M0 560H1000M180 450L100 620M500 450V620M780 450L890 620" stroke="#c2b49b" opacity=".35"/><rect x="${windowX-10}" y="30" width="${windowW+20}" height="320" rx="8" fill="#d5d5c3"/><g clip-path="url(#v7window)"><rect x="${windowX}" y="40" width="${windowW}" height="300" fill="url(#v7sky)"/><circle cx="${windowX+windowW-65}" cy="95" r="28" fill="#fff1b7"/><g transform="${tier?'translate(270,15) scale(1.7,1)':'translate(400,218) scale(.5,.32)'}" fill="#587d91"><path d="M0 340V180H25V145H48V220H72V90H90V40H98V90H116V172H140V130H171V240H192V110H220V155H248V200H270V130H300V230H338V340Z"/>${state.region==='Север'?'<path d="M125 340V210H143V175H160V130H169V80H178V130H187V175H204V210H220V340Z" fill="#a3b6b5"/>':state.region==='Европа'?'<path d="M155 340V80H162V340Z"/><ellipse cx="159" cy="130" rx="32" ry="13" fill="#acc1c2"/>':state.region==='Корея'?'<path d="M160 340L175 46L188 340Z" fill="#a4c7d0"/><path d="M50 250H95V275H50Z" fill="#cfaddd"/>':state.region==='Азия'?'<path d="M115 340V205H230V340Z" fill="#899f99"/><path d="M100 210L172 175L245 210Z" fill="#546d78"/>':''}</g>${tier?'':`<path d="M360 290Q470 260 630 294V340H360Z" fill="#8ea980"/><path d="M365 314H425V295L448 277L473 295V320H510V292L531 275L554 292V330H630V340H365Z" fill="#c1b399"/><path d="M360 339L630 300" stroke="#d7ceab" stroke-width="12"/>`}</g><path d="M${windowX+windowW/2} 40V340" stroke="#cfceba" stroke-width="6"/><rect x="45" y="126" width="155" height="338" rx="7" fill="${tier>1?'#263b4c':'#54616a'}" stroke="#a1b0aa" stroke-width="4"/><path d="M123 130V460" stroke="#b4beb4" stroke-width="3"/><path d="M112 270V295M136 270V295" stroke="#d4c896" stroke-width="5"/><path d="M725 360H955V385H725Z" fill="#cfb78e"/><path d="M745 385V482M930 385V482" stroke="#425563" stroke-width="10"/><rect x="779" y="265" width="124" height="80" rx="5" fill="#162c42" stroke="#bbc4bb" stroke-width="4"/><path d="M839 345V360" stroke="#abb5ae" stroke-width="8"/><path d="M830 280L852 305L830 329L810 305Z" fill="${city.accent}"/><rect x="318" y="407" width="320" height="95" rx="${tier?24:5}" fill="${tier===3?'#dfd0aa':tier===2?'#b4c9ba':'#7c9a9c'}"/><rect x="303" y="435" width="35" height="80" rx="8" fill="#446578"/><rect x="618" y="435" width="35" height="80" rx="8" fill="#446578"/><path d="M337 469H617M475 411V468" stroke="#36596b" stroke-width="3"/>${tier>1?'<ellipse cx="470" cy="555" rx="145" ry="32" fill="#658386"/><path d="M890 490V416M890 451Q845 410 862 389M890 436Q933 390 923 373" stroke="#87b499" stroke-width="20"/><path d="M865 465H918L910 520H874Z" fill="#ccbea0"/>':''}${tier===3?'<path d="M260 345H855" stroke="#f5d992" stroke-width="6"/><path d="M700 54V334" stroke="#e9ddbd" stroke-width="12"/>':''}<text x="45" y="580" fill="#dfdbc5" font-size="14" letter-spacing="3">${tier?'ГОРОДСКОЙ ДОМ':'ПРИГОРОД / БАЗОВАЯ КОМНАТА'}</text></svg>`;}
-function city(){const c=E.CITIES[state.region];return `<section class="ex-location">${streetArt('city','Неоновый город')}<div class="ex-location-heading"><h2>${esc(c.name)}</h2><small>${esc(state.region)}</small></div></section><div class="ex-street-tiles">${[['bureau','Бюро','Миссии и рейтинг','board'],['trophy','Арена','Турнирная неделя','tournaments'],['shop','Магазин','Центральный молл · аукцион','shop'],['club','Бойцовский клуб','Тренировки','club'],['cafe','Ресторан','Питание','cafe'],['park','Парк','Восстановление','park'],['bank','Банк','Вклады и кредит','bank'],['casino','Казино','Игровые ставки','casino'],['home','Недвижимость','Квартиры','housing'],['archive','Архив Бюро','История мира','lore']].map(x=>streetTile(...x)).join('')}</div>`;}
+function city(){const c=E.CITIES[state.region];return `<section class="ex-location">${streetArt('city','Неоновый город')}<div class="ex-location-heading"><h2>${esc(c.name)}</h2><small>${esc(state.region)}</small></div></section><div class="ex-street-tiles">${[['bureau','Бюро','Миссии и рейтинг','board'],['trophy','Арена','Турнирная неделя','tournaments'],['shop','Магазин','Центральный молл · аукцион','shop'],['club','Бойцовский клуб','Пояса и тренировки','club'],['cafe','Ресторан','Питание','cafe'],['park','Парк','Восстановление','park'],['bank','Банк','Вклады и кредит','bank'],['casino','Казино','Игровые ставки','casino'],['home','Недвижимость','Квартиры','housing'],['archive','Архив Бюро','История мира','lore']].map(x=>streetTile(...x)).join('')}</div>`;}
 
 function itemCard(it,slot,i){if(!it)return `<article class="ex-item ex-sold"><span class="ex-kicker">ЛОТ ${i+1}</span><h3>Продано</h3><p>Новая поставка в начале следующей недели.</p></article>`;const h=state.party[state.active],copy={...h,[it.slot]:it},st=E.stats(copy);return `<article class="ex-item ex-quality-${it.tier}">${iconArt(it)}<span class="ex-kicker">Прирост +${it.power}</span><h3>${esc(it.name)}</h3><p>${it.slot==='weapon'?'Урон '+st.damage+' · крит '+st.crit+'%':'HP '+st.hp+' · защита '+st.defense}</p><small>${E.affixText(it).map(esc).join(' · ')}</small>${button('В шкаф · '+it.price+' крипты','mallBuy',slot+'|'+i,E.availableCoins(h)<it.price,'primary')}</article>`;}
 function shop(){const h=state.party[state.active];if(shopSection==='auction')return auctionView();return `<section class="ex-panel"><span class="ex-kicker">${esc(E.CITIES[state.region].name)} / ЦЕНТРАЛЬНЫЙ МОЛЛ</span><h2>Витрина · ${calendarLabel(state.mall.week)}</h2>${streetArt('shop')}${button('Магазин','shopSection','shop',false,'chosen')}${button('Аукцион','shopSection','auction')}<p>Редкие находки, высокие наценки. Ровно 3 лота оружия и 3 лота курток; проданные места обновятся на следующей неделе.</p>${state.weekPhase==='preparation'?'<p>Во время подготовки доступна доставка в шкаф — выезд не нужен.</p>':''}${button('Открыть шкаф','gear')}${button('Собрать рюкзак','packs')}</section><h3>Оружие</h3>${weaponCatalogue()}<div class="ex-market-grid">${state.mall.weapons.map((it,i)=>itemCard(it,'weapons',i)).join('')}</div><h3>Куртки</h3><div class="ex-market-grid">${state.mall.jackets.map((it,i)=>itemCard(it,'jackets',i)).join('')}</div><section class="ex-panel"><h3>Расходники → личный шкаф</h3><p>Один предмет за ход. Быстрые расходники оставляют основное действие. Каждый быстрый вид доступен один раз за бой.</p><div class="ex-market-grid">${E.CONSUMABLES.map(it=>`<form id="ex-buy-${it.id}" class="ex-item ex-buy-form">${iconArt(it.id)}<h3>${it.name}</h3><b>${it.quick?"Быстрый · раз за бой":"Занимает ход"}</b><p>${it.desc}</p><label>Количество · ${Math.round(it.price*E.mods(state).coins)} крипты / шт.<input name="quantity" type="number" min="1" max="10" step="1" value="1" required></label><button class="ex-btn" type="submit">Купить в шкаф</button></form>`).join('')}</div>${meals('shop')}<h3>Рюкзак · ${h.capacity} / 6</h3>${h.capacity<6?button('Улучшить до '+(h.capacity+1)+' · '+E.PACK_PRICES[h.capacity],'buyPack','',E.availableCoins(h)<E.PACK_PRICES[h.capacity]):'<p>Максимальная вместимость.</p>'}</section>`;}
@@ -629,7 +852,9 @@ if(kind==='bank')return `<section class="ex-panel"><span class="ex-kicker">${esc
 if(kind==='casino'){const r=state.casinoResult?.hero===state.active?state.casinoResult:null;return `<section class="ex-panel"><span class="ex-kicker">${esc(c.name)} / КАЗИНО</span><h2>Одна ставка — один результат</h2><p>Только игровая крипта. Ставка 1–5000, без кредитных средств. Выплата включает ставку.</p>${r?`<div class="ex-casino-result" role="status"><b>${r.game==='roulette'?({'red':'Красное','black':'Чёрное','green':'Зелёное'})[r.color]+' · '+r.number:r.reels.map(n=>['◇','★','☾','♠','7'][n]).join('　')}</b><p>×${r.multiplier} · выплата ${r.payout} · итог ${r.net>0?'+':''}${r.net} крипты</p></div>`:''}<div class="ex-offers"><form id="ex-roulette" class="ex-item"><h3>Рулетка «Сто граней»</h3><p>Совпал цвет — ×2. Цвет и число — ×10 вместо ×2.</p><label>Число 0–99<input type="number" name="number" min="0" max="99" step="1" value="7" required></label><label>Цвет<select name="color"><option value="red">Красный</option><option value="black">Чёрный</option></select></label><label>Ставка<input type="number" name="bet" min="1" max="5000" step="1" value="10" required></label><button class="ex-btn primary" type="submit">Крутить рулетку</button><small>Красный 45% · чёрный 45% · зелёный 10%. Число выпадает независимо. Шанс ×10: 0,45%.</small></form><form id="ex-slot" class="ex-item"><h3>Автомат «Кристалл»</h3><p>Три одинаковых знака — ×10. Два одинаковых — возврат ставки. Иначе ставка сгорает.</p><label>Ставка<input type="number" name="bet" min="1" max="5000" step="1" value="10" required></label><button class="ex-btn primary" type="submit">Запустить автомат</button><small>Пять равновероятных знаков на каждом барабане. Тройка: 4%.</small></form></div></section>`;}return '';}
 
 function replayAction(before,kind){if(!V||!before)return;let after=state;
- if(before.quest.watch){
+ if(before.quest.teams){
+  const q=state.quest;after={...state,quest:{...q,duel:q.teams.map((team,i)=>team[before.quest.positions[i]])}};
+ }else if(before.quest.watch){
   const q=state.quest,duel=before.quest.duel.map(f=>q.watch.fighters.find(x=>x.watchId===f.watchId));
   after={...state,quest:{...q,duel}};
  }
@@ -810,7 +1035,7 @@ function render(){if(suspended)return;
   root.dataset.streetView='week';root.innerHTML=weekOpening();root.scrollTop=0;return;
  }
  if(state?.induction&&state.induction.step!=='tournament'){clearTimeout(timer);auto=false;showInduction();return;}
- if(state){if(!training&&!previewBracket&&!previewFaces){E.enableCareer(state,true);if(!state.induction&&state.career&&!state.quest&&state.weekPhase==='actions'&&state.weeklyMissions?.week!==state.week){E.weeklyMissionBoard(state);if(state.view==='board')E.board(state);save();}}E.normalizeActive(state);if(!state.quest&&state.career&&!previewBracket&&!previewFaces)E.auctionState(state);}const actual=state;if(playback)state=playback.before;const combat=state?.quest?.stage==='battle',homeMenu=!!state&&!combat&&!previewBracket&&!previewFaces;const menuButton=combat?'':button('⌂ Главное меню','mainMenu','',false,'ex-main-menu');document.body.classList.add('expedition-open');root.hidden=false;root.className=combat?'ex-in-combat':homeMenu?'ex-career-layout':'';if(root.dataset){root.dataset.debut=String(!!state?.induction);root.dataset.streetView=packOpen?'packs':state?.quest?'mission':state?.view||'setup';root.dataset.check=String(!!state?.quest&&['challenge','check','sceneCheck','storyCheck'].includes(state.quest.stage)&&!packOpen);}root.innerHTML=`<div class="ex-shell">${homeMenu||combat?'':`<nav class="ex-menu-bar">${menuButton}</nav>`}${notice?`<div class="ex-notice" role="alert">${esc(notice)}</div>`:''}${state?(combat?'':(state.quest?.tournamentMatch||previewBracket&&state.view==='tournaments'?'':party())+header())+(packOpen?packs():state.quest?((combat||state.quest.tournamentMatch?'':button('Вещи отряда','packs','','','ex-mission-bag'))+questView()):state.view==='gm'&&gmEnabled?gmView():state.view==='city'?city():state.view==='world'?streetArt('map')+worldView():['housing','cafe','park','bank','casino'].includes(state.view)?streetArt(({housing:'home',cafe:'cafe',park:'park',bank:'bank',casino:'casino'})[state.view])+cityVenue(state.view):state.view==='fridge'?fridge():state.view==='club'?venue(state.view):state.view==='tournaments'?tournamentsView():state.view==='loadout'?loadout():state.view==='prepare'?preparation():state.view==='lore'?streetArt('archive')+lore():state.view==='shop'?shop():state.view==='board'?board():state.view==='ladder'?ladder():state.view==='gear'?gearView():state.view==='computer'?computer():state.view==='activity'?activity():room()):setup()}${state?dialogView():''}${combat||homeMenu?'':'<footer class="ex-footer">Спектр 2 · <a href="npc-demo.html?v=npc2" class="ex-lab-link">Демо четырёх Спектров на арене</a></footer>'}${homeMenu?careerNav():''}</div>`;
+ if(state){if(!training&&!previewBracket&&!previewFaces){E.enableCareer(state,true);if(!state.induction&&state.career&&!state.quest&&state.weekPhase==='actions'&&state.weeklyMissions?.week!==state.week){E.weeklyMissionBoard(state);if(state.view==='board')E.board(state);save();}}E.normalizeActive(state);if(!state.quest&&state.career&&!previewBracket&&!previewFaces)E.auctionState(state);}const actual=state;if(playback)state=playback.before;const combat=state?.quest?.stage==='battle',homeMenu=!!state&&!combat&&!previewBracket&&!previewFaces;const menuButton=combat?'':button('⌂ Главное меню','mainMenu','',false,'ex-main-menu');document.body.classList.add('expedition-open');root.hidden=false;root.className=combat?'ex-in-combat':homeMenu?'ex-career-layout':'';if(root.dataset){root.dataset.debut=String(!!state?.induction);root.dataset.streetView=packOpen?'packs':state?.quest?'mission':state?.view||'setup';root.dataset.check=String(!!state?.quest&&['challenge','check','sceneCheck','storyCheck'].includes(state.quest.stage)&&!packOpen);}root.innerHTML=`<div class="ex-shell">${homeMenu||combat?'':`<nav class="ex-menu-bar">${menuButton}</nav>`}${notice?`<div class="ex-notice" role="alert">${esc(notice)}</div>`:''}${state?(combat?'':(state.quest?.tournamentMatch||previewBracket&&state.view==='tournaments'?'':party())+header())+(packOpen?packs():state.quest?((combat||state.quest.tournamentMatch?'':button('Вещи отряда','packs','','','ex-mission-bag'))+questView()):state.view==='gm'&&gmEnabled?gmView():state.view==='city'?city():state.view==='world'?streetArt('map')+worldView():['housing','cafe','park','bank','casino'].includes(state.view)?streetArt(({housing:'home',cafe:'cafe',park:'park',bank:'bank',casino:'casino'})[state.view])+cityVenue(state.view):state.view==='fridge'?fridge():state.view==='club'?eventLobby(true)+venue(state.view):state.view==='tournaments'?tournamentsView():state.view==='loadout'?loadout():state.view==='prepare'?preparation():state.view==='lore'?streetArt('archive')+lore():state.view==='shop'?shop():state.view==='board'?board():state.view==='ladder'?ladder():state.view==='gear'?gearView():state.view==='computer'?computer():state.view==='activity'?activity():room()):setup()}${state?dialogView():''}${combat||homeMenu?'':'<footer class="ex-footer">Спектр 2 · <a href="npc-demo.html?v=npc2" class="ex-lab-link">Демо четырёх Спектров на арене</a></footer>'}${homeMenu?careerNav():''}</div>`;
  const grantForm=root.querySelector('#gm-grant');
  if(grantForm){
   grantForm.elements.gift.value=grantKind;
@@ -937,7 +1162,9 @@ root.addEventListener('click',ev=>{const b=ev.target.closest('[data-ex]');if(!b|
  canvas.setAttribute('aria-label',lookPoses[v]);
  stopVisual=V.preview(canvas,Number(canvas.dataset.look),null,v);
  return;
-}case 'world':if(!introActive()&&!state.quest){state.view='world';packOpen=false;}break;case 'profile':if(!introActive()&&!state.quest){state.view='gear';packOpen=false;}break;case 'calendar':if(!state.quest){state.view='tournaments';packOpen=false;}break;case 'battleTab':battleTab=v;break;case 'mallBuy':{const [slot,i]=v.split('|');E.buyMall(state,slot,Number(i));notice='Предмет в личном шкафу';break;}case 'homeBuy':E.buyHome(state,Number(v));notice='Квартира куплена. Теперь дорога бесплатная';break;case 'foodBuy':E.buyFood(state,v);notice='Заказ подан. Сытость +'+state.party[state.active].satiety;break;case 'parkWalk':E.walkPark(state);notice='Прогулка завершена. Отрицательные эффекты сняты';break;case 'credit':E.bankCredit(state,v==='on');break;case 'computerPage':computerPage=v;break;case 'newspaper':computerPage='news';state.view='computer';break;case 'pastTours':state.view='board';bureauFolders='history';root.scrollTop=0;break;case 'bureauHome':bureauFolders=false;state.bureauRank=null;E.board(state);state.view='board';break;case 'missionBoard':bureauFolders=true;state.bureauRank=null;E.board(state);state.view='board';break;case 'ladder':state.ladderRank=E.careerRank(state.party[state.active]);state.view='ladder';break;case 'ladderRank':state.ladderRank=v;break;case 'ladderFight':E.playImmediate(state,'ladder');break;case 'dailyLobby':bureauFolders='daily';break;
+}case 'world':if(!introActive()&&!state.quest){state.view='world';packOpen=false;}break;case 'profile':if(!introActive()&&!state.quest){state.view='gear';packOpen=false;}break;case 'calendar':if(!state.quest){state.view='tournaments';packOpen=false;}break;case 'battleTab':battleTab=v;break;case 'mallBuy':{const [slot,i]=v.split('|');E.buyMall(state,slot,Number(i));notice='Предмет в личном шкафу';break;}case 'homeBuy':E.buyHome(state,Number(v));notice='Квартира куплена. Теперь дорога бесплатная';break;case 'foodBuy':E.buyFood(state,v);notice='Заказ подан. Сытость +'+state.party[state.active].satiety;break;case 'parkWalk':E.walkPark(state);notice='Прогулка завершена. Отрицательные эффекты сняты';break;case 'credit':E.bankCredit(state,v==='on');break;case 'computerPage':computerPage=v;break;case 'newspaper':computerPage='news';state.view='computer';break;case 'pastTours':state.view='board';bureauFolders='history';root.scrollTop=0;break;case 'bureauHome':bureauFolders=false;state.bureauRank=null;E.board(state);state.view='board';break;case 'missionBoard':bureauFolders=true;state.bureauRank=null;E.board(state);state.view='board';break;case 'ladder':state.ladderRank=E.careerRank(state.party[state.active]);state.view='ladder';break;case 'ladderRank':state.ladderRank=v;break;case 'ladderFight':E.playImmediate(state,'ladder');break;case 'teamLobby':bureauFolders='teams';break;
+ case 'bookCircuit':{const ids=Array.from(root.querySelectorAll('input[data-team="'+v+'"]:checked'),el=>Number(el.value));E.bookCircuit(state,v,ids);notice='Заявка принята · '+calendarLabel(E.circuitDue(state,v));break}
+ case 'dailyLobby':bureauFolders='daily';break;
  case 'regionalLobby':bureauFolders='regional';break;
  case 'leagueHome':bureauFolders='league';leaguePage='overview';leagueRegion=state.region;break;
  case 'leagueRegion':leagueRegion=v;break;
@@ -949,7 +1176,7 @@ root.addEventListener('click',ev=>{const b=ev.target.closest('[data-ex]');if(!b|
  E.action(state,v,()=>{if(preset){preset=false;return .2;}return Math.random();});break;
 }case 'leave':E.leave(state);break;case 'equip':E.equip(state,Number(v));break;case 'activityPrompt':if(state.party[state.active].actions<1)throw Error('У героя закончились действия');dialog={type:'activity',key:v};break;case 'abandonPrompt':dialog={type:'abandon'};break;case 'abandon':E.abandon(state);dialog=null;break;case 'tournamentPrompt':dialog={type:'tournament'};break;case 'tournament':E.tournament(state,v==='official');dialog=null;break;case 'seasonPrompt':dialog={type:'season'};break;case 'season':E.nextSeason(state);dialog=null;break;case 'dayPrompt':dialog={type:'day'};break;case 'day':E.nextDay(state);dialog=null;break;case 'resetPrompt':dialog={type:'reset'};break;case 'reset':auto=false;setupIndex=0;drafts=[];state=null;dialog=null;break;case 'close':dialog=null;break;}if(before&&JSON.stringify(before)!==JSON.stringify(state))replayAction(before,a==='action'?v:a==='object'?'object':'item');save();}catch(e){notice=e.message;}render();});
 function closeExpedition(){
- if(isolated){window.location.replace('./?v=8.47');return;}
+ if(isolated){window.location.replace('./?v=8.49');return;}
  if(gmSource)gmReturn();
  suspended=true;visualEpoch++;clearTimeout(timer);timer=null;auto=false;playback=null;stopVisual?.();stopVisual=null;
  if(state)save();

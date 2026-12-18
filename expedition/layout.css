@@ -295,3 +295,26 @@
 #expedition .week847 .primary{display:block;width:100%;margin:16px 0 0;min-height:56px;font-size:19px;border-radius:13px}
 @media(prefers-reduced-motion:no-preference){#expedition .week847 article{animation:weekReveal .38s ease-out both}}
 @keyframes weekReveal{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+#expedition .wk-progress{gap:2px}
+#expedition .events848{line-height:1.45;overflow-wrap:anywhere}
+#expedition .events848 details,#expedition details.events848,#expedition .events848 article{background:linear-gradient(115deg,#161833,#111324);border:1px solid #444062;border-radius:12px;padding:12px 15px;margin:10px 0}
+#expedition .events848 summary{cursor:pointer;color:#ecedff;font-weight:700;font-size:16px}
+#expedition .events848 h3{margin:5px 0;color:#f4f4ff}
+#expedition .events848 small{color:#8ceee7;font-weight:600}
+#expedition .events848 label,#expedition .events848 article>div{display:flex;align-items:center;gap:8px;padding:7px 0}
+#expedition .events848 input{width:24px;height:24px;accent-color:#51f1cb}
+#expedition .events848 .ex-face{width:clamp(35px,10vw,62px);height:clamp(35px,10vw,62px);flex:none;border-radius:9px}
+#expedition .events848 article b{margin-left:auto;font-size:22px}
+#expedition .events848 .won{color:#81ffde}
+#expedition .events848 .primary{width:100%;margin-top:8px}
+#expedition .sides848{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:clamp(11px,2.7vw,15px);line-height:1.25;color:#bcc2df}
+#expedition .sides848>div{display:flex;flex-wrap:wrap;gap:3px 10px;justify-content:center;align-content:center}
+#expedition .sides848 .live{color:#68fff5;font-weight:bold}
+#expedition .sides848>div+div .live{color:#ffafcb}
+#expedition .sides848 .out{color:#ff879d;font-weight:700}
+#expedition .belt849{display:block;width:min(100%,360px);height:auto;margin:0 auto 10px;border-radius:10px;border:1px solid #b9985966;box-sizing:border-box}
+#expedition .events848 summary:has(.belt849){display:flow-root;list-style:none}
+#expedition .events848 summary:has(.belt849)::after{content:"Открыть ▾";display:block;color:#a6caff;font-size:13px;margin-top:7px}
+#expedition .events848 details[open]>summary:has(.belt849)::after{content:"Свернуть ▴"}
+#expedition .belt849.mini849{display:inline-block;width:90px;vertical-align:middle;margin:4px 8px}
+@media(min-width:660px){#expedition .events848 summary .belt849{float:left;width:42%;margin:0 18px 0 0}}
