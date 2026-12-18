@@ -136,13 +136,13 @@ function portrait(f){
  const style='background-image:url('+path+');background-position:'+((i%4)*100/3)+'% '+(row%3*50)+'%';
  return '<span class="ex-face" aria-hidden="true" style="'+style+'"></span>';
 }
-function fighterHud(f,side,rank,status='',shields=''){
+function fighterHud(f,side,rank,status='',shields='',tools=''){
  const rogue=f.npc?.status==='R',bounty=f.npc?.bounty;
  const title=rogue?'Награда':'Рейтинг',score=rogue?bounty:f.rating;
  const value=Number.isFinite(score)?score:'—',suffix=rogue&&value!=='—'?' крипты':'';
  return `<div class="ex-hud ${side==='right'?'right':'left'}">
   <div class="ex-bio"><span class="ex-insignia">${portrait(f)}${rankBadge(rank)}</span><div class="ex-id"><b title="${safeText(f.name)}">${safeText(f.name)}</b><small aria-label="${title} ${value}${suffix}">${title} <strong>${value}${suffix}</strong></small></div></div>
-  ${gauge('hp',f.hp,f.maxHp??f.hp)}${shields}${gauge('qi',f.qi,100)}
+  ${tools}${gauge('hp',f.hp,f.maxHp??f.hp)}${gauge('qi',f.qi,100)}${shields}
   ${status?'<div class="ex-effects" title="'+safeText(status)+'">'+safeText(status)+'</div>':''}
  </div>`;
 }
