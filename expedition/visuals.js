@@ -148,7 +148,9 @@ function fighterHud(f,side,rank,status='',shields='',tools=''){
 }
 // Only present a hit once its contact frame is on screen. Never change combat state.
 function showHit(stage,replay){
- const bar=stage?.querySelector?.('.ex-hud.'+(replay.actor==='left'?'right':'left')+' .ex-gauge.hp');
+ const target=replay.actor==='left'?replay.right:replay.left;
+ const hud=target?.watchId?Array.from(stage?.closest?.('.watch-live')?.querySelectorAll('[data-watch-id]')||[]).find(x=>x.dataset.watchId===target.watchId):null;
+ const bar=hud?.querySelector('.ex-gauge.hp')||stage?.querySelector?.('.ex-hud.'+(replay.actor==='left'?'right':'left')+' .ex-gauge.hp');
  if(!bar)return;
  const before=Number(bar.getAttribute('aria-valuenow')),max=Number(bar.getAttribute('aria-valuemax'));
  const hp=Math.max(0,before-replay.damage);
@@ -328,7 +330,26 @@ function plan(before,after,requested){const q=before.quest,aq=after.quest||{},du
  return {left,right,actor,action,damage,series,duration:actor==='right'&&q.seven&&action==='super'?1450:series?1450:action==='item'?900:850};
 }
 const images=new Map();
-function load(url){if(images.has(url))return images.get(url);while(images.size>=8)images.delete(images.keys().next().value);const p=new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>{images.delete(url);resolve(null);};img.src=url;});images.set(url,p);return p;}
+function load(url){if(images.has(url))return images.get(url);while(images.size>=18)images.delete(images.keys().next().value);const p=new Promise(resolve=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>{images.delete(url);resolve(null);};img.src=url;});images.set(url,p);return p;}
+async function prepareWatch(fighters){
+ const sheets=new Set();
+ for(const fighter of fighters){
+  const style=fighterStyle(fighter);
+  for(const url of [style.file,style.motion,style.support])if(url)sheets.add(url);
+ }
+ const ready=await Promise.all([...sheets].map(async url=>{
+  for(let n=0;n<2;n++){
+   let timer;
+   const pending=load(url);
+   const img=await Promise.race([pending,new Promise(resolve=>{timer=setTimeout(()=>resolve(null),10000)})]);
+   clearTimeout(timer);
+   if(img)return true;
+   if(images.get(url)===pending)images.delete(url);
+  }
+  return false;
+ }));
+ return ready.every(Boolean);
+}
 function preview(canvas,id,w,action='idle'){
  if(!canvas?.getContext)return;
  const ctx=canvas.getContext('2d');if(!ctx)return;
@@ -432,5 +453,5 @@ function mount(canvas,s,replay,onDone,ending=null){if(!canvas?.getContext)return
  if(!replay)begin();
  return ()=>{dead=true;clearTimeout(waiting);clearTimeout(fallback);cancelAnimationFrame(raf);};
 }
-return {WEAPONS,ROSTER,fighterStyle,choices,portraits,options:catalog.options,portrait,rankBadge,fighterHud,attackIcon,pose,stageLayout,fighterSize,spriteScale,contactLunge,auraFrame,combatants,plan,mount,preview,skin,weapon};
+return {prepareWatch,WEAPONS,ROSTER,fighterStyle,choices,portraits,options:catalog.options,portrait,rankBadge,fighterHud,attackIcon,pose,stageLayout,fighterSize,spriteScale,contactLunge,auraFrame,combatants,plan,mount,preview,skin,weapon};
 });
