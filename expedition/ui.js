@@ -899,7 +899,7 @@ function bagShop(h){
  <p>${h.coins.toLocaleString('ru-RU')} крипты · ${current?.name||'Стартовая сумка'} · ${h.pack.length} / ${h.capacity}</p>
  <div class="bags851">${E.BAGS.map(b=>{
  const equipped=b===current,locked=current?.id==='assistant'||b.slots<=h.capacity&&b.id!=='assistant',poor=E.availableCoins(h)<b.price;
- return `<article data-model="${b.id}">${logisticsArt(b.art,b.name)}<div><strong>${b.name}</strong><p>${b.slots} ячеек${b.id==='assistant'?' · Используйте расходники из личного шкафа прямо в бою.':''}</p><b>${b.price.toLocaleString('ru-RU')} крипты</b></div>
+ return `<article data-model="${b.id}">${logisticsArt(b.art,b.name)}<div><strong>${b.name}</strong><p>${b.slots} ${b.slots===3?'ячейки':'ячеек'}${b.id==='assistant'?' · Используйте расходники из личного шкафа прямо в бою.':''}</p><b>${b.price.toLocaleString('ru-RU')} крипты</b></div>
  ${button(equipped?'Надето':locked?'Есть лучше':poor?'Не хватает крипты':'Купить и надеть','buyPack',b.id,locked||poor||equipped)}</article>`
  }).join('')}</div></section>`
 }
