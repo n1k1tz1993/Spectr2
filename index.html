@@ -1205,7 +1205,7 @@ body:has(#app[data-view=menu]) #orient{display:none}
 #expedition .meal i{display:block;width:min(100%,156px);aspect-ratio:1;background-repeat:no-repeat}
 #expedition .meal button{margin-top:auto;padding:11px 4px;font-size:14px;width:100%}
 #expedition .meal small{color:#ccc3e3}
-</style><link rel="stylesheet" href="expedition/layout.css?v=8.55"></head>
+</style><link rel="stylesheet" href="expedition/layout.css?v=8.56"></head>
 <body><div id="stage"><div id="app"></div></div><button id="classic-main-menu" data-a="menu" type="button" hidden>⌂ Главное меню</button><button id="orient" type="button" aria-label="Повернуть экран" title="Повернуть экран">⟳</button>
 <script>
 'use strict';
@@ -1754,7 +1754,7 @@ const histAdd = t => { S.hist.unshift({ r: S.region, t }); S.hist = S.hist.slice
 const histTo = (H, r, t) => { H.hist.unshift({ r, t }); H.hist = H.hist.slice(0, 40); };
 const logTo = (H, m) => { H.log.unshift(m); H.log = H.log.slice(0, 40); };
 const winProb = (mine, theirs) => 1 / (1 + Math.pow(10, (theirs - mine) / 20));
-const npcRating = p => Math.round(p * 30);                 // у соперников рейтинг основан на силе
+const npcRating = p => Math.max(1,Math.round(p * 30)+Math.floor(Math.random()*29)-14);                 // у соперников рейтинг основан на силе
 function endTurn() {
   S.lgBonus = heroPower(S) - S.power - gameBonus(S);   // бонусы и минусы на конец своей недели — с ними играются матчи лиги (бонус на бой — отдельно)
   S.turn++; S.actions = S.weekMax = maxActs(S);
@@ -2808,10 +2808,18 @@ const PRO_P = {
   Akkee: 75.2, Capz: 74.3, Bl4Ze: 73.6, Sh0ck: 72.8, MaDFrogg: 72.1, Jankoz: 71.4, JaNN: 70.7, Kevv1N: 70.1, Svift: 68.4, EarthQuaker: 67.2, sumaiLL: 66.5, Ocel0t: 65.3,
   KandyPanda: 64.6, ZoR0Zet: 63.7, Snupeh: 62.4, St0rM: 61.6, koNNaR: 60.8, NukeDuk: 60.3
 };
-const proRating=p=>Math.max(2620,Math.min(3190,Math.round(2620+(p-56)*24)));
+const proScores=new Map(),usedScores=new Set();
+function proRating(p,name){
+ if(proScores.has(name))return proScores.get(name);
+ let hash=0;for(const c of name)hash=(Math.imul(hash,31)+c.codePointAt(0))>>>0;
+ const base=Math.min(3160,Math.max(2640,Math.round(2620+(p-56)*24)));
+ let score=base+hash%77-38;
+ for(let i=0;i<599&&(score%10===0||usedScores.has(score));i++)score=2601+(score-2601+17)%599;
+ usedScores.add(score);proScores.set(name,score);return score;
+}
 window.spectrPros=Object.entries(ELITE_DATA).flatMap(([r,entries])=>Object.values(entries).map(e=>{
  const power=PRO_P[e.n]??e.p;
- return {name:e.n,proFace:e.img,ability:e.a,region:REGIONS[r].name,rating:proRating(power),strength:90+Math.floor((proRating(power)-2600)/70)};
+ return {name:e.n,proFace:e.img,ability:e.a,region:REGIONS[r].name,rating:proRating(power,e.n),strength:90+Math.floor((proRating(power,e.n)-2600)/70)};
 }));
 const ELITE_RANK = (() => { const all = []; for (let r = 0; r < 5; r++) LDB.players.map((x, i) => ({ x, i })).filter(o => o.x[0] === r).sort((a, b) => b.x[2] - a.x[2] || a.i - b.i).slice(0, proCount(r)).forEach(o => all.push(o)); all.sort((a, b) => b.x[2] - a.x[2] || a.i - b.i); const m = {}; all.forEach((o, k) => { m[o.i] = Math.floor(77 - k * 27 / (all.length - 1)); }); return m; })();
 const proPower = (k, i, r) => k < proCount(r) ? ELITE_RANK[i] : 48 - (k - proCount(r)) * 2;
@@ -2825,7 +2833,7 @@ function lgPool(r) {   // все 20 бойцов региона, сильней�
   for (const [k, e] of Object.entries(ELITE_DATA[r] || {})) {
     const same = base.findIndex(b => !b.real && b.name.toLowerCase() === e.n.toLowerCase());   // однофамилец из старой базы — заменяем его, без дублей
     const ep = PRO_P[e.n] != null ? PRO_P[e.n] : e.p;
-    base[same >= 0 ? same : +k] = proIcons({ name: e.n, p: ep, rating: proRating(ep), country: e.c, face: e.img, abil: { name: e.a, desc: e.d, icon: e.icon, skill: PRO_IC.has(e.n.toLowerCase()) ? { ...skillOf(e.n), icon: `img/pro/${e.n.toLowerCase()}_s.webp` } : undefined }, bio: e.bio, real: true });
+    base[same >= 0 ? same : +k] = proIcons({ name: e.n, p: ep, rating: proRating(ep,e.n), country: e.c, face: e.img, abil: { name: e.a, desc: e.d, icon: e.icon, skill: PRO_IC.has(e.n.toLowerCase()) ? { ...skillOf(e.n), icon: `img/pro/${e.n.toLowerCase()}_s.webp` } : undefined }, bio: e.bio, real: true });
   }
   const n = proCount(r), pros = base.slice(0, n).sort((a, b) => b.p - a.p);
   return (LPOOL[r] = pros.concat(base.slice(n)));
@@ -2993,7 +3001,7 @@ function lgFighter(L, i) {
   const T = L.teams[i], bonus = T.bonus + (L.wc && L.phase !== 'B' ? (T.wcPlus || 0) : 0);   // полупро в 1-м этапе Wild Card: +2
   const team = T.logo || T.name ? { logo: T.logo, name: T.name } : null;
   if (T.h != null) { const H = G.players[T.h]; return heroF(H, withMeta(fighter(H.nick, (H.lgBonus != null ? H.power + H.lgBonus + gameBonus(H) : heroPower(H)) + bonus, H.rating, true, H.ability, H.face), H.country, team)); }
-  return Object.assign(withMeta(fighter(T.f.name, T.f.p + bonus, npcRating(T.f.p + bonus), false, T.f.abil, T.f.face), T.f.country, team), { kit: npcKit(T.semi ? 'semi' : 'pro') });   // в лиге профи всегда с предметами; рейтинг — по силе вместе с бонусом команды
+  return Object.assign(withMeta(fighter(T.f.name, T.f.p + bonus, T.f.rating??npcRating(T.f.p + bonus), false, T.f.abil, T.f.face), T.f.country, team), { kit: npcKit(T.semi ? 'semi' : 'pro') });   // в лиге профи всегда с предметами; рейтинг — по силе вместе с бонусом команды
 }
 function lgTable(L) {
   const t = L.teams.map((T, i) => ({ i, pts: 0, w: 0, d: 0, l: 0, gw: 0, gl: 0, pl: 0 }));
@@ -3366,7 +3374,7 @@ const tmCell = (C, i) => `<span class="tmcell">${tmLogo(C.teams[i])}<b>${esc(tmN
 function tmF(C, i, k) {   // боец команды; команда видна в бою вместо FREE AGENT
   const T = C.teams[i], x = T.mem[k], team = { logo: T.logo || null, name: T.name };
   if (x.h != null) { const H = G.players[x.h]; return heroF(H, withMeta(fighter(H.nick, heroPower(H), H.rating, true, H.ability, H.face), H.country, team)); }
-  return Object.assign(withMeta(fighter(x.f.name, x.f.p, npcRating(x.f.p), false, x.f.abil, x.f.face), x.f.country, team), { kit: npcKit('pro') });
+  return Object.assign(withMeta(fighter(x.f.name, x.f.p, x.f.rating??npcRating(x.f.p), false, x.f.abil, x.f.face), x.f.country, team), { kit: npcKit('pro') });
 }
 const tmOrd = (C, i) => shuffle([...C.teams[i].mem.keys()]);
 function tmBegin(C, m) { m.gm = { oa: tmHum(C, m.a) ? null : tmOrd(C, m.a), ob: tmHum(C, m.b) ? null : tmOrd(C, m.b), ia: 0, ib: 0, d: [], pick: [] }; }
@@ -5128,7 +5136,7 @@ function viewMenu() {
   } else {
     content = `<div class="sm-actions">
       ${bureau ? start('Продолжить игру <span aria-hidden="true">›</span>', 'sm-primary') : link('Новая игра <span aria-hidden="true">›</span>','menupage','new','sm-primary')}
-      ${bureau?`<p class="sm-save">${esc(bureau.name)} · Сезон ${bureau.season}, неделя ${bureau.week}</p>${link('Новая игра','menupage','new','sm-secondary')}`:''}
+      ${bureau?`<p class="sm-save">${esc(bureau.name)} · ${bureau.preseason?"Межсезонье":"Сезон "+bureau.season}, неделя ${bureau.week}</p>${link('Новая игра','menupage','new','sm-secondary')}`:''}
       ${window.spectrGmReady?.()?'<button type="button" class="sm-button sm-secondary" data-expedition-gm>ГМ-режим</button>':''}
       ${link('Другие режимы','menupage','modes','sm-secondary')}
       ${link('Настройки','menupage','settings','sm-quiet')}
@@ -5828,8 +5836,8 @@ render();
 
 // Spectr2 caches only the application shell.
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('sw.js?v=8.55', {updateViaCache:'none'}).catch(() => {});
+  navigator.serviceWorker.register('sw.js?v=8.56', {updateViaCache:'none'}).catch(() => {});
 }
-</script><script src="expedition/world.js?v=8.51"></script><script src="expedition/tournaments.js?v=8.12"></script><script src="expedition/portraits.js?v=8.41"></script><script src="expedition/engine.js?v=8.55"></script><script src="expedition/visuals.js?v=8.53"></script>
-<script src="expedition/ui.js?v=8.55"></script></body></html>
+</script><script src="expedition/world.js?v=8.51"></script><script src="expedition/tournaments.js?v=8.12"></script><script src="expedition/portraits.js?v=8.41"></script><script src="expedition/engine.js?v=8.56"></script><script src="expedition/visuals.js?v=8.56"></script>
+<script src="expedition/ui.js?v=8.56"></script></body></html>
 

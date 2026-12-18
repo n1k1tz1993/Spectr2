@@ -109,10 +109,10 @@ function attackIcon(type){
  return '<svg class="ex-weapon-icon" data-weapon="'+key+'" role="img" aria-label="'+label+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><title>'+label+'</title><path d="'+path+'"/></svg>';
 }
 // Source-space rectangles on the single transparent rank sheet.
-const crests={D:[1,149,384,478],C:[386,137,414,491],B:[797,121,440,523],A:[1235,108,460,536],S:[1696,51,476,604]};
+const crests={'S+':[1696,51,476,604],D:[1,149,384,478],C:[386,137,414,491],B:[797,121,440,523],A:[1235,108,460,536],S:[1696,51,476,604]};
 function rankBadge(rank){
  const code=Object.hasOwn(crests,rank)?rank:'D';
- return `<svg class="ex-crest" data-rank="${code}" role="img" aria-label="Ранг ${code}" viewBox="${crests[code].join(' ')}" overflow="hidden" preserveAspectRatio="none"><image width="2172" height="724" href="expedition/assets/v8/ranks.webp"/></svg>`;
+ return `<svg class="ex-crest" data-rank="${code}" role="img" aria-label="Ранг ${code}" viewBox="${crests[code].join(' ')}" overflow="hidden" preserveAspectRatio="none"><image width="2172" height="724" href="expedition/assets/v8/ranks.webp"/>${code==='S+'?'<circle cx="2075" cy="210" r="85" fill="#750f23" stroke="#ffda88" stroke-width="12"/><path d="M2020 210h110M2075 155v110" stroke="white" stroke-width="30"/>':''}</svg>`;
 }
 const safeText=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function gauge(key,value,limit){
