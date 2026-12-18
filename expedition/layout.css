@@ -348,3 +348,14 @@
 #expedition .worn851 .logistics851{width:88px;height:88px}
 #expedition .shelf851{grid-column:1/-1;color:#ffce60;margin:10px 0;font-size:16px}
 @media(max-width:520px){#expedition .bags851 article{display:grid;grid-template-columns:36% 1fr;align-items:center}#expedition .bags851 .ex-btn{grid-column:1/-1}}
+
+#expedition .mob855{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px;margin:12px 0}
+#expedition .mob855 .mob-heading,#expedition .mob855 p{grid-column:1/-1;margin:0}
+#expedition .mob-heading,#expedition .mob-counter{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#expedition .mob-type{display:grid;grid-template-columns:34% 1fr;align-items:center;gap:12px;border:1px solid #55436f;border-radius:14px;padding:12px;background:linear-gradient(125deg,#251b3b,#101023)}
+#expedition .mob-type .ex-face{width:100%;height:auto;aspect-ratio:1;border-radius:10px}
+#expedition .mob-type small{display:block;color:#b9c9e6;margin:4px 0 8px}
+#expedition .mob-counter{max-width:180px;font-size:21px;color:#90ffdf}
+#expedition .mob-counter .ex-btn{min-width:44px;min-height:44px;font-size:22px;margin:0;padding:4px 12px}
+#expedition .mob-counter .ex-btn:disabled{opacity:.35}
+#expedition .ex-battle-bottom:has(.sides848){max-height:18dvh;overflow:auto}

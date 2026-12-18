@@ -1128,7 +1128,28 @@ function gmEquip(fighter,row,group,rng){
   fighter.jacket=genGear(rng,'jacket',tier());
  }else if(row.type)fighter.weapon=genGear(rng,'weapon',fighter.weapon.tier,row.type);
 }
+const repeatableGM=id=>id==='renegade'||id==='spectre';
+function regularFighter(row,rng,look,index){
+ const rank=pick(rng,[...row.ranks]),level=CAREER_LEVELS.findIndex(x=>x.id===rank);
+ const g=CAREER_LEVELS[level],low=CAREER_LEVELS[level-1].cap,roll=rng();
+ const statsRow={...row,rank,rating:g.rating+Math.floor((CAREER_LEVELS[level+1].rating-g.rating)*roll),strength:Math.round(low+(g.cap-low)*roll)};
+ const f=careerNpc(statsRow,rand(rng,EFFECTS.length),rng,look);
+ gmEquip(f,row,'cast',rng);
+ return Object.assign(f,{name:row.name+' №'+(index+1),art:row.id,owner:null});
+}
+function regularScene(source,ids,squad,rng){
+ if(!Array.isArray(ids)||ids.length<1||ids.length>6||Array.from(ids).some(id=>!repeatableGM(id)))throw Error('Выберите от 1 до 6 ренегатов или ренегатов-спектров');
+ const s=JSON.parse(JSON.stringify(source));
+ s.sandbox=true;s.registration=null;s.active=squad[0];s.view='quest';
+ const rows=ids.map(id=>gmCast.find(r=>r.id===id)),looks=worldLooks(rows,s.party[s.active]);
+ const lineups=[squad.map(i=>({...s.party[i],owner:i})),rows.map((r,i)=>regularFighter(r,rng,looks[i],i))];
+ const q=s.quest={kind:'gm',regulars:true,tournamentMatch:'gm-regulars',arena:'forest',squad:[...squad],lineups,relay:false,
+  stage:'battle',side:0,round:1,steps:0,acted:[],order:[[],[]],cursor:[0,0],positions:[0,0],log:['Отряд ренегатов · '+squad.length+' × '+ids.length]};
+ q.teams=lineups.map(team=>team.map(h=>arenaFighter(h,false)));
+ teamBind(q);openingBarrier(q);teamTurn(s);return s;
+}
 function gmRoster(s,group,pros=[]){
+ if(group==='regulars')return gmCast.filter(r=>repeatableGM(r.id)).map(r=>({...r}));
  switch(group){
  case 'seven':return SEVEN;
  case 'cast':return gmCast.map(x=>({...x,tiers:gmTiers[x.id]}));
@@ -1145,6 +1166,7 @@ function gmRoster(s,group,pros=[]){
 function gmStart(source,group,id,squad,pros=[],rng=Math.random){
  if(source.quest||source.induction||source.weekPhase!=='actions'||source.sandbox)throw Error('Завершите текущую сцену');
  if(!Array.isArray(squad)||!squad.length||new Set(squad).size!==squad.length||squad.some(i=>!Number.isInteger(i)||!source.party[i]))throw Error('Выберите участников');
+ if(group==='regulars')return regularScene(source,id,squad,rng);
  let row=gmRoster(source,group,pros).find(x=>x.id===id);
  if(!row)throw Error('Выберите соперника или миссию');
  if(group==='random'){
@@ -1463,7 +1485,15 @@ function teamTurn(s){
   }
   const i=q.side,j=1-i;
   const hp=q.teams.map(team=>team.reduce((v,f)=>v+Math.max(0,f.hp)/f.maxHp,0));
-  if(!hp[0]||!hp[1]||q.steps>=600)return finishTournamentMap(s,hp[0]===hp[1]?j:Number(hp[1]>hp[0]));
+  if(!hp[0]||!hp[1]||q.steps>=600){
+   const winner=hp[0]===hp[1]?j:Number(hp[1]>hp[0]);
+   if(q.regulars){
+    const survivor=q.teams[winner].findIndex(f=>f.hp>0);
+    if(survivor>=0&&q.duel[winner].hp<=0)q.positions[winner]=survivor;
+    teamBind(q);return gmEnd(s,winner===0);
+   }
+   return finishTournamentMap(s,winner);
+  }
   const live=(side,idx)=>{const team=q.teams[side];while(team[idx].hp<=0)idx=(idx+1)%team.length;return idx};
   q.positions[i]=live(i,q.cursor[i]);
   q.positions[j]=q.order[j].find(x=>q.teams[j][x].hp>0)??live(j,0);
@@ -1590,12 +1620,16 @@ function gmWatchRoster(s,pros=[]){
 }
 function gmWatchStart(source,ids,pros=[],rng=Math.random){
  if(source.quest||source.induction||source.weekPhase!=='actions'||source.sandbox)throw Error('Завершите текущую сцену');
- if(!Array.isArray(ids)||![2,4].includes(ids.length)||new Set(ids).size!==ids.length)throw Error('Для боя нужны разные участники');
+ if(!Array.isArray(ids)||![2,4].includes(ids.length)||ids.some((id,i)=>!repeatableGM(id)&&ids.indexOf(id)!==i))throw Error('Повторять можно только ренегатов и ренегатов-спектров');
  const all=gmWatchRoster(source,pros),rows=ids.map(id=>all.find(r=>r.id===id));
  if(rows.some(x=>!x))throw Error('Участник недоступен');
  const s=JSON.parse(JSON.stringify(source)),looks=worldLooks(rows,s.party[s.active]);
  s.sandbox=true;s.view='quest';s.registration=null;
  const fighters=rows.map((r,i)=>{
+  if(repeatableGM(r.id)){
+   const f=arenaFighter(regularFighter(r,rng,looks[i],i),false);
+   f.watchId=r.id+'#'+i;return f;
+  }
   if(r.ranks){const rank=pick(rng,[...r.ranks]),g=CAREER_LEVELS.find(x=>x.id===rank);r={...r,rank,strength:g.cap,rating:g.rating};}
   const f=r.group==='party'?JSON.parse(JSON.stringify(s.party[r.human])):careerNpc(r,r.group?r.seed%EFFECTS.length:(Number(r.id.split('-').pop())||0)%signatureNames.length,rng,looks[i]);
   if(r.group==='cast')gmEquip(f,r,'cast',rng);
@@ -1740,5 +1774,5 @@ const MISSION_DETAILS={
  Азия:['За воротами тихого сада видны лабораторные башни. Сотрудники несут кондукторы в защищённых футлярах: даже исследование Ци здесь начинается с осторожности.','Пахнет чаем и нагретым металлом. Техник проверяет приборы, а с открытой площадки слышен размеренный счёт тренирующихся Спектров.','Солнце ложится на черепичные крыши между новыми корпусами. На проходной горит кристальный знак Бюро, дальше снова начинается обычный город.']};
 function missionDetail(s){const q=s.quest;if(!q?.missionId||q.storyNodes)return '';const n=storyNode(s);if(n?.camp)return 'Браслеты подавления превращают даже сильного Спектра в обычного работника. Здесь меряют время сменами, а имена за воротами заменяют суммами наград. Не каждый заключённый готов ждать освобождения.';if(q.rank===4)return ['Сведения об операции не появятся в открытой сетке Бюро. Там, где заканчиваются официальные матчи, команды и корпорации сводят счёты без свидетелей.','Вы помните Прецедент Острова: поединок Спектров за пределами арены может стать бедствием. Даже здесь важны не только победа, но и те, кто окажется рядом.','Камень лишь пробуждает Ци. Ни Бюро, ни самые богатые команды до сих пор не могут объяснить, почему откликается один человек из ста тысяч.'][q.storyIndex%3];const list=MISSION_DETAILS[s.region]||MISSION_DETAILS.Америка;return list[(q.storyIndex+Number(q.missionId.slice(1)||0))%list.length];}
 
-return {useWardrobe,DAILY_LEVELS,circuitFace,circuits,circuitRows,circuitDue,bookCircuit,attackLabel,gmWatchRoster,gmWatchStart,gmWatchStep,gmRoster,gmStart,START_COATS,recruit,registerKit,registerPower,signEntry,chooseLeague,graduate,auctionState,toggleAuction,auctionList,auctionBuy,auctionRemove,buyFoodStock,selectFoodStock,weeklyMissionBoard,startIntroduction,upcomingMatch,battleArena,calendarDate,CAREER_LEVELS,MISSION_RATING,STRENGTH_STATUSES,DAILY_STRENGTH_CAP,TOURNAMENT_STRENGTH_CAP,MAX_STRENGTH,strengthInfo,careerRank,careerInfo,enableCareer,growStrength,ratingChange,ladderView,ladderOpponent,playImmediate,skillInfo,openingBarrier,guardPercent,blockedItem,activeLook,PORTRAITS,appearance,narrateFight,CITIES,HOUSING,FOODS,homeTier,availableCoins,spend,navigate,buyHome,mallItem,mallStock,buyMall,buyFood,walkPark,bankCredit,bankDeposit,playCasino,normalizeActive,missionDetail,storyDC,duelItem,TOURNAMENTS,createTournament,joinTournament,unjoinTournament,prepareTournaments,finishTournamentWeek,startTournamentMatch,continueTournament,surrenderTournament,WORLD,campaignOffer,storyCheck,storyChoice,storyAdvance,storyNode,storyBattleEnd,newsAction,issueLicense,testParty,enemyObjects,attackObject,offerSettlement,settlement,offer,ROLE_SKILLS,NARRATIONS,setRoleSkills,roleBonus,challengeSkill,enroll,cancelEnrollment,finishTurn,readyHero,nextSeason,APPROACHES,CHALLENGES,missionBricks,challengeBonus,challengeSelect,challengeRoll,challengeContinue,worldChoice,EFFECTS,ICONS,ITEMS,BAGS,bagOf,SITUATIONS,choose,migrate,setSkills,buy,buyPack,moveItem,transfer,useItem,autoStep,gear,jacket,squadParty,VERSION,REGIONS,RANKS,WEAPONS,RARITIES,STANCES,SCENES,NPCS,BEASTS,AFFIXES,CONSUMABLES,WEAPON_PRICE,ORANGE_NAMES,newGame,board,start,roll,select,stance,action,boss,win,fail,leave,abandon,advance,tournament,activity,nextDay,equip,stats,mods,regionDesc,alive,genGear,affixText,affixMods,addCons,buyCons,buyWeapon,shopStock,useCons,evacuate,dropLoot,lootSlots,rankOf,sharpen,reroll,buyOrange,awardCup,renameItem,LEGENDARY,LORE_NOTES,ORANGE_PRICE};
+return {repeatableGM,useWardrobe,DAILY_LEVELS,circuitFace,circuits,circuitRows,circuitDue,bookCircuit,attackLabel,gmWatchRoster,gmWatchStart,gmWatchStep,gmRoster,gmStart,START_COATS,recruit,registerKit,registerPower,signEntry,chooseLeague,graduate,auctionState,toggleAuction,auctionList,auctionBuy,auctionRemove,buyFoodStock,selectFoodStock,weeklyMissionBoard,startIntroduction,upcomingMatch,battleArena,calendarDate,CAREER_LEVELS,MISSION_RATING,STRENGTH_STATUSES,DAILY_STRENGTH_CAP,TOURNAMENT_STRENGTH_CAP,MAX_STRENGTH,strengthInfo,careerRank,careerInfo,enableCareer,growStrength,ratingChange,ladderView,ladderOpponent,playImmediate,skillInfo,openingBarrier,guardPercent,blockedItem,activeLook,PORTRAITS,appearance,narrateFight,CITIES,HOUSING,FOODS,homeTier,availableCoins,spend,navigate,buyHome,mallItem,mallStock,buyMall,buyFood,walkPark,bankCredit,bankDeposit,playCasino,normalizeActive,missionDetail,storyDC,duelItem,TOURNAMENTS,createTournament,joinTournament,unjoinTournament,prepareTournaments,finishTournamentWeek,startTournamentMatch,continueTournament,surrenderTournament,WORLD,campaignOffer,storyCheck,storyChoice,storyAdvance,storyNode,storyBattleEnd,newsAction,issueLicense,testParty,enemyObjects,attackObject,offerSettlement,settlement,offer,ROLE_SKILLS,NARRATIONS,setRoleSkills,roleBonus,challengeSkill,enroll,cancelEnrollment,finishTurn,readyHero,nextSeason,APPROACHES,CHALLENGES,missionBricks,challengeBonus,challengeSelect,challengeRoll,challengeContinue,worldChoice,EFFECTS,ICONS,ITEMS,BAGS,bagOf,SITUATIONS,choose,migrate,setSkills,buy,buyPack,moveItem,transfer,useItem,autoStep,gear,jacket,squadParty,VERSION,REGIONS,RANKS,WEAPONS,RARITIES,STANCES,SCENES,NPCS,BEASTS,AFFIXES,CONSUMABLES,WEAPON_PRICE,ORANGE_NAMES,newGame,board,start,roll,select,stance,action,boss,win,fail,leave,abandon,advance,tournament,activity,nextDay,equip,stats,mods,regionDesc,alive,genGear,affixText,affixMods,addCons,buyCons,buyWeapon,shopStock,useCons,evacuate,dropLoot,lootSlots,rankOf,sharpen,reroll,buyOrange,awardCup,renameItem,LEGENDARY,LORE_NOTES,ORANGE_PRICE};
 });

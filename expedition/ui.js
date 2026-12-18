@@ -3,7 +3,8 @@
 const E=window.Expedition,V=window.SpectrVisuals,KEY='spectr2.expedition.v7',root=document.createElement('main');root.id='expedition';document.body.appendChild(root);
 let state=null,timer=null,notice='',setupCount=1,dialog=null,setupIndex=0,drafts=[],auto=false,packOpen=false,playback=null,stopVisual=null,battleTab='actions',suspended=false,visualEpoch=0;
 // Isolated previews share the real screens but never read/write a career slot.
-const previewStory=window.location?.search==='?demo=intro',previewGM=window.location?.search==='?demo=gm';
+const previewRegulars=window.location?.search==='?demo=regulars';
+const previewStory=window.location?.search==='?demo=intro',previewGM=previewRegulars||window.location?.search==='?demo=gm';
 const previewLevels=window.location?.search==='?demo=levels';
 const previewBelts=window.location?.search==='?demo=belts';
 const previewLeague=window.location?.search==='?demo=league'||previewBelts||previewLevels;
@@ -630,6 +631,10 @@ function challengeView(){const q=state.quest,c=q.challenge,d=E.CHALLENGES[c.scen
 
 function questView(){const q=state.quest;
  if(q.watch)return watchBattle(q);
+ if(q.regulars){
+  if(q.stage==='battle')return battle();
+  return `<section class="ex-panel"><h2>${q.won?'Победа':'Поражение'}</h2><p>Отряд ренегатов · Раунд ${q.round}</p>${q.teams.map((team,i)=>'<h3>'+(i?'Ренегаты':'Ваша партия')+'</h3>'+team.map(f=>'<p>'+esc(f.name)+' · '+(f.hp>0?f.hp+' HP':'Выбыл')+'</p>').join('')).join('')}${button('Вернуться в ГМ-режим','gmExit')}</section>`;
+ }
  if(q.kind==='gm'&&q.stage!=='battle')return '<section class="ex-panel"><h2>'+(q.won?'Победа':'Поражение')+'</h2><p>'+esc(q.enemy.name)+' · '+q.enemy.class+' · Раунд '+q.round+'</p>'+button('Вернуться в ГМ-режим','gmExit')+'</section>';
  if(q.tournamentMatch)return tournamentDuelView();if(q.missionId&&q.stage!=='battle')return campaignView();const r=E.RANKS[q.rank],scene=E.SCENES[q.scene||0];if(q.stage==='battle')return battle();if(q.stage==='narration'){const b=q.bricks[q.brickIndex],text=E.NARRATIONS[Math.min(4,Math.floor(q.brickIndex*5/q.bricks.length))];return story(q.scene,'РАССКАЗЧИК · ЭТАП '+(q.brickIndex+1)+' / '+q.bricks.length,'Путь отряда',text+' '+(b.kind==='challenge'?E.CHALLENGES[b.scene].text:b.kind==='errand'?'Агент в белом поднимает руку, заметив вас.':b.kind==='decision'?'За последние две минуты вы получили три запроса на передачу данных.':'За поворотом вспыхивает чужая Ци.'),button(b.kind==='challenge'?'Обсудить действия':b.kind==='errand'?'Выслушать поручение':b.kind==='decision'?'Принять решение':'Вступить в бой','advance'));}if(['challenge','challengeResult'].includes(q.stage))return challengeView();if(q.stage==='brickComplete')return story(q.scene,'ПОБЕДА','Рубеж пройден','Снова тихо. Издалека доносится гул машин.',button('Продолжить миссию','advance'));if(q.stage==='errand')return story(q.scene,'ПОРУЧЕНИЕ','Доставка документов','Агент сверяет оттиск на конверте с печатью на своём жетоне. «Всё сходится. Давайте пакет».',button('Выполнить поручение','advance'));if(q.stage==='worldChoice')return story(q.scene,'РЕШЕНИЕ','Кому передать результаты?','В архиве всего один ключ. Второй копии отчёта не будет.',button('Бюро','worldChoice','bureau')+button('Корпорации','worldChoice','corporations')+button('Подполье','worldChoice','underground'));if(q.stage==='situation')return story(q.scene,'СИТУАЦИЯ',E.SITUATIONS[q.situation].title,E.SITUATIONS[q.situation].text,button(E.SITUATIONS[q.situation].test,'choose','test')+button(E.SITUATIONS[q.situation].safe,'choose','safe'));if(q.stage==='sceneCheck')return story(q.scene,'ПРОВЕРКА',esc(state.party[q.roller].name),'Порог 12',diceControls('quest'));if(q.stage==='sceneResult')return story(q.scene,'РЕШЕНИЕ ПРИНЯТО','Путь продолжается',esc(q.result),button('Продолжить','advance'));if(q.stage==='intro')return story(q.scene,'РАНГ '+r.id+' / '+esc(state.region),esc(q.title),q.rank===0?'«Конверт в руки агенту. Он покажет жетон с такой же печатью», — говорит диспетчер.':scene[1],button(q.bricks?'Начать миссию':'К первой проверке','advance','','','primary'));
 if(q.stage==='check'){const h=state.party[q.roller],bonus=Math.min(4,Math.floor(h.xp/100))+E.mods(state).intel+E.affixMods(h).reaction;return story(q.scene,scene[2],'Проверку проходит '+esc(h.name),`Порог ${q.dc} · Бонус +${bonus}`,q.roll===null?diceControls('quest'):`<p>Бросок ${q.roll} + ${q.bonus}: ${q.success?'успех':'осложнение'}</p>${button('Продолжить','advance')}${!q.rerolled&&state.stones>0?button('Перебросить · 1 камень','reroll'):''}`);}
@@ -687,7 +692,7 @@ function skipHint(q,pair){
  return ' · '+esc(other.name)+' пропускает ход ('+esc(other.skipped)+(other.skipped.includes('Ци')?', +20 Ци':'')+')';
 }
 function battle(){if(playback?.ending)return victoryView(playback.ending);const q=state.quest,duel=!!q.tournamentMatch,h=duel?q.duel[q.side]:state.party[state.active],can=q.turn==='party'&&!playback&&(duel||!q.acted.includes(state.active)&&E.squadParty(state).includes(h)),cost=h.weapon.type==='ring'?5:0;
- const pair=V?V.combatants(state):{left:h,right:q.enemy},t=duel?state.tournaments.find(t=>t.id===q.tournamentId):null,m=t?.matches.find(m=>m.id===q.tournamentMatch);
+ const pair=V?V.combatants(state):{left:h,right:q.enemy},t=duel&&!q.regulars?state.tournaments.find(t=>t.id===q.tournamentId):null,m=t?.matches.find(m=>m.id===q.tournamentMatch);
  const bars=(f,side)=>{
   const maxHp=f.maxHp||(f.weapon?E.stats(f).hp:f.hp);
   const ownRank=duel?E.careerRank(f):f.npc?.class||f.class||(f.weapon?E.rankOf(f):E.RANKS[Math.min(q.rank,3)]?.id);
@@ -699,7 +704,7 @@ function battle(){if(playback?.ending)return victoryView(playback.ending);const 
  const assistant=h.bagModel==='assistant',itemButton=(id,i,storage=false)=>{const it=E.CONSUMABLES.find(x=>x.id===id);const reason=E.blockedItem(h,id,storage?'storage':'pack');
  return button(iconArt(id)+'<span>'+esc(it.name)+(storage?' ×'+h.storage.filter(x=>x===id).length:'')+(it.team?' · отряд':'')+' · '+(reason?esc(reason):it.quick?'Без потери хода':'За ход')+'<small>'+esc(it.desc)+'</small></span>',storage?'useWardrobe':duel?'duelItem':'useItem',storage||duel?id:i,!can||!!reason);};
  const items=(h.pack.map((id,i)=>itemButton(id,i)).join('')||'<p class="ex-muted">Рюкзак пуст</p>')+(assistant?'<h3 class="shelf851">Ассистент Бюро · Личный шкаф</h3>'+([...new Set(h.storage)].map(id=>itemButton(id,0,true)).join('')||'<p>Шкаф пуст</p>'):'');
- const arena=E.battleArena(state);return `<section class="ex-battle-v8" data-arena="${arena}"><div class="ex-battle-strip"><div><span class="ex-kicker">${q.seven?'СЕМЁРКА · '+esc(q.enemy.role)+' · '+esc(q.enemy.alias)+' · S':state.sandbox?'ГМ · РАНГ '+E.RANKS[q.rank].id+(q.enemy.gmTeam?' · <img width="24" height="24" src="img/team/'+esc(q.enemy.gmTeam[1])+'.webp" alt=""> '+esc(q.enemy.gmTeam[0]):''):training?'Тренировка · без сохранения':duel?esc(t.name)+' · BO'+m.bo+(q.teams?q.relay?' · 1×1':' · общий бой':''):'ОПЕРАЦИЯ · РАНГ '+E.RANKS[q.rank].id}</span><b role="status">${duel?m.score.join(' : ')+' · ':''}Раунд ${q.round} · ${playback?(playback.plan.action==='tired'?'Пропуск хода':'Действие выполняется'):(!duel&&q.turn==='boss'&&(q.enemy.stun||q.enemy.qiSpent)?'Противник пропускает ход':(can?'Ход: '+esc(h.name):'Ход противника')+skipHint(q,pair))}</b></div><div>${button(auto?'Стоп':'Автобой','auto','',!!playback)}${button(duel?'Досчитать карту':'Досчитать этот бой','fast','',!!playback)}</div></div><div class="ex-stage-v8">${bars(pair.left,'left')}${bars(pair.right,'right')}<canvas id="ex-combat-canvas" aria-label="Бой: ${esc(pair.left.name)} против ${esc(pair.right.name)}"></canvas><span class="ex-arena-caption">${arena==='forest'?'БЮРО / ЛЕСНАЯ ЗОНА':state.induction?'БЮРО / ВСТУПИТЕЛЬНЫЙ ТУРНИР':'БЮРО / АРЕНА '+state.region.toUpperCase()}</span></div><aside class="ex-command-v8"><div class="ex-command-name"><span class="ex-kicker">${esc(h.name)}</span>${weaponTag(h.weapon)}</div><nav class="ex-battle-tabs" aria-label="Боевые команды">${[['actions','Приёмы'],['items',assistant?'Сумка + шкаф':'Рюкзак '+h.pack.length],['log','Ход боя']].map(([key,title])=>button(title,'battleTab',key,!!playback,battleTab===key?'chosen':'')).join('')}</nav><div class="ex-command-content">${battleTab==='items'?'<div class="ex-item-actions">'+items+'</div>':battleTab==='log'?'<div class="ex-battle-log" aria-live="polite">'+gmEquipment(q.enemy||{})+q.log.slice(-12).map(x=>'<p>'+esc(x)+'</p>').join('')+'</div>':`<div class="ex-stances">${Object.entries(E.STANCES).map(([key,v])=>button(v.name,'stance',key,!can,h.stance===key?'chosen':'')).join('')}</div><div class="ex-actions">${actions}</div><details class="ex-move-help"><summary>Эффекты и стойка</summary><p>${h.noQi?'Цы подавлена. Доступны обычные атаки, блок и предметы.':'Блок даёт 10 Ци.'} Первые три блока поглощают 90% урона, затем 60%, 30%, 15%, 7,5% и по 5% до конца боя.</p><p>${esc(E.skillInfo(h.skill.eff,h.jacket))}</p><p>${esc(fighterStatus(h))}</p><p>${h.stance==='rage'?'5 ударов по 25%; получаемый урон +25%.':h.stance==='bal'?'Один удар полной силы; получаемый урон +10%.':'Удар на 70%; получаемый урон −25%.'}</p></details>`}</div><div class="ex-battle-exits">${!duel&&q.enemy.objects?button('Разрушить опору · '+q.enemy.objects,'object','',!can):''}${state.sandbox?button('Завершить сцену','gmExit'):duel?(t.intro?'':button('Сдать карту','tournamentSurrender','',!can)):q.missionId?button('Отступить','retreat','',!can):''}</div></aside><div class="ex-battle-bottom">${previewAssistant?'<p>Тренировка с «Ассистентом Бюро» · Без сохранения</p>':training?'<p>Для проверки начните с «Сотрясающего удара» без предметов. Первый бросок задан для оглушения. <a class="ex-lab-link" href="?demo=combat">Заново</a></p>':q.teams?'<div class="sides848">'+q.teams.map((team,i)=>'<div>'+team.map((f,j)=>'<span class="'+(f.hp<=0?'out':q.positions[i]===j?'live':'')+'">'+esc(f.name)+' · '+(f.hp<=0?'Выбыл':q.relay&&j>q.positions[i]?'в резерве':f.hp+' HP')+'</span>').join('')+'</div>').join('')+'</div>':duel?'<p>Карта '+(m.maps.length+1)+' · Нокаут сохраняет экипировку</p>':party()}</div></section>`;
+ const arena=E.battleArena(state);return `<section class="ex-battle-v8" data-arena="${arena}"><div class="ex-battle-strip"><div><span class="ex-kicker">${q.seven?'СЕМЁРКА · '+esc(q.enemy.role)+' · '+esc(q.enemy.alias)+' · S':q.regulars?'ГМ · Отряд ренегатов · '+q.teams.map(team=>team.filter(f=>f.hp>0).length).join(' × '):state.sandbox?'ГМ · РАНГ '+E.RANKS[q.rank].id+(q.enemy.gmTeam?' · <img width="24" height="24" src="img/team/'+esc(q.enemy.gmTeam[1])+'.webp" alt=""> '+esc(q.enemy.gmTeam[0]):''):training?'Тренировка · без сохранения':duel?esc(t.name)+' · BO'+m.bo+(q.teams?q.relay?' · 1×1':' · общий бой':''):'ОПЕРАЦИЯ · РАНГ '+E.RANKS[q.rank].id}</span><b role="status">${duel&&!q.regulars?m.score.join(' : ')+' · ':''}Раунд ${q.round} · ${playback?(playback.plan.action==='tired'?'Пропуск хода':'Действие выполняется'):(!duel&&q.turn==='boss'&&(q.enemy.stun||q.enemy.qiSpent)?'Противник пропускает ход':(can?'Ход: '+esc(h.name):'Ход противника')+skipHint(q,pair))}</b></div><div>${button(auto?'Стоп':'Автобой','auto','',!!playback)}${button(duel&&!q.regulars?'Досчитать карту':'Досчитать этот бой','fast','',!!playback)}</div></div><div class="ex-stage-v8">${bars(pair.left,'left')}${bars(pair.right,'right')}<canvas id="ex-combat-canvas" aria-label="Бой: ${esc(pair.left.name)} против ${esc(pair.right.name)}"></canvas><span class="ex-arena-caption">${arena==='forest'?'БЮРО / ЛЕСНАЯ ЗОНА':state.induction?'БЮРО / ВСТУПИТЕЛЬНЫЙ ТУРНИР':'БЮРО / АРЕНА '+state.region.toUpperCase()}</span></div><aside class="ex-command-v8"><div class="ex-command-name"><span class="ex-kicker">${esc(h.name)}</span>${weaponTag(h.weapon)}</div><nav class="ex-battle-tabs" aria-label="Боевые команды">${[['actions','Приёмы'],['items',assistant?'Сумка + шкаф':'Рюкзак '+h.pack.length],['log','Ход боя']].map(([key,title])=>button(title,'battleTab',key,!!playback,battleTab===key?'chosen':'')).join('')}</nav><div class="ex-command-content">${battleTab==='items'?'<div class="ex-item-actions">'+items+'</div>':battleTab==='log'?'<div class="ex-battle-log" aria-live="polite">'+gmEquipment(q.enemy||{})+q.log.slice(-12).map(x=>'<p>'+esc(x)+'</p>').join('')+'</div>':`<div class="ex-stances">${Object.entries(E.STANCES).map(([key,v])=>button(v.name,'stance',key,!can,h.stance===key?'chosen':'')).join('')}</div><div class="ex-actions">${actions}</div><details class="ex-move-help"><summary>Эффекты и стойка</summary><p>${h.noQi?'Цы подавлена. Доступны обычные атаки, блок и предметы.':'Блок даёт 10 Ци.'} Первые три блока поглощают 90% урона, затем 60%, 30%, 15%, 7,5% и по 5% до конца боя.</p><p>${esc(E.skillInfo(h.skill.eff,h.jacket))}</p><p>${esc(fighterStatus(h))}</p><p>${h.stance==='rage'?'5 ударов по 25%; получаемый урон +25%.':h.stance==='bal'?'Один удар полной силы; получаемый урон +10%.':'Удар на 70%; получаемый урон −25%.'}</p></details>`}</div><div class="ex-battle-exits">${!duel&&q.enemy.objects?button('Разрушить опору · '+q.enemy.objects,'object','',!can):''}${state.sandbox?button('Завершить сцену','gmExit'):duel?(t.intro?'':button('Сдать карту','tournamentSurrender','',!can)):q.missionId?button('Отступить','retreat','',!can):''}</div></aside><div class="ex-battle-bottom">${previewAssistant?'<p>Тренировка с «Ассистентом Бюро» · Без сохранения</p>':training?'<p>Для проверки начните с «Сотрясающего удара» без предметов. Первый бросок задан для оглушения. <a class="ex-lab-link" href="?demo=combat">Заново</a></p>':q.teams?'<div class="sides848">'+q.teams.map((team,i)=>'<div>'+team.map((f,j)=>'<span class="'+(f.hp<=0?'out':q.positions[i]===j?'live':'')+'">'+esc(f.name)+' · '+(f.hp<=0?'Выбыл':q.relay&&j>q.positions[i]?'в резерве':f.hp+' HP')+'</span>').join('')+'</div>').join('')+'</div>':duel?'<p>Карта '+(m.maps.length+1)+' · Нокаут сохраняет экипировку</p>':party()}</div></section>`;
 }
 
 function preparation(){const o=state.board[state.preparing],selected=state.registration&&(o.missionId?state.registration.offer.missionId===o.missionId:state.registration.offer.weeklyId===o.weeklyId)?state.registration.squad:[state.active];return `<section class="ex-panel"><span class="ex-kicker">РАНГ ${E.RANKS[o.rank].id}</span><h2>Запись на миссию</h2><h3>${esc(o.rank===0?'Документы Бюро':o.title)}</h3><small>+ ${E.MISSION_RATING[o.rank]} рейтинга · ${clock} 1 действие каждого участника</small><form id="ex-launch">${state.party.map((h,i)=>`<label class="ex-invite"><input type="checkbox" name="squad" value="${i}" ${selected.includes(i)?'checked':''}> ${esc(h.name)} · ${h.actions}/3 действия</label>`).join('')}<button class="ex-btn primary" type="submit">${clock} Записаться на конец недели</button></form>${button('Назад к заданиям','backBoard')}</section>`;}
@@ -927,7 +932,8 @@ function holdVictory(before){
  const q=state.quest;
  if(!q||q.stage==='battle'||!before)return false;
  let left,right,wonLeft;
- if(q.tournamentMatch){
+ if(q.regulars){wonLeft=q.won;[left,right]=q.duel;}
+ else if(q.tournamentMatch){
   const m=state.tournaments.find(t=>t.id===q.tournamentId)?.matches.find(m=>m.id===q.tournamentMatch);
   const win=m?.maps.at(-1);
   if(!win||q.stage!=='tournamentMapResult')return false;
@@ -954,7 +960,8 @@ function finishPlayback(){
  render();
 }
 function worldView(){return `<section class="ex-panel"><h2>Регионы</h2><div class="ex-world-regions">${E.REGIONS.map(r=>`<div class="${r.label===state.region?'current':''}"><b>${esc(E.CITIES[r.label]?.name||r.label)}</b><span>${esc(r.label)}</span>${r.label===state.region?'<small>Вы здесь</small>':''}</div>`).join('')}</div>${button('Лиги и турниры','calendar')}</section>`;}
-let gmEnabled=false,gmSource=null,gmGroup='cast',gmRows=[],gmSelection=null;
+let mobCounts=previewRegulars?[2,3]:[1,0];
+let gmEnabled=false,gmSource=null,gmGroup=previewRegulars?'regulars':'cast',gmRows=[],gmSelection=null;
 try{gmEnabled=localStorage.getItem('spectr2.gm')==='1';}catch{}
 if(previewGM)gmEnabled=true;
 window.spectrGmEnabled=()=>gmEnabled;
@@ -964,7 +971,7 @@ window.spectrGmToggle=()=>{
  if(!isolated)try{localStorage.setItem('spectr2.gm',gmEnabled?'1':'0');}catch{}
  if(!gmEnabled&&state?.view==='gm')state.view='room';
 };
-const gmGroups={cast:'Противники',seven:'Семёрка',random:'Случайный Спектр',ladder:'Спектры',pros:'Профи',renegades:'Ренегаты',arbiters:'Арбитры',party:'Игроки',missions:'Квесты'};
+const gmGroups={cast:'Противники',regulars:'Отряд ренегатов',seven:'Семёрка',random:'Случайный Спектр',ladder:'Спектры',pros:'Профи',renegades:'Ренегаты',arbiters:'Арбитры',party:'Игроки',missions:'Квесты'};
 const rosterSearch=text=>text.trim().toLowerCase().replaceAll('ё','е').replaceAll('.','');
 function gmResults(query='',page=0){
  const rows=gmRows.filter(x=>rosterSearch([x.name,x.region,x.role,x.alias,x.ability,x.rank].join(' ')).includes(rosterSearch(query)));
@@ -1037,7 +1044,7 @@ function watchResults(){
  const found=watchPool.filter(r=>(watchFilter==='all'||(watchFilter==='pros'?r.id.startsWith('pro-'):r.group===watchFilter))&&rosterSearch([r.name,r.alias,r.region,r.rank].join(' ')).includes(rosterSearch(query)));
  const pages=Math.ceil(found.length/12);
  return '<div class="watch-list">'+found.slice(watchPage*12,watchPage*12+12).map(r=>{
-  const slot=watchIds.indexOf(r.id);
+  const slot=E.repeatableGM(r.id)?-1:watchIds.indexOf(r.id);
   return button(face(r)+'<span><b>'+esc(r.name)+'</b><small>'+esc(r.group==='seven'?r.alias:r.region||'Профессионалы')+' · '+esc(r.ranks?[...r.ranks].join('–'):r.rank)+(r.ranks?'':' · '+r.rating)+'</small></span>'+(slot<0?'＋':(watchIds.length===2?['А','Б']:['А1','А2','Б1','Б2'])[slot]),'watchPick',r.id,slot>=0||!watchIds.includes(''),'watch-row');
  }).join('')+'</div>'+(pages>1?'<div class="gm-pages">'+button('‹','watchPage',watchPage-1,!watchPage)+(watchPage+1)+' / '+pages+button('›','watchPage',watchPage+1,watchPage+1>=pages)+'</div>':pages?'':'<p>Никого не найдено</p>');
 }
@@ -1059,6 +1066,13 @@ function watchBattle(q){
  <b role="status">${title}</b><div class="watch-log">${q.log.slice(-3).map(esc).join('<br>')}</div>
  <div class="watch-tools">${button('В ГМ','gmExit')}${done?button('Реванш','watchGo','',false,'primary'):button(auto?'Пауза':'Продолжить','watchPause')}</div></section>`;
 }
+function regularPicker(){
+ const n=mobCounts[0]+mobCounts[1];
+ return `<div class="mob855"><div class="mob-heading"><b>Противники · ${n} / 6</b>${button('Сбросить','mobCount','reset',!n)}</div>
+ ${gmRows.map((r,i)=>`<div class="mob-type">${face({art:r.id})}<div><strong>${esc(r.name)}</strong><small>Ранг ${r.ranks[0]}–${r.ranks[1]} · ${i?'Кулаки':'Катана'}</small>
+ <div class="mob-counter">${button('−','mobCount',i+'-',!mobCounts[i])}<b>${mobCounts[i]}</b>${button('+','mobCount',i+'+',n>=6)}</div></div></div>`).join('')}
+ <p>Общий бой. Под удар попадает последний ходивший соперник.</p></div>`;
+}
 function gmView(){
  if(watchMode)return watchView();
  gmRows=E.gmRoster(state,gmGroup,window.spectrPros);
@@ -1066,10 +1080,11 @@ function gmView(){
  <h2>Кто участвует?</h2><div class="gm-members">${state.party.map((h,i)=>`<label><input type="checkbox" name="member" value="${i}" ${(gmSelection||[state.active]).includes(i)?'checked':''}>${face(h)}${esc(h.name)}</label>`).join('')}${button('Вся партия','gmAll')}</div>
  <h2>Выбор сцены</h2><div class="gm-groups">${Object.entries(gmGroups).filter(([id])=>id!=='party'||state.party.length>1).map(([id,title])=>button(title,'gmGroup',id,false,id===gmGroup?'chosen':'')).join('')}</div>
  ${gmGroup==='seven'?'<div><span class="ex-kicker">7 СМЕРТНЫХ ГРЕХОВ</span><h2>Семёрка Демонов</h2></div>':''}
- <input type="search" name="gmSearch" aria-label="Поиск" placeholder="Имя, прозвище, регион или ранг" ${gmGroup==='random'?'hidden':''}>
+ ${gmGroup==='regulars'?regularPicker():` <input type="search" name="gmSearch" aria-label="Поиск" placeholder="Имя, прозвище, регион или ранг" ${gmGroup==='random'?'hidden':''}>
  ${gmGroup==='random'?'<small>Выберите ранг. Соперник и оба предмета определятся при запуске боя.</small>':''}
  ${['random','ladder'].includes(gmGroup)?gmTeamPicker():''}<div id="gm-results">${gmResults()}</div>
- <button class="ex-btn primary" type="submit">${gmGroup==='missions'?'Начать квест':'Начать бой'}</button></form>`;
+`}
+ <button class="ex-btn primary" type="submit" ${gmGroup==='regulars'&&!mobCounts.some(Boolean)?'disabled':''}>${gmGroup==='missions'?'Начать квест':'Начать бой'}</button></form>`;
 }
 function gmReturn(){
  if(gmSource){state=gmSource;gmSource=null;}
@@ -1149,7 +1164,8 @@ root.addEventListener('submit',ev=>{ev.preventDefault();notice='';try{const fd=n
  }else if(ev.target.id==='gm-scene'){
  if(!gmEnabled||state.view!=='gm')throw Error('ГМ-режим отключён');
  const squad=fd.getAll('member').map(Number);
- const scene=E.gmStart(state,gmGroup,fd.get('opponent'),squad,window.spectrPros);
+ const opponent=gmGroup==='regulars'?gmRows.flatMap((r,i)=>Array(mobCounts[i]).fill(r.id)):fd.get('opponent');
+ const scene=E.gmStart(state,gmGroup,opponent,squad,window.spectrPros);
  const team=gmTeams.flat().find(t=>t[1]===fd.get('gmTeam'));
  if(team&&['random','ladder'].includes(gmGroup))scene.quest.enemy.gmTeam=team;
  gmSelection=squad;gmSource=state;state=scene;battleTab='actions';auto=false;root.scrollTop=0;
@@ -1171,7 +1187,7 @@ root.addEventListener('submit',ev=>{ev.preventDefault();notice='';try{const fd=n
 root.addEventListener('click',ev=>{const b=ev.target.closest('[data-ex]');if(!b||b.disabled||suspended)return;const a=b.dataset.ex,v=b.dataset.value;if(a==='battleInfo'&&!playback){inspectBattle(v);return}if(a==='beginWeek'){
  if(state?.weekOpening!==Number(v)||state.week!==Number(v))return;
  delete state.weekOpening;state.view='room';bureauFolders=false;save();render();root.scrollTop=0;return;
-}if(a==='mainMenu'||a==='classic'){if(!playback&&state?.quest?.stage!=='battle')closeExpedition();return;}if(a==='victoryNext'&&playback?.ending){if(state.quest?.kind==='gm')gmReturn();playback=null;render();return;}if(playback&&state?.quest?.watch){
+}if(a==='mainMenu'||a==='classic'){if(!playback&&state?.quest?.stage!=='battle')closeExpedition();return;}if(a==='victoryNext'&&playback?.ending){if(state.quest?.kind==='gm'&&!state.quest.regulars)gmReturn();playback=null;render();return;}if(playback&&state?.quest?.watch){
  if(a==='watchPause'){auto=!auto;b.textContent=auto?'Пауза':'Продолжить';return;}
  if(a==='gmExit'){gmReturn();render();return;}
  }if(playback)return;
@@ -1198,7 +1214,7 @@ root.addEventListener('click',ev=>{const b=ev.target.closest('[data-ex]');if(!b|
  case 'watchPage':watchPage=Number(v);break;
  case 'watchSlot':watchSlot=Number(v);watchIds[watchSlot]='';break;
  case 'watchPick':{
-  if(watchIds.includes(v))return;
+  if(watchIds.includes(v)&&!E.repeatableGM(v))return;
   watchIds[watchSlot]=v;watchSearch='';watchPage=0;
   const empty=watchIds.indexOf('');if(empty>=0)watchSlot=empty;
   break;
@@ -1210,6 +1226,16 @@ root.addEventListener('click',ev=>{const b=ev.target.closest('[data-ex]');if(!b|
   gmSource=source;state=sim;auto=true;packOpen=false;root.scrollTop=0;break;
  }
  case 'watchPause':auto=!auto;break;
+ case 'mobCount':{
+  if(gmGroup!=='regulars')return;
+  if(v==='reset')mobCounts=[0,0];
+  else if(/^[01][+-]$/.test(v)){
+   const i=Number(v[0]),delta=v[1]==='+'?1:-1;
+   if(mobCounts[i]+delta>=0&&mobCounts[0]+mobCounts[1]+delta<=6)mobCounts[i]+=delta;
+  }
+  root.querySelector('.mob855').outerHTML=regularPicker();
+  root.querySelector('#gm-scene [type=submit]').disabled=!mobCounts.some(Boolean);return;
+ }
  case 'gmAll':root.querySelectorAll('[name=member]').forEach(x=>x.checked=true);return;
  case 'gmGroup':gmSelection=[...root.querySelectorAll('[name=member]:checked')].map(x=>Number(x.value));gmGroup=v;break;
  case 'gmPage':{const list=root.querySelector('#gm-results');list.innerHTML=gmResults(root.querySelector('[name=gmSearch]').value,Number(v));list.scrollTop=0;return;}
@@ -1241,14 +1267,14 @@ root.addEventListener('click',ev=>{const b=ev.target.closest('[data-ex]');if(!b|
  E.action(state,v,()=>{if(preset){preset=false;return .2;}return Math.random();});break;
 }case 'leave':E.leave(state);break;case 'equip':E.equip(state,Number(v));break;case 'activityPrompt':if(state.party[state.active].actions<1)throw Error('У героя закончились действия');dialog={type:'activity',key:v};break;case 'abandonPrompt':dialog={type:'abandon'};break;case 'abandon':E.abandon(state);dialog=null;break;case 'tournamentPrompt':dialog={type:'tournament'};break;case 'tournament':E.tournament(state,v==='official');dialog=null;break;case 'seasonPrompt':dialog={type:'season'};break;case 'season':E.nextSeason(state);dialog=null;break;case 'dayPrompt':dialog={type:'day'};break;case 'day':E.nextDay(state);dialog=null;break;case 'resetPrompt':dialog={type:'reset'};break;case 'reset':auto=false;setupIndex=0;drafts=[];state=null;dialog=null;break;case 'close':dialog=null;break;}if(before&&JSON.stringify(before)!==JSON.stringify(state))replayAction(before,a==='action'?v:a==='object'?'object':'item');save();}catch(e){notice=e.message;}render();});
 function closeExpedition(){
- if(isolated){window.location.replace('./?v=8.54');return;}
+ if(isolated){window.location.replace('./?v=8.55');return;}
  if(gmSource)gmReturn();
  suspended=true;visualEpoch++;clearTimeout(timer);timer=null;auto=false;playback=null;stopVisual?.();stopVisual=null;
  if(state)save();
  document.body.classList.remove('expedition-open');root.hidden=true;window.showSpectreMainMenu?.();
 }
 function openExpedition(){suspended=false;render();}
-function newExpedition(count=1){watchMode=false;watchIds=['','','',''];watchSlot=0;grantTarget=null;gmSelection=null;gmGroup='cast';
+function newExpedition(count=1){watchMode=false;watchIds=['','','',''];watchSlot=0;grantTarget=null;gmSelection=null;mobCounts=[1,0];gmGroup='cast';
  clearTimeout(timer);auto=false;packOpen=false;playback=null;dialog=null;notice='';drafts=[];setupIndex=0;setupCount=count;battleTab='actions';state=null;save();openExpedition();
 }
 window.expeditionMenuInfo=()=>{if(!state)return null;const date=E.calendarDate(state),h=state.party[state.active]||state.party[0];return {name:h?.name||'Спектр',season:date.season,week:date.week};};
