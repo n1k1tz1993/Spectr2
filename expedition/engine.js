@@ -622,7 +622,7 @@ function boss(s,rng=Math.random){if(s.quest?.tournamentMatch){if(s.quest.turn!==
  }else{
   const originalDamage=e.damage;
   if(e.charged)e.damage=Math.round(e.damage*1.15);
-  if(q.seven==='abbadon'&&q.round%3===0){e.damage=Math.round(e.damage*1.5);log(q,'Гордыня · тяжёлый удар');}
+  if(q.seven==='abbadon'&&q.round%3===0){e.damage=Math.round(e.damage*1.5);log(q,'Чёрный Рыцарь · тяжёлый удар');}
   if(q.seven==='master'){
    e.armor=e.baseArmor+(q.round%2?14:0);
    if(q.round%2)e.damage=Math.round(e.damage*1.25);
@@ -831,6 +831,13 @@ function migrate(s){if(!s||!Array.isArray(s.party)||s.party.length<1||s.party.le
  migrateLooks(s);refreshHandles(s);s.party.forEach(h=>h.trophies=h.trophies||[]);if(s.version<6){if(s.quest?.missionId==='c2'&&!s.quest.cargo&&!s.quest.storyNodes){s.quest.storyNodes=JSON.parse(JSON.stringify(WORLD.legacyMissions.c2.nodes));}s.board=(s.board||[]).map(o=>o.missionId==='c2'?campaignOffer('c2'):o);if(s.registration?.offer.missionId==='c2')s.registration.offer=campaignOffer('c2');}cityState(s);if(s.version<7&&!s.quest&&['city','board','shop','cafe','club','lore','tournaments','prepare'].includes(s.view))s.party[s.active].location='city';normalizeActive(s);if(s.career)s.party.forEach(syncCareer);s.version=VERSION;
  // Older saves can still be waiting for a manual stun pass.
  const battle=s.quest;
+ if(battle?.seven&&battle.enemy){
+  const member=SEVEN.find(x=>x.id===battle.seven);
+  if(member){
+   const {name,alias,bio,ability,npc}=sevenEnemy(member,battle.squad.length,battle.enemy.phase||0);
+   Object.assign(battle.enemy,{name,alias,bio,ability,npc});
+  }
+ }
  if(battle?.stage==='battle'&&!battle.watch){
   if(battle.tournamentMatch){
    const f=battle.duel[battle.side];battle.enemy=battle.duel[1-battle.side];
@@ -997,14 +1004,14 @@ function careerNpc(row,i,rng,look){const h=tournamentNpc('rookie',i,rng,look);h.
 // GM encounters run on a disposable copy. The campaign never receives sandbox rewards.
 // The Seven share the same special moves in the Bureau and GM mode.
 const SEVEN=[
- ['abbadon','Чёрный рыцарь Аббадон','Гордыня · механические доспехи, тяжёлый удар каждый третий раунд',2600,495,65,21],
- ['satori','С.А.Т.О.Р.И.','Институт · три корпуса подряд без передышки',2610,189,69,14],
- ['blackfire','Чёрный огонь','Чёрное пламя обжигает после удара',2790,610,75,18],
- ['snake','Снейк','Алхимик · зелёный яд отнимает здоровье, фиолетовый — Цы',2930,675,79,18],
- ['master','Мастер тела','Меняет массу и твёрдость рук, посылает Цы из ладоней',3070,795,100,20],
- ['duke','Аристократ','Парные пистолеты · два выстрела Цы за ход',3220,845,108,21],
- ['silence','Лидер Семёрки','Поле подавления · отключает Цы у всей партии',3390,880,111,22]
-].map(([id,name,ability,rating,hp,damage,armor],i)=>({id,name,ability,rating,hp,damage,armor,
+ ['abbadon','Аббадон','Чёрный Рыцарь','Из-под механических лат слышен гул приводов. Аббадон поднимает огромный чёрный меч.','Чёрная броня · каждый третий раунд удар тяжелее на 50%',2600,495,65,21],
+ ['satori','Сатори','Искусственный Интеллект','В Институте его записали как С.А.Т.О.Р.И. У трёх корпусов одно сознание.','Протокол ноль · три корпуса вступают в бой по очереди',2610,189,69,14],
+ ['blackfire','Каин','Чёрный дракон','За чёлкой вспыхивают красные глаза. По кулакам Каина бежит чёрный огонь.','Чёрное пламя · оставляет ожог после удара',2790,610,75,18],
+ ['snake','Вайпер Снейк','Магистр Алхимик','Лучший в мире знаток ядов носит два кинжала. На каждом клинке свой яд.','Змеиные клыки · зелёный яд отнимает здоровье, фиолетовый — Цы',2930,675,79,18],
+ ['master','Гуэй Соджин','Мастер Тела','Он меняет собственный вес и делает ладони твёрже стали.','Каменная ладонь · чередует усиление защиты и выброс Цы',3070,795,100,20],
+ ['duke','Оливер Грейнджер','Стрелок','Сильнейший стрелок в мире. Держит руки в карманах до самого выстрела.','Двойной залп · два выстрела Цы из парных пистолетов',3220,845,108,21],
+ ['silence','Оуэн','Отец','Лидер Семёрки встречает гостей с доброй улыбкой. Цы исчезает задолго до рукопожатия.','Поле подавления · отключает Цы у всей партии',3390,880,111,22]
+].map(([id,name,alias,bio,ability,rating,hp,damage,armor],i)=>({id,name,alias,bio,ability,rating,hp,damage,armor,
  strength:[90,90,92,94,96,98,100][i],rank:'S',class:'S',role:'№'+(7-i),faction:'7 смертных грехов',art:id}));
 const bodies=['Электрокопьё','Две катаны','Монитор'];
 function sevenEnemy(row,count,phase=0){
@@ -1022,7 +1029,7 @@ function missionOpponent(s,rng){
   q.seven=row.id;
   q.enemy={...sevenEnemy(row,q.squad.length),final:true};
   if(row.id==='silence')for(const h of squadParty(s)){h.noQi=true;h.qi=0;}
-  log(q,row.name+' · '+q.enemy.ability);
+  log(q,row.name+' «'+row.alias+'» · '+q.enemy.ability);
   return;
  }
  // Keep the mission's health and damage scaling. The equipment comes from the same pool as GM fights.
@@ -1065,7 +1072,7 @@ function sevenStart(s,row,squad){
  squadParty(s).forEach(resetFighter);beginBattle(s);
  q.enemy=sevenEnemy(row,squad.length);
  if(row.id==='silence')for(const h of squadParty(s)){h.noQi=true;h.qi=0;}
- log(q,row.name+' · '+q.enemy.ability);
+ log(q,row.name+' «'+row.alias+'» · '+q.enemy.ability);
  return s;
 }
 function nextBody(s){
@@ -1593,6 +1600,7 @@ function gmWatchStart(source,ids,pros=[],rng=Math.random){
   const f=r.group==='party'?JSON.parse(JSON.stringify(s.party[r.human])):careerNpc(r,r.group?r.seed%EFFECTS.length:(Number(r.id.split('-').pop())||0)%signatureNames.length,rng,looks[i]);
   if(r.group==='cast')gmEquip(f,r,'cast',rng);
   if(r.art)f.art=r.art;
+  if(r.group==='seven')f.alias=r.alias;
   if(r.npc)f.npc=r.npc;
   if(r.id.startsWith('pro-'))gmEquip(f,r,'pros',rng);
   if(r.ability)f.ultimate.name=r.ability.split(' · ')[0];
