@@ -191,7 +191,14 @@ const EFFECTS=[
 ];
 const ICONS=['✦','⚡','🔥','❄','☄','☯','◆','✹','🌀','🗡','🛡','👁','🐉','🌙','☀','💀'];
 const ITEMS=CONSUMABLES;
-const PACK_PRICES=[0,50,120,240,420,700];
+const BAGS=[
+ {id:'pouch',name:'Поясная сумка «Рывок»',slots:3,price:170,art:5},
+ {id:'satchel',name:'Сумка «Курьер»',slots:5,price:800,art:6},
+ {id:'field',name:'Рюкзак «Авангард»',slots:10,price:3500,art:7},
+ {id:'assistant',name:'Ассистент Бюро',slots:10,price:50000,art:8}
+];
+function bagOf(h){return BAGS.find(b=>b.id===h.bagModel)||BAGS.find(b=>b.slots===h.capacity)}
+
 const WEAPON_PRICE=[30,70,140,300,600];
 const STANCES={
  bal:{name:'Баланс', color:'#53a9ff',hits:1,mul:1,   taken:1.10},
@@ -223,7 +230,13 @@ const QI_BLAST=20, SKILL=25, SUPER=70;
 function setSkills(s,i,skill,ultimate,impulseName){if(s.quest)throw Error('Способности меняются только в шкафу на базе');const h=s.party[i];if(!h||!EFFECTS.some(e=>e[0]===skill.eff)||!ICONS.includes(skill.icon)||!ICONS.includes(ultimate.icon))throw Error('Выберите способность и значки');h.impulseName=impulseLabel(impulseName??h.impulseName);h.skill={eff:skill.eff,name:String(skill.name).trim().slice(0,40)||EFFECTS.find(e=>e[0]===skill.eff)[1],icon:skill.icon};h.ultimate={...h.ultimate,name:String(ultimate.name).trim().slice(0,40)||'Спектральный разлом',icon:ultimate.icon};}
 function inventoryAllowed(s){if(s.quest&&s.quest.stage==='battle')throw Error('Передача и упаковка недоступны в бою');}
 function buy(s,id){if(s.quest)throw Error('Магазин доступен на базе');const h=s.party[s.active],it=ITEMS.find(x=>x.id===id);if(!it)throw Error('Нет такого предмета');spend(s,h,it.price);h.storage.push(id);}
-function buyPack(s){if(s.quest)throw Error('Рюкзак покупается на базе');const h=s.party[s.active];if(h.capacity>=6)throw Error('Уже максимальный рюкзак');const price=PACK_PRICES[h.capacity];spend(s,h,price);h.capacity++;}
+function buyPack(s,id){
+ const h=baseHero(s),bag=BAGS.find(x=>x.id===id);
+ if(!bag)throw Error('Выберите сумку');
+ if(h.bagModel==='assistant'||bag.slots<h.capacity||bag.slots===h.capacity&&id!=='assistant')throw Error('Эта сумка не улучшит снаряжение');
+ spend(s,h,bag.price);h.capacity=bag.slots;h.bagModel=id;
+ return bag;
+}
 function moveItem(s,index,toPack){inventoryAllowed(s);if(s.quest)throw Error('Шкаф остался на базе');const h=s.party[s.active],from=toPack?h.storage:h.pack,to=toPack?h.pack:h.storage;if(!Number.isInteger(index)||!from[index])throw Error('Предмет уже перемещён');if(toPack&&to.length>=h.capacity)throw Error('Рюкзак заполнен');to.push(from.splice(index,1)[0]);}
 function transfer(s,index,target){inventoryAllowed(s);const from=s.party[s.active],to=s.party[target];if(!to||to===from)throw Error('Выберите другого героя');if(s.quest?.squad&&(!s.quest.squad.includes(s.active)||!s.quest.squad.includes(target)))throw Error('Герой остался на базе');if(s.quest?.groups&&s.quest.groups[s.active]!==s.quest.groups[target])throw Error('Герои находятся в разных группах');if(!Number.isInteger(index)||!from.pack[index])throw Error('Предмет недоступен');if(to.pack.length>=to.capacity)throw Error('Рюкзак получателя заполнен');to.pack.push(from.pack.splice(index,1)[0]);}
 
@@ -429,10 +442,13 @@ function endResponse(h){
 function clearBonus(h){
  delete h.extraHp;h.hp=Math.min(h.hp,stats(h).hp);
 }
-function blockedItem(h,id){
+function blockedItem(h,id,source="pack"){
  const it=CONSUMABLES.find(c=>c.id===id);
  if(h.noQi&&['teamQi','stab','batt'].includes(id))return 'Цы подавлена';
- if(!it||!h.pack.includes(id))return 'Нет в рюкзаке';
+ if(source==='storage'){
+  if(h.bagModel!=='assistant')return 'Нужен Ассистент Бюро';
+  if(!it||!h.storage?.includes(id))return 'Нет в шкафу';
+ }else if(source!=='pack'||!it||!h.pack.includes(id))return 'Нет в рюкзаке';
  if(h.stun&&id!=='neut'&&id!=='teamClean')return 'Герой оглушён';
 
  if(h.quickSpent)return 'Один расходник за ход';
@@ -739,19 +755,24 @@ const ORANGE_PRICE={weapon:2500,jacket:3000};
 function shopStock(s,rng=Math.random){s.shop={day:s.day,weapons:[genGear(rng,'weapon',Math.min(2,1+Math.floor(s.day/4))),genGear(rng,'weapon',Math.min(3,1+Math.floor(s.day/6)))],orangeW:genGear(rng,'weapon',4),orangeJ:genGear(rng,'jacket',4)};return s;}
 function buyOrange(s,slot){if(s.quest)throw Error('Магазин доступен только на базе');const h=s.party[s.active];if(!['Мастер','S'].includes(rankOf(h)))throw Error('Требуется ранг «Мастер» (1000+ опыта). У '+h.name+' — '+rankOf(h));const item=slot==='W'?s.shop.orangeW:s.shop.orangeJ;if(!item)throw Error('Лот распродан');
  const price=ORANGE_PRICE[item.slot];spend(s,h,price);h.bag.push(item);if(slot==='W')s.shop.orangeW=null;else s.shop.orangeJ=null;return s;}
-function consume(s,h,e,id,rng){
- const q=s.quest,it=CONSUMABLES.find(c=>c.id===id),err=blockedItem(h,id);
+function consume(s,h,e,id,rng,source="pack"){
+ const q=s.quest,it=CONSUMABLES.find(c=>c.id===id),err=blockedItem(h,id,source);
  if(err)throw Error(err);
  if(q.tournamentMatch){
   const owner=q.teams?h.owner:q.entrants[q.side].human;
   if(owner!=null){
-   const bag=s.party[owner].pack,i=bag.indexOf(id);
+   const player=s.party[owner];
+   if(source==='storage'&&player.bagModel!=='assistant')throw Error('Нет доступа к шкафу');
+   const bag=player[source],i=bag.indexOf(id);
    if(i<0)throw Error('Предмет уже потрачен');bag.splice(i,1);
   }
   h.guard=0;
  }
- h.pack.splice(h.pack.indexOf(id),1);
- if(q.teams)q.lineups[q.side][q.positions[q.side]].pack=h.pack.slice();else if(q.tournamentMatch)q.templates[q.side].pack=h.pack.slice();
+ h[source].splice(h[source].indexOf(id),1);
+ if(q.tournamentMatch){
+  const base=q.teams?q.lineups[q.side][q.positions[q.side]]:q.templates[q.side];
+  base[source]=h[source].slice();
+ }
  q.penalty=null;q.fx={kind:'item'};
  log(q,h.name+' использует «'+it.name+'».');
  if(it.team){protocol(s,h,it);return false}
@@ -781,10 +802,10 @@ function consume(s,h,e,id,rng){
  }
  return it.quick;
 }
-function useCons(s,idx,id,rng=Math.random){
+function useCons(s,idx,id,rng=Math.random,source='pack'){
  const q=s.quest,h=s.party[idx];
  if(!q||q.tournamentMatch||q.stage!=='battle'||q.turn!=='party'||!squadParty(s).includes(h)||h.hp<=0||q.acted.includes(idx))throw Error('Предмет сейчас недоступен');
- const quick=consume(s,h,q.enemy,id,rng);s.active=idx;
+ const quick=consume(s,h,q.enemy,id,rng,source);s.active=idx;
  if(q.enemy.hp<=0)win(s,rng);else if(!quick)finishAction(s);
  return s;
 }
@@ -1484,10 +1505,10 @@ function duelTurn(s){const q=s.quest,p=q.entrants[q.side];const h=q.duel[q.side]
 function finishTournamentMap(s,winner){const q=s.quest,{t,m}=tournamentMatch(s);if(q.stage!=='battle')return false;TOURNAMENTS.mapResult(t,m.id,q.entrants[winner].id);q.stage='tournamentMapResult';q.turn='none';q.result=(q.teams?q.entrants[winner].name:q.duel[winner].name)+' выигрывает карту. Счёт '+m.score.join(':')+'.';return true;}
 function continueTournament(s,rng=Math.random){const q=s.quest;if(q?.stage!=='tournamentMapResult')throw Error('Карта не закончена');const {t,m}=tournamentMatch(s);if(m.status==='pending'){startTournamentMap(s);return s;}s.quest=null;s.view='tournaments';if(s.career&&TOURNAMENTS.WEEKLY_PRIZES[t.kind])t.weeklyPrizes=true;if(!t.circuit)TOURNAMENTS.progress(t);if(t.immediate){processImmediate(s,t,rng);if(t.intro&&t.status==='complete'){startIntroduction(s,rng);if(s.party.every(h=>h.introWon))s.notice='Стартовый бонус: 500 крипты';}if(t.kind==='ladder')s.view='ladder';}else prepareTournaments(s,rng);return s;}
 function surrenderTournament(s){const q=s.quest;if(!q?.tournamentMatch||q.stage!=='battle')throw Error('Нет текущей карты');if(tournamentMatch(s).t.intro)throw Error('Вступительный турнир нужно завершить.');return finishTournamentMap(s,1-(q.entrants[q.side].human==null&&q.entrants[1-q.side].human!=null?1-q.side:q.side));}
-function duelAction(s,a,rng=Math.random){
+function duelAction(s,a,rng=Math.random,source='pack'){
  const q=s.quest;if(q?.stage!=='battle')return false;
  const h=q.duel[q.side],e=q.duel[1-q.side],item=a.startsWith('item:');
- const quick=item?consume(s,h,e,a.slice(5),rng):false;
+ const quick=item?consume(s,h,e,a.slice(5),rng,source):false;
  if(!item)performMove(s,h,e,a,rng);if(q.teams)return teamStep(s,quick);
  if(e.hp<=0){if(tournamentMatch(s).t.intro&&q.entrants[1-q.side].human!=null){e.hp=1;log(q,'Учебный барьер защитил от поражения.');}else return finishTournamentMap(s,q.side);}
  if(h.hp<=0){if(tournamentMatch(s).t.intro&&q.entrants[q.side].human!=null){h.hp=1;log(q,'Учебный барьер защитил от поражения.');}else return finishTournamentMap(s,1-q.side);}
@@ -1498,6 +1519,14 @@ function duelAction(s,a,rng=Math.random){
  q.steps++;
  if(q.steps>=300){const scores=q.duel.map(f=>f.hp/f.maxHp);log(q,'Лимит арены: решение по доле оставшегося HP.');return finishTournamentMap(s,tournamentMatch(s).t.intro?q.entrants.findIndex(p=>p.human!=null):scores[0]===scores[1]?q.side:scores[0]>scores[1]?0:1);}
  q.side=1-q.side;q.round=Math.floor(q.steps/2)+1;q.started=false;duelTurn(s);return true;
+}
+function useWardrobe(s,id,rng=Math.random){
+ const q=s.quest;
+ if(!q||q.watch||q.stage!=='battle'||q.turn!=='party')throw Error('Дождитесь своего хода');
+ if(!q.tournamentMatch)return useCons(s,s.active,id,rng,'storage');
+ const actor=q.duel[q.side],owner=q.teams?actor.owner:q.entrants[q.side].human;
+ if(owner==null||s.active!==owner||actor.hp<=0)throw Error('Чужой шкаф недоступен');
+ return duelAction(s,'item:'+id,rng,'storage');
 }
 function duelItem(s,id,rng=Math.random){if(!s.quest?.tournamentMatch||s.quest.turn!=='party')throw Error('Нет хода игрока');return duelAction(s,'item:'+id,rng);}
 // One shared arena. The four fighters keep individual cooldowns and HP between exchanges.
@@ -1656,5 +1685,5 @@ const MISSION_DETAILS={
  Азия:['За воротами тихого сада видны лабораторные башни. Сотрудники несут кондукторы в защищённых футлярах: даже исследование Ци здесь начинается с осторожности.','Пахнет чаем и нагретым металлом. Техник проверяет приборы, а с открытой площадки слышен размеренный счёт тренирующихся Спектров.','Солнце ложится на черепичные крыши между новыми корпусами. На проходной горит кристальный знак Бюро, дальше снова начинается обычный город.']};
 function missionDetail(s){const q=s.quest;if(!q?.missionId||q.storyNodes)return '';const n=storyNode(s);if(n?.camp)return 'Браслеты подавления превращают даже сильного Спектра в обычного работника. Здесь меряют время сменами, а имена за воротами заменяют суммами наград. Не каждый заключённый готов ждать освобождения.';if(q.rank===4)return ['Сведения об операции не появятся в открытой сетке Бюро. Там, где заканчиваются официальные матчи, команды и корпорации сводят счёты без свидетелей.','Вы помните Прецедент Острова: поединок Спектров за пределами арены может стать бедствием. Даже здесь важны не только победа, но и те, кто окажется рядом.','Камень лишь пробуждает Ци. Ни Бюро, ни самые богатые команды до сих пор не могут объяснить, почему откликается один человек из ста тысяч.'][q.storyIndex%3];const list=MISSION_DETAILS[s.region]||MISSION_DETAILS.Америка;return list[(q.storyIndex+Number(q.missionId.slice(1)||0))%list.length];}
 
-return {DAILY_LEVELS,circuitFace,circuits,circuitRows,circuitDue,bookCircuit,attackLabel,gmWatchRoster,gmWatchStart,gmWatchStep,gmRoster,gmStart,START_COATS,recruit,registerKit,registerPower,signEntry,chooseLeague,graduate,auctionState,toggleAuction,auctionList,auctionBuy,auctionRemove,buyFoodStock,selectFoodStock,weeklyMissionBoard,startIntroduction,upcomingMatch,battleArena,calendarDate,CAREER_LEVELS,MISSION_RATING,STRENGTH_STATUSES,DAILY_STRENGTH_CAP,TOURNAMENT_STRENGTH_CAP,MAX_STRENGTH,strengthInfo,careerRank,careerInfo,enableCareer,growStrength,ratingChange,ladderView,ladderOpponent,playImmediate,skillInfo,openingBarrier,guardPercent,blockedItem,activeLook,PORTRAITS,appearance,narrateFight,CITIES,HOUSING,FOODS,homeTier,availableCoins,spend,navigate,buyHome,mallItem,mallStock,buyMall,buyFood,walkPark,bankCredit,bankDeposit,playCasino,normalizeActive,missionDetail,storyDC,duelItem,TOURNAMENTS,createTournament,joinTournament,unjoinTournament,prepareTournaments,finishTournamentWeek,startTournamentMatch,continueTournament,surrenderTournament,WORLD,campaignOffer,storyCheck,storyChoice,storyAdvance,storyNode,storyBattleEnd,newsAction,issueLicense,testParty,enemyObjects,attackObject,offerSettlement,settlement,offer,ROLE_SKILLS,NARRATIONS,setRoleSkills,roleBonus,challengeSkill,enroll,cancelEnrollment,finishTurn,readyHero,nextSeason,APPROACHES,CHALLENGES,missionBricks,challengeBonus,challengeSelect,challengeRoll,challengeContinue,worldChoice,EFFECTS,ICONS,ITEMS,PACK_PRICES,SITUATIONS,choose,migrate,setSkills,buy,buyPack,moveItem,transfer,useItem,autoStep,gear,jacket,squadParty,VERSION,REGIONS,RANKS,WEAPONS,RARITIES,STANCES,SCENES,NPCS,BEASTS,AFFIXES,CONSUMABLES,WEAPON_PRICE,ORANGE_NAMES,newGame,board,start,roll,select,stance,action,boss,win,fail,leave,abandon,advance,tournament,activity,nextDay,equip,stats,mods,regionDesc,alive,genGear,affixText,affixMods,addCons,buyCons,buyWeapon,shopStock,useCons,evacuate,dropLoot,lootSlots,rankOf,sharpen,reroll,buyOrange,awardCup,renameItem,LEGENDARY,LORE_NOTES,ORANGE_PRICE};
+return {useWardrobe,DAILY_LEVELS,circuitFace,circuits,circuitRows,circuitDue,bookCircuit,attackLabel,gmWatchRoster,gmWatchStart,gmWatchStep,gmRoster,gmStart,START_COATS,recruit,registerKit,registerPower,signEntry,chooseLeague,graduate,auctionState,toggleAuction,auctionList,auctionBuy,auctionRemove,buyFoodStock,selectFoodStock,weeklyMissionBoard,startIntroduction,upcomingMatch,battleArena,calendarDate,CAREER_LEVELS,MISSION_RATING,STRENGTH_STATUSES,DAILY_STRENGTH_CAP,TOURNAMENT_STRENGTH_CAP,MAX_STRENGTH,strengthInfo,careerRank,careerInfo,enableCareer,growStrength,ratingChange,ladderView,ladderOpponent,playImmediate,skillInfo,openingBarrier,guardPercent,blockedItem,activeLook,PORTRAITS,appearance,narrateFight,CITIES,HOUSING,FOODS,homeTier,availableCoins,spend,navigate,buyHome,mallItem,mallStock,buyMall,buyFood,walkPark,bankCredit,bankDeposit,playCasino,normalizeActive,missionDetail,storyDC,duelItem,TOURNAMENTS,createTournament,joinTournament,unjoinTournament,prepareTournaments,finishTournamentWeek,startTournamentMatch,continueTournament,surrenderTournament,WORLD,campaignOffer,storyCheck,storyChoice,storyAdvance,storyNode,storyBattleEnd,newsAction,issueLicense,testParty,enemyObjects,attackObject,offerSettlement,settlement,offer,ROLE_SKILLS,NARRATIONS,setRoleSkills,roleBonus,challengeSkill,enroll,cancelEnrollment,finishTurn,readyHero,nextSeason,APPROACHES,CHALLENGES,missionBricks,challengeBonus,challengeSelect,challengeRoll,challengeContinue,worldChoice,EFFECTS,ICONS,ITEMS,BAGS,bagOf,SITUATIONS,choose,migrate,setSkills,buy,buyPack,moveItem,transfer,useItem,autoStep,gear,jacket,squadParty,VERSION,REGIONS,RANKS,WEAPONS,RARITIES,STANCES,SCENES,NPCS,BEASTS,AFFIXES,CONSUMABLES,WEAPON_PRICE,ORANGE_NAMES,newGame,board,start,roll,select,stance,action,boss,win,fail,leave,abandon,advance,tournament,activity,nextDay,equip,stats,mods,regionDesc,alive,genGear,affixText,affixMods,addCons,buyCons,buyWeapon,shopStock,useCons,evacuate,dropLoot,lootSlots,rankOf,sharpen,reroll,buyOrange,awardCup,renameItem,LEGENDARY,LORE_NOTES,ORANGE_PRICE};
 });
