@@ -1,1 +1,11 @@
-{"id": "./", "name": "Spectr2 — прототип", "short_name": "Spectr2", "lang": "ru", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#181a1e", "theme_color": "#181a1e", "icons": [], "orientation": "portrait"}
+{
+  "id":"./","name":"Spectr 2","short_name":"Spectr 2","lang":"ru",
+  "description":"Карьера Спектра, турниры, командные бои и режим ГМ.",
+  "start_url":"./","scope":"./","display":"standalone","orientation":"portrait",
+  "background_color":"#0B1020","theme_color":"#0B1020","categories":["games"],
+  "icons":[
+    {"src":"icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},
+    {"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},
+    {"src":"icon-mask.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+  ]
+}
