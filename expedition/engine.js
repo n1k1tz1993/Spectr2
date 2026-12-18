@@ -992,10 +992,23 @@ function rankedNPC(n){
 function variedRating(n,seed){return n%10?n:n+1+seed%9;}
 function ladderRoster(s,pros=globalThis.spectrPros||[]){const rows=[],names=worldHandles(s);CAREER_LEVELS.forEach((g,b)=>{const end=CAREER_LEVELS[b+1]?.rating||3400;for(let i=0;i<g.count;i++){const id='world-'+b+'-'+i,seed=(Math.imul(i+1,2654435761)>>>0),base=g.rating+Math.floor((end-g.rating-1)*(i+1)/g.count),drift=s.week>1?((Math.imul(seed^(s.week||1),1597334677)>>>0)%31)-15:0,rating=Math.max(0,Math.min(2599,s.ladderRatings?.[id]??variedRating(g.rating+1+(base-g.rating+drift+seed%83-41+end-g.rating-1)%(end-g.rating-1),seed)));const j=CAREER_LEVELS.findLastIndex(x=>rating>=x.rating),low=CAREER_LEVELS[j-1]?.cap||0,strength=low+Math.round((CAREER_LEVELS[j].cap-low)*(rating-CAREER_LEVELS[j].rating)/(CAREER_LEVELS[j+1].rating-CAREER_LEVELS[j].rating));rows.push({id,name:names[rows.length],rating,rank:careerRank({rating,strength}),strength,region:REGIONS[(seed>>>16)%REGIONS.length].label,seed});}}); 
  for(const p of proRows(pros))rows.push({...p,rating:Math.min(3199,Math.max(2600,s.ladderRatings?.[p.id]??p.rating))});
- rows.push(...SEVEN.map(x=>({...x,region:'Семёрка',special:'seven'})),...WORLD.arbiters.map(x=>({...rankedNPC(x),special:'arbiters'})));
  s.party.forEach((h,i)=>rows.push({id:'h'+i,name:h.name,rating:h.rating||0,rank:careerRank(h),strength:h.strength||0,region:s.region,human:i}));return rows.sort((a,b)=>b.rating-a.rating||b.strength-a.strength||a.id.localeCompare(b.id));}
-function ladderView(s,rank){const all=ladderRoster(s),own=all.find(x=>x.human===s.active),group=all.filter(x=>x.rank===rank);const position=group.findIndex(x=>x.id===own.id)+1;return {total:all.length,rankTotal:group.length,worldPlace:all.indexOf(own)+1,place:position,own,leaders:group.slice(0,10).map((x,i)=>({...x,place:i+1})),near:group.slice(Math.max(0,position-3),position+2).map(x=>({...x,place:group.indexOf(x)+1}))};}
-function ladderOpponent(s){const h=s.party[s.active],rank=careerRank(h),pool=ladderRoster(s).filter(x=>x.human==null&&!x.special&&x.rank===rank).sort((a,b)=>Math.abs(a.rating-h.rating)-Math.abs(b.rating-h.rating));return pool[(s.ladderGames||0)%Math.min(15,pool.length)]||null;}
+function ladderView(s,rank,page=0){
+ const all=ladderRoster(s),own=all.find(x=>x.human===s.active);
+ const filter=rank==='world'||CAREER_LEVELS.some(r=>r.id===rank)?rank:own.rank;
+ const group=filter==='world'?all:all.filter(x=>x.rank===filter);
+ const position=group.indexOf(own)+1,worldPlace=all.indexOf(own)+1;
+ const ownPlace=filter===own.rank?position:all.slice(0,worldPlace).filter(x=>x.rank===own.rank).length;
+ const rivals=group.filter(x=>x!==own),pages=Math.max(1,Math.ceil(rivals.length/10));
+ const current=Math.min(pages-1,Math.max(0,page==='near'?Math.floor((position-1)/10):Math.floor(Number(page)||0)));
+ const numbered=(x,i)=>({...x,place:i+1});
+ return {filter,ownPlace,worldPlace,total:all.length,rankTotal:group.length,place:position,own,pages,current,
+  entries:rivals.slice(current*10,current*10+10).map((x,i)=>{const index=current*10+i;return numbered(x,position&&index>=position-1?index+1:index);}),
+  leaders:group.slice(0,10).map(numbered),
+  near:position?group.slice(Math.max(0,position-3),position+2).map(x=>numbered(x,group.indexOf(x))):[],
+  opponent:ladderOpponent(s,all)};
+}
+function ladderOpponent(s,all=ladderRoster(s)){const h=s.party[s.active],rank=careerRank(h),pool=all.filter(x=>x.human==null&&!x.special&&x.rank===rank).sort((a,b)=>Math.abs(a.rating-h.rating)-Math.abs(b.rating-h.rating));return pool[(s.ladderGames||0)%Math.min(15,pool.length)]||null;}
 // A world rival keeps their look between ladder matches and daily events.
 function worldLooks(rows,player){
  const pool=lookIds.filter(id=>id!==player.skin);

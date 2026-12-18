@@ -9,8 +9,8 @@ const previewLevels=window.location?.search==='?demo=levels';
 const previewBelts=window.location?.search==='?demo=belts';
 const previewLeague=window.location?.search==='?demo=league'||previewBelts||previewLevels;
 const previewWeek=window.location?.search==='?demo=week';
-const previewHomes=window.location?.search==='?demo=homes',previewStock=window.location?.search==='?demo=stock',previewBags=previewHomes||previewStock||window.location?.search==='?demo=bags',previewAssistant=window.location?.search==='?demo=assistant';
-const isolated=previewBags||previewGM||previewStory||previewLeague||previewWeek;
+const previewLadder=window.location?.search==='?demo=ladder',previewHomes=window.location?.search==='?demo=homes',previewStock=window.location?.search==='?demo=stock',previewBags=previewHomes||previewStock||window.location?.search==='?demo=bags',previewAssistant=window.location?.search==='?demo=assistant';
+const isolated=previewLadder||previewBags||previewGM||previewStory||previewLeague||previewWeek;
 const training=previewAssistant||window.location?.search==='?demo=combat';
 const previewDaily=window.location?.search==='?demo=daily';
 const previewBracket=training||previewDaily||window.location?.search==='?demo=bracket';
@@ -33,6 +33,9 @@ if(previewBracket){
   const foe=state.quest.duel.find((h,i)=>state.quest.entrants[i].human==null);
   foe.skill={eff:'frenzy',name:'Натиск',icon:'✦'};
  }}
+  }else if(previewLadder){
+ state=E.enableCareer(E.newGame(['Спектр'],['sword'],'Север',[25]));
+ Object.assign(state.party[0],{rating:1538,strength:62,location:'city'});state.view='ladder';
  }else if(previewBags){
  state=E.enableCareer(E.newGame(['Спектр'],['sword'],'Север',[25]));state.view=previewHomes?'housing':'shop';state.party[0].location='city';state.party[0].coins=60000;if(previewStock){state.party[0].pack=['med'];state.party[0].storage=['med'];}
  }else if(previewWeek){
@@ -280,7 +283,28 @@ function meals(where){
 function fridge(){return streetArt('fridge','Холодильник')+meals('fridge');}
 
 function careerMeter(h){const c=E.careerInfo(h);return `<div class="ex-career-meter"><div><b>Ранг ${c.rank} · ${h.rating} рейтинга</b><span>Сила ${c.strength}/100${h.satiety?` · Сытость +${h.satiety}`:""}</span></div><div class="ex-strength-status" data-status="${c.statusId}"><b>${c.status}</b><small>${c.nextStatus?'До статуса «'+c.nextStatus+'»: '+Math.max(0,c.cap-c.strength):c.strength===100?'Потенциал раскрыт':'Турнирный предел достигнут'}</small></div><div class="ex-strength-track"><i style="width:${c.strength}%"></i>${E.STRENGTH_STATUSES.slice(1).map(x=>`<em style="left:${x.min}%" title="${x.name}"></em>`).join('')}</div><small>${c.strength>=100?'Рост силы завершён':c.strength>=c.tournamentCap?'Сила растёт только в миссиях A–S':c.strength>=c.dailyCap?'Сила растёт в еженедельных турнирах и доступных миссиях':'Сила растёт в турнирах и миссиях'}${c.next?' · следующий ранг: '+c.next+' рейтинга':''}</small></div>`;}
-function ladder(){const h=state.party[state.active],c=E.careerInfo(h),rank=state.ladderRank||c.rank,l=E.ladderView(state,rank),enemy=E.ladderOpponent(state),row=(x,pos)=>`<tr class="${x.id===l.own.id?'ex-ladder-me':''}"><td>#${pos}</td><td>${x.rank==='S+'?V.rankBadge(x.rank):''}<b>${esc(x.name)}</b><small>${esc(x.region)}</small></td><td>${x.rating}</td><td>${x.strength}<small>${E.strengthInfo(x).status}</small></td></tr>`;return `<section class="ex-panel"><span class="ex-kicker">БЮРО · ЕДИНАЯ МИРОВАЯ ЛЕСТНИЦА</span><h2>Рейтинг Спектров</h2>${streetArt('map')}${ratingLegend()}<p>Мировое место <b>#${l.worldPlace.toLocaleString('ru-RU')}</b> из ${l.total.toLocaleString('ru-RU')} · ранг ${c.rank}</p>${state.ladderResult?`<p class="ex-notice">${state.ladderResult.won?'Победа':'Поражение'} · ${esc(state.ladderResult.name)} · ${state.ladderResult.delta>=0?'+':''}${state.ladderResult.delta} рейтинга</p>`:''}<div class="ex-rank-tabs">${[...E.CAREER_LEVELS,{id:'S+'}].map(r=>button(r.id,'ladderRank',r.id,false,r.id===rank?'chosen':'')).join('')}</div><p>Ранг ${rank} · ${l.rankTotal.toLocaleString('ru-RU')} Спектров${rank===c.rank?' · ваше место #'+l.place:''}</p><div class="ex-table-scroll"><table class="ex-standings ex-ladder"><thead><tr><th>Место</th><th>Спектр</th><th>Рейтинг</th><th>Сила</th></tr></thead><tbody>${rank===c.rank?row(l.own,l.place):''}${l.leaders.filter(x=>x.id!==l.own.id).map(x=>row(x,x.place)).join('')}</tbody></table></div>${rank===c.rank&&l.place>10?`<h3>Соперники рядом с вами</h3><div class="ex-table-scroll"><table class="ex-standings ex-ladder"><tbody>${l.near.filter(x=>x.id!==l.own.id).map(x=>row(x,x.place)).join('')}</tbody></table></div>`:''}<p>Подбор · ${enemy?esc(enemy.name)+' · '+enemy.rating+' рейтинга · '+esc(enemy.region):'нет соперника'}</p>${button('Лестничный бой · 1 действие','ladderFight','',h.actions<1||state.weekPhase!=='actions'||!enemy,'primary')}${button('Назад в Бюро','bureauHome')}</section>`;}
+let ladderPage=0;
+function ladder(){
+ const h=state.party[state.active],l=E.ladderView(state,state.ladderRank,ladderPage),rank=l.filter,enemy=l.opponent;
+ const fmt=n=>n.toLocaleString('ru-RU'),result=state.ladderResult;
+ const tab=(id,title)=>`<button type="button" data-ex="ladderRank" data-value="${id}" aria-pressed="${rank===id}">${title}</button>`;
+ const entries=l.entries;
+ const row=x=>`<tr><td>${fmt(x.place)}</td><td><div>${V.rankBadge(x.rank)}<span><b>${esc(x.name)}</b><small>${esc(x.region)}</small></span></div></td><td>${fmt(x.rating)}</td><td>${x.strength}</td></tr>`;
+ const band=E.CAREER_LEVELS.findIndex(x=>x.id===rank),next=E.CAREER_LEVELS[band+1];
+ return `<section class="ex-panel ladder857">
+ <span class="ex-kicker">БЮРО · ВСЕ РЕГИОНЫ</span><h2>Мировая лестница</h2>
+ <div class="lr-tabs">${tab('world','Все')}${E.CAREER_LEVELS.map(r=>tab(r.id,r.id)).join('')}</div>
+ <div class="lr-summary"><b>${band<0?'Все ранги':'Ранг '+rank+' · '+E.CAREER_LEVELS[band].rating+(next?'–'+(next.rating-1):'+')}</b><span>Бойцов · ${fmt(l.rankTotal)}</span></div>
+ <div class="lr-jump">${button('Лидеры','ladderPage',0,l.current===0)}${button('Рядом со мной','ladderNear')}</div>
+ ${entries.length?`<table aria-label="Рейтинг соперников"><thead><tr><th>№</th><th>Спектр</th><th>Рейтинг</th><th>Сила</th></tr></thead><tbody>${entries.map(row).join('')}</tbody></table>`:'<p>На этой странице нет других бойцов.</p>'}
+ ${l.pages>1?`<div class="lr-pages">${button('‹ Назад','ladderPage',l.current-1,l.current===0)}<span>${l.current+1} / ${l.pages}</span>${button('Далее ›','ladderPage',l.current+1,l.current+1===l.pages)}</div>`:''}
+ <article class="lr-self"><div>${face(h)}<span><small>ВАША ПОЗИЦИЯ · ${l.own.rank}</small><b>${esc(h.name)}</b></span>${V.rankBadge(l.own.rank)}</div>
+ <dl>${[['В мире','#'+fmt(l.worldPlace)],['В ранге '+l.own.rank,'#'+fmt(l.ownPlace)],['Рейтинг',fmt(l.own.rating)],['Сила',l.own.strength]].map(([k,v])=>`<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+ ${result?`<p>${result.won?'Победа':'Поражение'} · ${esc(result.name)} · ${result.delta>=0?'+':''}${result.delta} рейтинга</p>`:''}</article>
+ ${enemy?`<div class="lr-rival">${V.rankBadge(enemy.rank)}<span><small>Следующий соперник · ${esc(enemy.region)}</small><b>${esc(enemy.name)}</b></span><span><small>Рейтинг</small><b>${fmt(enemy.rating)}</b></span></div>`:'<p>В вашем ранге пока нет соперников.</p>'}
+ ${button('Рейтинговый бой · 1 действие','ladderFight','',h.actions<1||state.weekPhase!=='actions'||!enemy,'primary')}
+ ${button('Назад в Бюро','bureauHome')}</section>`;
+}
 let leagueRegion='',leaguePage='overview';
 const leagueCodes={'Америка':'usl','Европа':'eut','Корея':'krt','Север':'rut','Азия':'cnt'};
 // Legacy bracket generators use local season state, never the classic save.
@@ -732,11 +756,7 @@ function campaignView(){const q=state.quest,n=E.storyNode(state);if(q.stage==='i
 const form=n.mandatory?'':`<form id="ex-story"><label>Кто действует?<select name="hero">${q.squad.filter(i=>state.party[i].hp>0).map(i=>`<option value="${i}">${esc(state.party[i].name)} · ${Object.entries(E.ROLE_SKILLS).map(([k,v])=>v+' '+E.roleBonus(state,i,k)).join(' / ')}</option>`).join('')}</select></label><div class="ex-approaches ex-choice-buttons">${Object.entries(E.ROLE_SKILLS).map(([k,v],i)=>`<label><input type="radio" name="skill" value="${k}" ${i===0?'checked':''}>${v}: ${esc(n.approaches?.[i]||'Подготовить решение')}<small>Порог ${E.storyDC(state,k)} · ${E.storyDC(state,k)<=10?'просто':E.storyDC(state,k)<=14?'обычно':'сложно'}</small></label>`).join('')}<label><input type="radio" name="skill" value="custom">Свой план<small>d20 · порог ${E.storyDC(state,'custom')}</small></label></div><p>Модификатор ${q.nextCheck>0?'+':''}${q.nextCheck||0}</p><label>d20<input name="dice" type="number" min="1" max="20" step="1" placeholder="Пусто — бросить в игре"></label><button class="ex-btn primary" type="submit">Выполнить проверку</button></form>`;
 return story(q.scene,'ЭТАП '+(q.storyIndex+1)+' / '+(q.storyNodes||E.WORLD.missions.find(m=>m.id===q.missionId).nodes).length,esc(n.title),esc(n.text)+'<p class="ex-world-detail">'+esc(E.missionDetail(state))+'</p>',form+(n.cargoEncounter?button('Передать кейсы · без боя','surrenderCargo'):'')+(q.stage==='storyChoice'&&n.enemy?button(n.mandatory?'Вступить в бой':'Сразиться','storyFight'):'')+((n.arbiter||n.camp)&&!n.mandatory?button('Обратиться к Коулу · частичное выполнение','cole'):'')+`<p>${n.safe?'Учебное столкновение: вещи при поражении сохраняются.':'Риск потери снаряжения при разгроме отряда.'}</p>`);}
 
-function ratingLegend(){
- return '<div class="ex-rating-key" aria-label="Границы рангов по рейтингу">'+E.CAREER_LEVELS.map((r,i)=>{
-  const next=E.CAREER_LEVELS[i+1];return `<span data-rank="${r.id}"><b>${r.id}</b><small>${r.rating}${next?'–'+(next.rating-1):'+ · Профи'}</small></span>`;
- }).join('')+'</div>';
-}
+
 function weaponTag(item){
  if(!item||item.slot!=='weapon')return '';
  const name=item.customName||item.name||E.WEAPONS.find(w=>w.id===item.type)?.name||'Оружие';
@@ -1256,7 +1276,9 @@ root.addEventListener('click',ev=>{const b=ev.target.closest('[data-ex]');if(!b|
  canvas.setAttribute('aria-label',lookPoses[v]);
  stopVisual=V.preview(canvas,Number(canvas.dataset.look),null,v);
  return;
-}case 'world':if(!introActive()&&!state.quest){state.view='world';packOpen=false;}break;case 'profile':if(!introActive()&&!state.quest){state.view='gear';packOpen=false;}break;case 'calendar':if(!state.quest){state.view='tournaments';packOpen=false;}break;case 'battleTab':battleTab=v;break;case 'mallBuy':{const [slot,i]=v.split('|');E.buyMall(state,slot,Number(i));notice='Предмет в личном шкафу';break;}case 'homeBuy':E.buyHome(state,Number(v));notice='Квартира куплена. Теперь дорога бесплатная';break;case 'foodBuy':E.buyFood(state,v);notice='Заказ подан. Сытость +'+state.party[state.active].satiety;break;case 'parkWalk':E.walkPark(state);notice='Прогулка завершена. Отрицательные эффекты сняты';break;case 'credit':E.bankCredit(state,v==='on');break;case 'computerPage':computerPage=v;break;case 'newspaper':computerPage='news';state.view='computer';break;case 'pastTours':state.view='board';bureauFolders='history';root.scrollTop=0;break;case 'bureauHome':bureauFolders=false;state.bureauRank=null;E.board(state);state.view='board';break;case 'missionBoard':bureauFolders=true;state.bureauRank=null;E.board(state);state.view='board';break;case 'ladder':state.ladderRank=E.careerRank(state.party[state.active]);state.view='ladder';break;case 'ladderRank':state.ladderRank=v;break;case 'ladderFight':E.playImmediate(state,'ladder');break;case 'teamLobby':bureauFolders='teams';break;
+}case 'world':if(!introActive()&&!state.quest){state.view='world';packOpen=false;}break;case 'profile':if(!introActive()&&!state.quest){state.view='gear';packOpen=false;}break;case 'calendar':if(!state.quest){state.view='tournaments';packOpen=false;}break;case 'battleTab':battleTab=v;break;case 'mallBuy':{const [slot,i]=v.split('|');E.buyMall(state,slot,Number(i));notice='Предмет в личном шкафу';break;}case 'homeBuy':E.buyHome(state,Number(v));notice='Квартира куплена. Теперь дорога бесплатная';break;case 'foodBuy':E.buyFood(state,v);notice='Заказ подан. Сытость +'+state.party[state.active].satiety;break;case 'parkWalk':E.walkPark(state);notice='Прогулка завершена. Отрицательные эффекты сняты';break;case 'credit':E.bankCredit(state,v==='on');break;case 'computerPage':computerPage=v;break;case 'newspaper':computerPage='news';state.view='computer';break;case 'pastTours':state.view='board';bureauFolders='history';root.scrollTop=0;break;case 'bureauHome':bureauFolders=false;state.bureauRank=null;E.board(state);state.view='board';break;case 'missionBoard':bureauFolders=true;state.bureauRank=null;E.board(state);state.view='board';break;case 'ladder':ladderPage=0;state.ladderRank=E.careerRank(state.party[state.active]);state.view='ladder';break;case 'ladderRank':state.ladderRank=v;ladderPage=0;break;
+ case 'ladderPage':ladderPage=v;break;
+ case 'ladderNear':if(state.ladderRank!=='world')state.ladderRank=E.careerRank(state.party[state.active]);ladderPage='near';break;case 'ladderFight':ladderPage='near';E.playImmediate(state,'ladder');break;case 'teamLobby':bureauFolders='teams';break;
  case 'bookCircuit':{const ids=Array.from(root.querySelectorAll('input[data-team="'+v+'"]:checked'),el=>Number(el.value));E.bookCircuit(state,v,ids);notice='Заявка принята · '+calendarLabel(E.circuitDue(state,v));break}
  case 'dailyLobby':bureauFolders='daily';break;
  case 'regionalLobby':bureauFolders='regional';break;
@@ -1270,7 +1292,7 @@ root.addEventListener('click',ev=>{const b=ev.target.closest('[data-ex]');if(!b|
  E.action(state,v,()=>{if(preset){preset=false;return .2;}return Math.random();});break;
 }case 'leave':E.leave(state);break;case 'equip':E.equip(state,Number(v));break;case 'activityPrompt':if(state.party[state.active].actions<1)throw Error('У героя закончились действия');dialog={type:'activity',key:v};break;case 'abandonPrompt':dialog={type:'abandon'};break;case 'abandon':E.abandon(state);dialog=null;break;case 'tournamentPrompt':dialog={type:'tournament'};break;case 'tournament':E.tournament(state,v==='official');dialog=null;break;case 'seasonPrompt':dialog={type:'season'};break;case 'season':E.nextSeason(state);dialog=null;break;case 'dayPrompt':dialog={type:'day'};break;case 'day':E.nextDay(state);dialog=null;break;case 'resetPrompt':dialog={type:'reset'};break;case 'reset':auto=false;setupIndex=0;drafts=[];state=null;dialog=null;break;case 'close':dialog=null;break;}if(before&&JSON.stringify(before)!==JSON.stringify(state))replayAction(before,a==='action'?v:a==='object'?'object':'item');save();}catch(e){notice=e.message;}render();});
 function closeExpedition(){
- if(isolated){window.location.replace('./?v=8.56');return;}
+ if(isolated){window.location.replace('./?v=8.57');return;}
  if(gmSource)gmReturn();
  suspended=true;visualEpoch++;clearTimeout(timer);timer=null;auto=false;playback=null;stopVisual?.();stopVisual=null;
  if(state)save();
