@@ -554,3 +554,23 @@
 #expedition .effect64.hp65>span{flex-direction:column;background:#06254448;border-radius:4px;font-size:11px}
 #expedition .effect64.hp65>span small{font:bold 7px/1 system-ui;color:#a8ffff;background:none;padding:0}
 #expedition .initiative65{color:#8fddff;font-weight:700}
+
+#expedition .roster67{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:6px 0 10px}
+#expedition .roster67 header{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#dfc7ff;padding:3px 1px;font-weight:800}
+#expedition .roster67 small{font-size:11px;color:#b5aaca}
+#expedition .roster67 button{position:relative;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1px 5px;width:100%;margin:3px 0;padding:5px 6px 7px;min-height:36px;border-radius:8px;border:1px solid #5b486e;background:#181526;color:#faf8ff;overflow:hidden;text-align:left;font:700 12px/1.2 system-ui;cursor:pointer;box-shadow:none}
+#expedition .roster67 button:disabled{opacity:1;cursor:default;filter:none}
+#expedition .roster67 button span{max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#expedition .roster67 button b{font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#expedition .roster67 i{position:absolute;height:3px;bottom:0;left:0;background:#f5577d}
+#expedition .roster67 button.actor{border-color:#59e8da;background:#103035}
+#expedition .roster67 button.actor i{background:#59e8da}
+#expedition .roster67 button.marked{border-color:#ffbe4a;color:#ffe4a0;background:#3c2530}
+#expedition .roster67 button.down{opacity:.52}
+#expedition .roster67 button:focus-visible{outline:2px solid #fff}
+@media(max-width:520px){#expedition .roster67 button{flex-direction:column;align-items:flex-start;min-height:44px}}
+
+#expedition .roster67{order:2;flex:none}
+#expedition .ex-battle-v8:has(.roster67) .ex-battle-bottom:empty{display:none}
+#expedition.ex-in-combat .ex-shell:has(.roster67),#expedition.ex-in-combat .ex-battle-v8:has(.roster67){height:auto;min-height:100dvh;overflow:visible}
+#expedition .ex-battle-v8:has(.roster67) .ex-command-v8,#expedition .ex-battle-v8:has(.roster67) .ex-command-content{flex:none;overflow:visible}
