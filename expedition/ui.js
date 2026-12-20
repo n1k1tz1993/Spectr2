@@ -15,7 +15,7 @@ const previewWeek=window.location?.search==='?demo=week';
 const previewLadder=window.location?.search==='?demo=ladder',previewHomes=window.location?.search==='?demo=homes',previewStock=window.location?.search==='?demo=stock',previewBags=previewHomes||previewStock||window.location?.search==='?demo=bags',previewAssistant=window.location?.search==='?demo=assistant';
 const previewShelf=window.location?.search==='?demo=shelf';
 const isolated=previewShelf||previewLadder||previewBags||previewGM||previewStory||previewLeague||previewWeek;
-const hudDemo=window.location?.search==='?demo=hud';
+const hudDemo=['?demo=hud','?demo=stacks'].includes(window.location?.search);
 const training=hudDemo||previewAssistant||window.location?.search==='?demo=combat';
 const previewDaily=window.location?.search==='?demo=daily';
 const previewBracket=training||previewDaily||window.location?.search==='?demo=bracket';
@@ -34,13 +34,14 @@ if(previewBracket){
  E.prepareTournaments(state,training?()=>.67:Math.random);
  if(training){
   const t=state.tournaments[0],m=E.TOURNAMENTS.pending(t)[0];
-  E.startTournamentMatch(state,t.id,m.id);
+  const demoRolls=m.a==='h0'?[.8,.3]:[.3,.8];
+  E.startTournamentMatch(state,t.id,m.id,()=>demoRolls.shift()??Math.random());
   const foe=state.quest.duel.find((h,i)=>state.quest.entrants[i].human==null);
   foe.skill={eff:'frenzy',name:'Натиск',icon:'✦'};
   if(hudDemo){
    const q=state.quest,main=q.duel.find(x=>x!==foe);
-   main.effects.frenzy=3;foe.skipped='Ци исчерпана';foe.qi=20;foe.defUses=1;
-   q.log.push(foe.name+' пропускает ход из-за истощения Ци (+20 Ци).');
+   q.round=4;q.steps=6;main.effects.frenzy=3;main.bleed=2;foe.effects.barrier=14;foe.effects.barT=3;foe.skipped='Ци исчерпана';foe.qi=20;foe.defUses=1;
+   q.log.push(foe.name+' · Демонстрация барьера от способности.');q.log.push(foe.name+' пропускает ход из-за истощения Ци (+20 Ци).');
   }
  }}
   }else if(previewLadder){
@@ -758,18 +759,20 @@ function statuses(f){
   const n=statusTypes.findIndex(x=>x[0]===k),[,name,id=k]=statusTypes[n]||[k,k];
   const info=description||E.EFFECTS.find(x=>x[0]===id)?.[2]||E.CONSUMABLES.find(x=>x.id===id)?.desc||'';
   const unit=['extraHp','barrier','venomDmg'].includes(k)?' HP':['teamGuard','teamAttack','guard'].includes(k)?'%':'';
-  rows.push({n:n<0?33:n,label:name+(typeof value==='number'?' · '+value+unit:''),info});
+  const count=typeof value==='number'&&value>0&&!['ins','crit','vamp','veil','serum','leech','reflect','control'].includes(k)?value:'';
+  rows.push({k,count,n:n<0?33:n,label:name+(typeof value==='number'?' · '+value+unit:''),info});
  }
  if(f.hp<=0){add('out');return rows}
  if(f.noQi)add('noQi');
  else if(f.skipped?.includes('Ци')||f.qi===0&&(f.weapon||f.qiSpent))add('dry',null,'Пропуск хода восстанавливает 20 Ци.');
  if(f.skipped?.includes('Оглушение')&&!f.stun)add('stun',null,'Ход пропущен.');
- for(const [k] of statusTypes.slice(0,14).concat(statusTypes.slice(33)))if(f[k]>0)add(k,f[k],k==='stun'?'Боец пропускает ход.':'');
- for(const [k,v] of Object.entries(f.effects||{}))if(v>0)add(k==='seal'?'control':k,v);
+ for(const [k] of statusTypes.slice(0,14).concat(statusTypes.slice(33)))if(f[k]>0)add(k,f[k],k==='bleed'?'Урон в начале хода — '+(8*f[k])+' HP.':k==='stun'?'Боец пропускает ход.':'');
+ for(const [k,v] of Object.entries(f.effects||{}))if(v>0&&k!=='barT')add(k==='seal'?'control':k,v,k==='barrier'?'Поглощает урон.'+(f.effects.barT?' Осталось ходов противника — '+f.effects.barT+'.':''):'');
+ rows.sort((a,b)=>['barrier','bleed'].includes(b.k)-['barrier','bleed'].includes(a.k));
  return rows;
 }
-function statusArt({n,label}){
- return `<i class="effect64" title="${esc(label)}" aria-hidden="true" style="background-position:${n%6*20}% ${Math.floor(n/6)*20}%"></i>`;
+function statusArt({n,label,count,k}){
+ return `<i class="effect64 ${k==='barrier'?'hp65':''}" title="${esc(label)}" aria-hidden="true" style="background-position:${n%6*20}% ${Math.floor(n/6)*20}%">${count!==''?`<span>${count}${k==='barrier'?'<small>HP</small>':''}</span>`: ''}</i>`;
 }
 function statusStrip(f,watch=false){
  const rows=statuses(f);if(!rows.length)return '';
@@ -779,10 +782,10 @@ function statusStrip(f,watch=false){
 function effectLog(f){
  const rows=statuses(f);
  const block=Number.isInteger(f.defUses)?' · Следующий блок '+E.guardPercent(f.defUses)+'%':'';
- return '<section class="summary64"><strong>'+esc(f.name)+'</strong>'+block+rows.map(x=>'<div>'+statusArt(x)+'<span><b>'+esc(x.label)+'</b> '+esc(x.info)+'</span></div>').join('')+'</section>';
+ return '<section class="summary64"><strong>'+esc(f.name)+'</strong>'+(E.STANCES[f.stance]?' · '+E.STANCES[f.stance].name:'')+block+rows.map(x=>'<div>'+statusArt(x)+'<span><b>'+esc(x.label)+'</b> '+esc(x.info)+'</span></div>').join('')+'</section>';
 }
 function fightLog(q,pair,m){
- return '<div class="ex-battle-log" aria-live="polite">'+effectLog(pair.left)+effectLog(pair.right)+(q.seven?'<p>'+esc(q.enemy.ability||'')+'</p>':'')+gmEquipment(q.enemy||{})+(m?'<p>Карта '+(m.maps.length+1)+' · Нокаут сохраняет экипировку</p>':'')+q.log.slice().reverse().map(x=>'<p>'+esc(x)+'</p>').join('')+'</div>';
+ return '<div class="ex-battle-log" aria-live="polite">'+(q.initiative?'<p class="initiative65">'+esc(q.initiative)+'</p>':'')+effectLog(pair.left)+effectLog(pair.right)+(q.seven?'<p>'+esc(q.enemy.ability||'')+'</p>':'')+gmEquipment(q.enemy||{})+(m?'<p>Карта '+(m.maps.length+1)+' · Нокаут сохраняет экипировку</p>':'')+q.log.filter(x=>x!==q.initiative).reverse().map(x=>'<p>'+esc(x)+'</p>').join('')+'</div>';
 }
 function loadoutRow(pair){
  return '<div class="loadout64">'+['left','right'].map(side=>{
@@ -844,7 +847,7 @@ function battle(){if(playback?.ending)return victoryView(playback.ending);const 
  const itemButton=(id,i,storage=false)=>{const it=E.CONSUMABLES.find(x=>x.id===id);const reason=E.blockedItem(h,id,storage?'storage':'pack');
  return button(iconArt(id)+'<span>'+esc(it.name)+(storage?' ×'+h.storage.filter(x=>x===id).length:'')+(it.team?' · отряд':'')+' · '+(reason?esc(reason):it.quick?'Без потери хода':'За ход')+'<small>'+esc(it.desc)+'</small></span>',storage?'useWardrobe':duel?'duelItem':'useItem',storage||duel?id:i,!can||!!reason);};
  const items=(h.pack.map((id,i)=>itemButton(id,i)).join('')||'<p class="ex-muted">Рюкзак пуст</p>');
- const arena=E.battleArena(state);return `<section class="ex-battle-v8" data-arena="${arena}"><div class="ex-battle-strip"><div><span class="ex-kicker">${q.seven?'СЕМЁРКА · '+esc(q.enemy.role)+' · '+esc(q.enemy.alias)+' · S+':q.regulars?'ГМ · Отряд ренегатов · '+q.teams.map(team=>team.filter(f=>f.hp>0).length).join(' × '):state.sandbox?'ГМ · РАНГ '+E.RANKS[q.rank].id+(q.enemy.gmTeam?' · <img width="24" height="24" src="img/team/'+esc(q.enemy.gmTeam[1])+'.webp" alt=""> '+esc(q.enemy.gmTeam[0]):''):hudDemo?'Ежедневный турнир · Новички · BO1':training?'Тренировка · без сохранения':duel?esc(t.name)+' · BO'+m.bo+(q.teams?q.relay?' · 1×1':' · общий бой':''):'ОПЕРАЦИЯ · РАНГ '+E.RANKS[q.rank].id}</span><b role="status">${duel&&!q.regulars?m.score.join(' : ')+' · ':''}Раунд ${q.round} · ${playback?(playback.plan.action==='tired'?'Пропуск хода':'Действие'):(!duel&&q.turn==='boss'&&(q.enemy.stun||q.enemy.qiSpent)?'Противник пропускает ход':(can?'Ход: '+esc(h.name):'Ход противника'))}</b></div><div>${button(auto?'Стоп':'Автобой','auto','',!!playback)}${button(duel&&!q.regulars?'Досчитать карту':'Досчитать бой','fast','',!!playback)}</div></div><div class="ex-stage-v8">${bars(pair.left,'left')}${bars(pair.right,'right')}<canvas id="ex-combat-canvas" aria-label="Бой: ${esc(pair.left.name)} против ${esc(pair.right.name)}"></canvas><span class="ex-arena-caption">${arena==='forest'?'БЮРО / ЛЕСНАЯ ЗОНА':state.induction?'БЮРО / ВСТУПИТЕЛЬНЫЙ ТУРНИР':'БЮРО / АРЕНА '+state.region.toUpperCase()}</span></div>${loadoutRow(pair)}<aside class="ex-command-v8"><div class="ex-command-name"><span class="ex-kicker">${esc(h.name)}</span>${weaponTag(h.weapon)}</div><nav class="ex-battle-tabs" aria-label="Боевые команды">${[['actions','Приёмы'],['items','Рюкзак '+E.packSize(h)],['log','Ход боя']].map(([key,title])=>button(title,'battleTab',key,!!playback,battleTab===key?'chosen':'')).join('')}</nav><div class="ex-command-content">${battleTab==='items'?'<div class="ex-item-actions">'+items+'</div>':battleTab==='log'?fightLog(q,pair,m):`<div class="ex-stances">${Object.entries(E.STANCES).map(([key,v])=>button(v.name,'stance',key,!can,h.stance===key?'chosen':'')).join('')}</div><div class="ex-actions">${actions}</div><details class="ex-move-help"><summary>Эффекты и стойка</summary><p>${h.noQi?'Цы подавлена. Доступны обычные атаки, блок и предметы.':'Блок даёт 10 Ци. В начале каждого следующего хода вы получаете +'+E.qiRate(h)+' Ци.'} Первые три блока поглощают 90% урона, затем 60%, 30%, 15%, 7,5% и по 5% до конца боя.</p><p>${esc(E.skillInfo(h.skill.eff,h.jacket))}</p><p>${h.stance==='rage'?'5 ударов по 25%; получаемый урон +25%.':h.stance==='bal'?'Один удар полной силы; получаемый урон +10%.':'Удар на 70%; получаемый урон −25%.'}</p></details>`}</div><div class="ex-battle-exits">${!duel&&q.enemy.objects?button('Разрушить опору · '+q.enemy.objects,'object','',!can):''}${state.sandbox?button('Завершить сцену','gmExit'):duel?(t.intro?'':button('Сдать карту','tournamentSurrender','',!can)):q.missionId?button('Отступить','retreat','',!can):''}</div></aside><div class="ex-battle-bottom">${hudDemo?'':previewAssistant?'<p>Тренировка с рюкзаком · Без сохранения</p>':training?'<p>Для проверки начните с «Сотрясающего удара» без предметов. Первый бросок задан для оглушения. <a class="ex-lab-link" href="?demo=combat">Заново</a></p>':q.teams?'<div class="sides848">'+q.teams.map((team,i)=>'<div>'+team.map((f,j)=>'<span class="'+(f.hp<=0?'out':q.positions[i]===j?'live':'')+'">'+esc(f.name)+' · '+(f.hp<=0?'Выбыл':q.relay&&j>q.positions[i]?'в резерве':f.hp+' HP')+'</span>').join('')+'</div>').join('')+'</div>':duel?'':party()}</div></section>`;
+ const arena=E.battleArena(state);return `<section class="ex-battle-v8" data-arena="${arena}"><div class="ex-battle-strip"><div><span class="ex-kicker">${q.seven?'СЕМЁРКА · '+esc(q.enemy.role)+' · '+esc(q.enemy.alias)+' · S+':q.regulars?'ГМ · Отряд ренегатов · '+q.teams.map(team=>team.filter(f=>f.hp>0).length).join(' × '):state.sandbox?'ГМ · РАНГ '+E.RANKS[q.rank].id+(q.enemy.gmTeam?' · <img width="24" height="24" src="img/team/'+esc(q.enemy.gmTeam[1])+'.webp" alt=""> '+esc(q.enemy.gmTeam[0]):''):hudDemo?'Демо · Эффекты в бою · BO1':training?'Тренировка · без сохранения':duel?esc(t.name)+' · BO'+m.bo+(q.teams?q.relay?' · 1×1':' · общий бой':''):'ОПЕРАЦИЯ · РАНГ '+E.RANKS[q.rank].id}</span><b role="status">${duel&&!q.regulars?m.score.join(' : ')+' · ':''}Раунд ${q.round} · ${playback?(playback.plan.action==='tired'?'Пропуск хода':'Действие'):(!duel&&q.turn==='boss'&&(q.enemy.stun||q.enemy.qiSpent)?'Противник пропускает ход':(can?'Ход: '+esc(h.name):'Ход противника'))}</b></div><div>${button(auto?'Стоп':'Автобой','auto','',!!playback)}${button(duel&&!q.regulars?'Досчитать карту':'Досчитать бой','fast','',!!playback)}</div></div><div class="ex-stage-v8">${bars(pair.left,'left')}${bars(pair.right,'right')}<canvas id="ex-combat-canvas" aria-label="Бой: ${esc(pair.left.name)} против ${esc(pair.right.name)}"></canvas><span class="ex-arena-caption">${arena==='forest'?'БЮРО / ЛЕСНАЯ ЗОНА':state.induction?'БЮРО / ВСТУПИТЕЛЬНЫЙ ТУРНИР':'БЮРО / АРЕНА '+state.region.toUpperCase()}</span></div>${loadoutRow(pair)}<aside class="ex-command-v8"><div class="ex-command-name"><span class="ex-kicker">${esc(h.name)}</span>${weaponTag(h.weapon)}</div><nav class="ex-battle-tabs" aria-label="Боевые команды">${[['actions','Приёмы'],['items','Рюкзак '+E.packSize(h)],['log','Ход боя']].map(([key,title])=>button(title,'battleTab',key,!!playback,battleTab===key?'chosen':'')).join('')}</nav><div class="ex-command-content">${battleTab==='items'?'<div class="ex-item-actions">'+items+'</div>':battleTab==='log'?fightLog(q,pair,m):`<div class="ex-stances">${Object.entries(E.STANCES).map(([key,v])=>button(v.name,'stance',key,!can,h.stance===key?'chosen':'')).join('')}</div><div class="ex-actions">${actions}</div><details class="ex-move-help"><summary>Эффекты и стойка</summary><p>${h.noQi?'Цы подавлена. Доступны обычные атаки, блок и предметы.':'Блок даёт 10 Ци. В начале каждого следующего хода вы получаете +'+E.qiRate(h)+' Ци.'} Первые три блока поглощают 90% урона, затем 60%, 30%, 15%, 7,5% и по 5% до конца боя.</p><p>${esc(E.skillInfo(h.skill.eff,h.jacket))}</p><p>${h.stance==='rage'?'5 ударов по 25%; получаемый урон +25%.':h.stance==='bal'?'Один удар полной силы; получаемый урон +10%.':'Удар на 70%; получаемый урон −25%.'}</p></details>`}</div><div class="ex-battle-exits">${!duel&&q.enemy.objects?button('Разрушить опору · '+q.enemy.objects,'object','',!can):''}${state.sandbox?button('Завершить сцену','gmExit'):duel?(t.intro?'':button('Сдать карту','tournamentSurrender','',!can)):q.missionId?button('Отступить','retreat','',!can):''}</div></aside><div class="ex-battle-bottom">${hudDemo?'':previewAssistant?'<p>Тренировка с рюкзаком · Без сохранения</p>':training?'<p>Для проверки начните с «Сотрясающего удара» без предметов. Первый бросок задан для оглушения. <a class="ex-lab-link" href="?demo=combat">Заново</a></p>':q.teams?'<div class="sides848">'+q.teams.map((team,i)=>'<div>'+team.map((f,j)=>'<span class="'+(f.hp<=0?'out':q.positions[i]===j?'live':'')+'">'+esc(f.name)+' · '+(f.hp<=0?'Выбыл':q.relay&&j>q.positions[i]?'в резерве':f.hp+' HP')+'</span>').join('')+'</div>').join('')+'</div>':duel?'':party()}</div></section>`;
 }
 
 function preparation(){const o=state.board[state.preparing],selected=state.registration&&(o.missionId?state.registration.offer.missionId===o.missionId:state.registration.offer.weeklyId===o.weeklyId)?state.registration.squad:[state.active];return `<section class="ex-panel"><span class="ex-kicker">РАНГ ${E.RANKS[o.rank].id}</span><h2>Запись на миссию</h2><h3>${esc(o.rank===0?'Документы Бюро':o.title)}</h3><small>+ ${E.MISSION_RATING[o.rank]} рейтинга · ${clock} 1 действие каждого участника</small><form id="ex-launch">${state.party.map((h,i)=>`<label class="ex-invite"><input type="checkbox" name="squad" value="${i}" ${selected.includes(i)?'checked':''}> ${esc(h.name)} · ${h.actions}/${E.actionLimit(state,h)} действия</label>`).join('')}<button class="ex-btn primary" type="submit">${clock} Записаться на конец недели</button></form>${button('Назад к заданиям','backBoard')}</section>`;}
@@ -1257,7 +1260,7 @@ function watchBattle(q){
  }).join('');
  return `<section class="watch-live" data-arena="league"><div class="watch-tools">${w.fighters.length===2?'<b>Дуэль</b><span>1 × 1</span>':'<b>Команда А</b><span>2 × 2</span><b>Команда Б</b>'}</div>
  <div class="watch-bars">${panels}</div><div hidden class="watch-load" role="status">Загрузка спрайтов…</div><div class="ex-stage-v8"><canvas id="ex-combat-canvas" aria-label="Автобой двух команд"></canvas></div>
- <b role="status">${title}</b><div class="watch-log"><details><summary>Эффекты бойцов</summary>${w.fighters.map(effectLog).join('')}</details>${q.log.slice(-3).map(esc).join('<br>')}</div>
+ <b role="status">${title}</b><div class="watch-log"><details><summary>Эффекты бойцов</summary>${esc(q.initiative||'')}${w.fighters.map(effectLog).join('')}</details>${q.log.slice(-3).map(esc).join('<br>')}</div>
  <div class="watch-tools">${button('В ГМ','gmExit')}${done?button('Реванш','watchGo','',false,'primary'):button(auto?'Пауза':'Продолжить','watchPause')}</div></section>`;
 }
 function regularPicker(){
@@ -1489,7 +1492,7 @@ root.addEventListener('click',ev=>{const b=ev.target.closest('[data-ex]');if(!b|
  E.action(state,v,()=>{if(preset){preset=false;return .2;}return Math.random();});break;
 }case 'leave':E.leave(state);break;case 'equip':E.equip(state,Number(v));break;case 'activityPrompt':if(state.party[state.active].actions<1)throw Error('У героя закончились действия');dialog={type:'activity',key:v};break;case 'abandonPrompt':dialog={type:'abandon'};break;case 'abandon':E.abandon(state);dialog=null;break;case 'tournamentPrompt':dialog={type:'tournament'};break;case 'tournament':E.tournament(state,v==='official');dialog=null;break;case 'seasonPrompt':dialog={type:'season'};break;case 'season':E.nextSeason(state);dialog=null;break;case 'dayPrompt':dialog={type:'day'};break;case 'day':E.nextDay(state);dialog=null;break;case 'resetPrompt':dialog={type:'reset'};break;case 'reset':auto=false;setupIndex=0;drafts=[];state=null;dialog=null;break;case 'close':dialog=null;break;}if(before&&JSON.stringify(before)!==JSON.stringify(state))replayAction(before,a==='action'?v:a==='object'?'object':'item');save();}catch(e){notice=e.message;}render();});
 function closeExpedition(){
- if(isolated){window.location.replace('./?v=8.64');return;}
+ if(isolated){window.location.replace('./?v=8.65');return;}
  if(gmSource)gmReturn();
  suspended=true;visualEpoch++;clearTimeout(timer);timer=null;auto=false;playback=null;stopVisual?.();stopVisual=null;
  if(state)save();

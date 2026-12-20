@@ -548,3 +548,9 @@
  #expedition .ex-battle-v8:has(.loadout64) .ex-command-content{flex:auto;overflow:visible}
  #expedition .ex-battle-v8:has(.loadout64) .ex-command-name{display:none}
 }
+
+#expedition .effect64{display:inline-grid;place-items:center;position:relative;font-style:normal;width:clamp(21px,6.45vw,27px)}
+#expedition .effect64>span{display:flex;position:absolute;inset:0;align-items:center;justify-content:center;line-height:1;font:1000 13px/1 system-ui;color:#fff;text-shadow:0 1px 3px #010219,0 0 3px #010219;paint-order:stroke fill;-webkit-text-stroke:2px #05091c}
+#expedition .effect64.hp65>span{flex-direction:column;background:#06254448;border-radius:4px;font-size:11px}
+#expedition .effect64.hp65>span small{font:bold 7px/1 system-ui;color:#a8ffff;background:none;padding:0}
+#expedition .initiative65{color:#8fddff;font-weight:700}

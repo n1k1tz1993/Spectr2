@@ -326,6 +326,8 @@ function plan(before,after,requested){const q=before.quest,aq=after.quest||{},du
  if(!['attack','qi','skill','super','guard','focus','item'].includes(action))action='attack';
  if(actor==='right'&&q.seven&&aq.fx?.kind==='boss')action=aq.fx.charged?'super':(right.qi>=60?'qi':'attack');
  if(aq.fx?.kind==='skip'||source.stun)action='tired';
+ const moved=duel?aq.duel?.[q.side]:actor==='left'?after.party[before.active]:aq.enemy;
+ if(moved?.name===source.name&&moved.stance)source.stance=moved.stance;
  const series=action==='attack'&&source.stance==='rage';
  return {left,right,actor,action,damage,series,duration:actor==='right'&&q.seven&&action==='super'?1450:series?1450:action==='item'?900:850};
 }
