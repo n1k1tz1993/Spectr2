@@ -429,7 +429,6 @@ function mount(canvas,s,replay,onDone,ending=null){if(!canvas?.getContext)return
   }
  }
  if(!textures[i]){ctx.fillStyle='#eee';ctx.font='14px system-ui';ctx.textAlign='center';ctx.fillText(textures[i]===undefined?'Загрузка образа…':'Спрайт недоступен',x,floor-bodySize*.45);}
- if(!ending&&!activeHit&&resting(fighter)){ctx.fillStyle='#e2c47b';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText(resting(fighter).toUpperCase(),x,Math.max(14,floor-bodySize*.98));}
 
  });
  // Composite the impact over both fighters, at the height of the actual strike.

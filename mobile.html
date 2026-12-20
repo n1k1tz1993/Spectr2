@@ -1,0 +1,10 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Spectr 2 · Проверка мобильного интерфейса</title>
+<style>*{box-sizing:border-box}body{margin:0;background:#0b0c14;color:#e6e9ff;text-align:center;font:14px system-ui}nav{display:flex;justify-content:center;gap:6px;padding:8px}select{font:inherit;background:#211b37;color:inherit;border:1px solid #865bbe;padding:6px;border-radius:7px}iframe{display:block;border:0;margin:auto;max-width:100%;outline:1px solid #49375c}</style>
+<nav><select aria-label="Экран игры"><option value="hud">Бой</option><option value="stock">Квартал</option><option value="week">Начало сезона</option></select><select aria-label="Размер экрана"><option>320 × 640</option><option selected>360 × 800</option><option>390 × 844</option><option>412 × 915</option></select></nav>
+<iframe title="Демо Spectr 2"></iframe>
+<script>
+const [scene,size]=document.querySelectorAll('select'),game=document.querySelector('iframe');
+function resizeGame(){[game.width,game.height]=size.value.split(' × ')}
+size.onchange=resizeGame;resizeGame();
+scene.onchange=()=>game.src='./?demo='+scene.value;scene.onchange();
+</script></html>

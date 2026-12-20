@@ -505,3 +505,46 @@
 #expedition .place2 .bureau63{filter:grayscale(1)}
 #expedition .place3 .bureau63{filter:sepia(.85) saturate(1.7) brightness(.8)}
 @media(max-width:480px){#expedition .metrics63{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* City tiles keep the same image slot even when their source is square. */
+#expedition[data-street-view="city"] .ex-street-tile{grid-template-columns:86px minmax(0,1fr) 21px;min-height:86px}
+#expedition[data-street-view="city"] .ex-street-tile :is(.district-icon,.ex-street-art){width:86px;height:86px;min-height:0;object-fit:cover;border-radius:0}
+#expedition[data-street-view="city"] .ex-street-tile>span{padding-block:5px;gap:3px}
+#expedition[data-street-view="city"] .ex-street-tiles{grid-auto-rows:1fr}
+#expedition .ex-battle-strip{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px;padding:0 0 5px}
+#expedition .ex-battle-strip>div:last-child{display:grid;grid-auto-flow:column;gap:5px}
+#expedition .ex-battle-strip b,#expedition .ex-battle-strip .ex-kicker{display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.26;letter-spacing:0}
+#expedition .ex-battle-strip .ex-btn{font-size:12px;min-height:34px;padding:4px 8px;white-space:nowrap;margin:0}
+#expedition .ex-battle-strip b{font:700 13px/1.26 system-ui,sans-serif}
+#expedition .ex-battle-bottom:empty{display:none}
+#expedition .ex-battle-v8>.ex-stage-v8{height:clamp(273px,40svh,420px)}
+#expedition .ex-hud .effects64{pointer-events:auto;display:flex;align-items:center;justify-self:start;gap:3px;min-height:26px;margin:0;padding:1px 0;border:none;background:none;cursor:pointer;color:#d9ecff}
+#expedition .right .effects64{justify-self:end;flex-direction:row-reverse}
+#expedition .effect64{display:inline-block;flex:none;width:clamp(20px,5.9vw,25px);aspect-ratio:1;border:1px solid #728cb3;border-radius:6px;box-shadow:0 1px 4px #010817;background:url('./effects64.png') no-repeat;background-size:604% 604%}
+#expedition .effects64 small{font:bold 11px system-ui;background:#091425;border-radius:4px;padding:3px}
+#expedition .loadout64{order:2;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:10px;flex:none;container-type:inline-size}
+#expedition .loadout64>div{display:flex;align-items:center;gap:clamp(4px,1.6cqw,10px)}
+#expedition .loadout64>.right{flex-direction:row-reverse}
+#expedition .loadout64 .tools850{gap:clamp(2px,1cqw,5px)}
+#expedition .loadout64 .tools850 button{width:clamp(22px,9.7cqw,44px);height:auto;overflow:hidden}
+#expedition .loadout64 .block64{display:flex;align-items:center;justify-content:center;min-height:30px;background:linear-gradient(#142d4b,#081423);border:1px solid #366594;border-radius:8px;padding:3px 1.1cqw;cursor:pointer}
+#expedition .block64 .ex-shields{gap:0.6cqw;display:flex}
+#expedition .block64 .ex-shields i{width:clamp(8px,2.95cqw,14px);height:clamp(10px,3.8cqw,18px)}
+#expedition .block64 .spent{background:#465367}
+#expedition .ex-battle-log{overflow-wrap:anywhere}
+#expedition .summary64{background:#101a31;color:#c5d6ef;border-radius:8px;font:12px/1.45 system-ui;padding:8px;margin:3px 0 7px;overflow-wrap:anywhere}
+#expedition .summary64 strong{color:#7fe4ff}
+#expedition .summary64 div{display:flex;align-items:flex-start;gap:7px;margin-top:6px}
+#expedition .summary64 b{color:#ffe8b2}
+@media(max-width:540px){
+ #expedition .ex-battle-strip>div:last-child{grid-auto-flow:row;gap:4px}
+ #expedition .ex-battle-strip .ex-btn{min-height:31px;font-size:11px;padding:4px 7px}
+ #expedition .ex-battle-strip .ex-kicker{font-size:11px}
+ #expedition .ex-battle-strip b{font-size:12px}
+}
+@media(max-width:700px){
+ #expedition.ex-in-combat .ex-shell:has(.loadout64){height:auto;min-height:100dvh;overflow:visible}
+ #expedition .ex-battle-v8:has(.loadout64) .ex-command-v8{flex:none;overflow:visible}
+ #expedition .ex-battle-v8:has(.loadout64) .ex-command-content{flex:auto;overflow:visible}
+ #expedition .ex-battle-v8:has(.loadout64) .ex-command-name{display:none}
+}

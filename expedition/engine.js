@@ -551,6 +551,8 @@ function applySkill(s,h,e,rng){
  case 'seal':e.seal=4;break;
  case 'charge':e.burn=4;e.burnDamage=Math.max(e.burnDamage||0,Math.round(st.damage*.36));break;
  }
+ const effect=EFFECTS.find(x=>x[0]===ef);
+ if(effect&&!['stun','drain','heal','pierce'].includes(ef))log(q,h.name+' · '+effect[1]+'. '+effect[2]);
 }
 function detonate(e,q){
  if(!e.charge)return;
@@ -843,7 +845,7 @@ function consume(s,h,e,id,rng,source="pack"){
   base[source]=h[source].slice();
  }
  q.penalty=null;q.fx={kind:'item'};
- log(q,h.name+' использует «'+it.name+'».');
+ log(q,h.name+' использует «'+it.name+'». '+(it.desc||''));
  if(it.team){protocol(s,h,it);return false}
  const f=h.effects,max=stats(h).hp;
  if(it.quick){(h.usedQuick??=[]).push(id);h.quickSpent=true;}
