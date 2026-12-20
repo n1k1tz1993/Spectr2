@@ -13,7 +13,8 @@ const previewBelts=window.location?.search==='?demo=belts';
 const previewLeague=window.location?.search==='?demo=league'||previewBelts||previewLevels;
 const previewWeek=window.location?.search==='?demo=week';
 const previewLadder=window.location?.search==='?demo=ladder',previewHomes=window.location?.search==='?demo=homes',previewStock=window.location?.search==='?demo=stock',previewBags=previewHomes||previewStock||window.location?.search==='?demo=bags',previewAssistant=window.location?.search==='?demo=assistant';
-const isolated=previewLadder||previewBags||previewGM||previewStory||previewLeague||previewWeek;
+const previewShelf=window.location?.search==='?demo=shelf';
+const isolated=previewShelf||previewLadder||previewBags||previewGM||previewStory||previewLeague||previewWeek;
 const training=previewAssistant||window.location?.search==='?demo=combat';
 const previewDaily=window.location?.search==='?demo=daily';
 const previewBracket=training||previewDaily||window.location?.search==='?demo=bracket';
@@ -41,6 +42,14 @@ if(previewBracket){
  Object.assign(state.party[0],{rating:1538,strength:62,location:'city'});state.view='ladder';
  }else if(previewBags){
  state=E.enableCareer(E.newGame(['Спектр'],['sword'],'Север',[25]));state.view=previewHomes?'housing':'shop';state.party[0].location='city';state.party[0].coins=60000;if(previewStock){state.party[0].pack=['med'];state.party[0].storage=['med'];}
+ }else if(previewShelf){
+ state=E.enableCareer(E.newGame(['Спектр · демо'],['sword'],'Север',[25]));
+ Object.assign(state,{view:'shelf',week:10,day:10});
+ Object.assign(state.party[0],{rating:1350,strength:24});
+ state.tournaments=['Ежедневный турнир','Кубок новичков','Чемпионы Дуо'].map((name,i)=>{
+  const id='demo'+i,kind=['local','rookie','duo'][i],place=[2,1,1][i],p=i===2?{id,name:'Север',members:[{human:0}]}:{id,name:state.party[0].name,human:0};
+  return {id,kind,name,status:'complete',paid:true,participants:[p,{id:'npc',name:'Ронин'}],winner:i?id:'npc',startWeek:i+6,due:i+6,matches:[{a:id,b:'npc',status:'done',winner:i?id:'npc'}],podium:[{participantId:id,place,name:p.name,own:true,gift:['Стимулятор','Кубок · 3 камня','Трофей'][i]}]};
+ });
  }else if(previewWeek){
  state=E.enableCareer(E.newGame(['Спектр'],['sword'],'Север',[25]));
  Object.assign(state,{season:1,weekOpening:1,week:1,day:1,view:'room'});
@@ -65,7 +74,9 @@ function costsAction(action,value='',text=''){
 const button=(text,action,value='',disabled=false,cls='')=>`<button type="button" class="ex-btn ${cls}" data-ex="${action}" data-value="${esc(value)}" ${disabled?'disabled':''}>${costsAction(action,value,text)?clock:''}${text}</button>`;
 const streetUrl=name=>'expedition/assets/v8/street/'+name+'.webp';
 const districtIcon=i=>`<em class="district-icon" aria-hidden="true" style="background-position:${i%3*50}% ${[0,48,100][Math.floor(i/3)]}%"></em>`;
-const streetArt=(name,label='')=>name==='district'?districtIcon(6):name==='trainer'?districtIcon(7):name==='ranking'?districtIcon(8):`<img class="ex-street-art" src="${streetUrl(name)}" alt="${esc(label)}" decoding="async">`;
+const bureauArt=['dayCup','weekCup','ranking','trainer','regionCup','teamCup','historyCup','contracts','cabinet'];
+const bureauIcon=i=>`<em class="district-icon bureau63" aria-hidden="true" style="background-position:${i%3*50}% ${Math.floor(i/3)*50}%"></em>`;
+const streetArt=(name,label='')=>name==='district'?districtIcon(6):bureauArt.includes(name)?bureauIcon(bureauArt.indexOf(name)):`<img class="ex-street-art" src="${streetUrl(name)}" alt="${esc(label)}" decoding="async">`;
 const streetTile=(name,title,sub,action,value='',disabled=false)=>`<button type="button" class="ex-street-tile" data-ex="${action}" data-value="${esc(value)}" ${disabled?'disabled':''}>${streetArt(name)}<span><b>${esc(title)}</b><small>${esc(sub)}</small></span><i aria-hidden="true">${costsAction(action,value,title)?clock:''} ›</i></button>`;
 const gearSheets={
  sword:['swords',0,1,2],katana:['katanas',0,1,2,3],ring:['rings',0,1,2,3],
@@ -255,8 +266,8 @@ function showInduction(){
  if(host)inductionTalk(host);
  root.scrollTop=0;
 }
-function calendarLabel(w){const d=E.calendarDate(state,w);if(!d.week)return "Сезон "+d.season+" · межсезонье";while(d.week>44){d.week-=44;d.season++}return 'Сезон '+d.season+' · неделя '+d.week;}
-function header(){if(!previewBracket&&!state.quest){const names={gm:'ГМ-режим',room:'Комната',fridge:'Холодильник',city:'Город',board:'Бюро',tournaments:'Турниры',gear:'Шкаф',world:'Карта мира',computer:'Остальное',shop:'Торговый квартал',ladder:'Рейтинг',prepare:'Запись на миссию',loadout:'Подготовка',housing:'Жильё',club:'Клуб',park:'Парк',bank:'Банк',casino:'Казино',cafe:'Ресторан',lore:'Архив',activity:'Результат'};return '<h1 class="ex-page-title">'+(names[state.view]||'Карьера')+'</h1>';}if(previewBracket)return '<header class="ex-header"><strong>Демо · без сохранения</strong><a class="ex-lab-link" href="./?v=8.11">В игру</a></header>';const title=state.quest?.tournamentMatch?'Турнирная арена':state.quest?'Операция Бюро':state.view==='city'?'Город':state.view==='room'?'Личная комната':({board:'Бюро',shop:'Центральный молл',housing:'Жильё',park:'Парк',bank:'Банк',casino:'Казино',gear:'Личный шкаф',computer:'Компьютер',cafe:'Ресторан',club:'Бойцовский клуб',tournaments:'Арена',lore:'Архив',prepare:'Запись',loadout:'Подготовка'})[state.view]||'Между миссиями';return `<header class="ex-header"><div><span class="ex-kicker">SPECTR / 2170</span><h1>${title}</h1>${state.testing?'<b>ТЕСТОВЫЙ РЕЖИМ</b>':''}</div><div class="ex-meta">${esc(state.induction?'Бюро':state.region)}<br><span>${calendarLabel(state.week||state.day)} · Перебросы ${state.stones} · Кубки ${state.cups.length}/5</span></div><div class="ex-header-actions">${!state.quest?button('⌂ Комната','room')+button('◇ Город'+(state.party[state.active].location!=='city'&&E.homeTier(state)<2&&state.weekPhase==='actions'?' · 1 действие':''),'city'):''}${state.weekPhase==='preparation'?button('К подготовке','loadout'):state.sandbox?button('Завершить сцену','gmExit'):state.quest&&!state.quest.tournamentMatch?button('Эвакуация','abandonPrompt'):''}</div></header>`;}
+function calendarLabel(w){const d=E.calendarDate(state,w);if(!d.week)return "Сезон "+d.season+" · межсезонье";while(d.week>44){d.week-=44;d.season++}return 'Сезон '+d.season+' · неделя '+d.week+(d.week<=10?' · межсезонье':'');}
+function header(){if(!previewBracket&&!state.quest){const names={gm:'ГМ-режим',room:'Комната',shelf:'Трофейный стеллаж',fridge:'Холодильник',city:'Город',board:'Бюро',tournaments:'Турниры',gear:'Шкаф',world:'Карта мира',computer:'Остальное',shop:'Торговый квартал',ladder:'Рейтинг',prepare:'Запись на миссию',loadout:'Подготовка',housing:'Жильё',club:'Клуб',park:'Парк',bank:'Банк',casino:'Казино',cafe:'Ресторан',lore:'Архив',activity:'Результат'};return '<h1 class="ex-page-title">'+(names[state.view]||'Карьера')+'</h1>';}if(previewBracket)return '<header class="ex-header"><strong>Демо · без сохранения</strong><a class="ex-lab-link" href="./?v=8.11">В игру</a></header>';const title=state.quest?.tournamentMatch?'Турнирная арена':state.quest?'Операция Бюро':state.view==='city'?'Город':state.view==='room'?'Личная комната':({board:'Бюро',shop:'Центральный молл',housing:'Жильё',park:'Парк',bank:'Банк',casino:'Казино',gear:'Личный шкаф',computer:'Компьютер',cafe:'Ресторан',club:'Бойцовский клуб',tournaments:'Арена',lore:'Архив',prepare:'Запись',loadout:'Подготовка'})[state.view]||'Между миссиями';return `<header class="ex-header"><div><span class="ex-kicker">SPECTR / 2170</span><h1>${title}</h1>${state.testing?'<b>ТЕСТОВЫЙ РЕЖИМ</b>':''}</div><div class="ex-meta">${esc(state.induction?'Бюро':state.region)}<br><span>${calendarLabel(state.week||state.day)} · Перебросы ${state.stones} · Кубки ${state.cups.length}/5</span></div><div class="ex-header-actions">${!state.quest?button('⌂ Комната','room')+button('◇ Город'+(state.party[state.active].location!=='city'&&E.homeTier(state)<2&&state.weekPhase==='actions'?' · 1 действие':''),'city'):''}${state.weekPhase==='preparation'?button('К подготовке','loadout'):state.sandbox?button('Завершить сцену','gmExit'):state.quest&&!state.quest.tournamentMatch?button('Эвакуация','abandonPrompt'):''}</div></header>`;}
 function party(){const q=state.quest;if(!q){
  const h=state.party[state.active],c=E.careerInfo(h),match=E.upcomingMatch(state),date=calendarLabel(state.week);
  return `<section class="ex-player-panel"><div class="ex-player-main"><button class="ex-player-avatar" type="button" data-ex="profile" aria-label="Профиль">${face(h)||esc(h.name.slice(0,1))}</button><div class="ex-player-id"><label class="ex-player-label"><select aria-label="Выбрать персонажа" id="ex-player" ${state.weekPhase==='preparation'||introActive()?'disabled':''}>${state.party.map((h,i)=>`<option value="${i}" ${i===state.active?'selected':''}>${esc(h.name)}</option>`).join('')}</select></label><div class="ex-player-rating"><b class="ex-rank-badge" data-rank="${c.rank}">Ранг ${c.rank}</b><strong>${(h.rating||0).toLocaleString('ru-RU')}</strong></div></div><div class="ex-player-wallet"><strong>${h.coins.toLocaleString('ru-RU')}</strong><small>Крипта</small></div></div><button type="button" class="ex-player-weapon" data-ex="gear" aria-label="Оружие · открыть шкаф">${weaponTag(h.weapon)}<small>›</small></button><div class="ex-player-power"><span>${c.status}${c.strength===70?' · турнирный предел':''}</span><b>Сила ${c.strength}/100${h.satiety?` · Сытость +${h.satiety}`:""}</b></div><div class="ex-strength-track"><i style="width:${c.strength}%"></i>${E.STRENGTH_STATUSES.slice(1).map(x=>`<em style="left:${x.min}%" title="${x.name}"></em>`).join('')}</div><div class="ex-player-week"><span>${date}</span><span class="ex-action-dots">${Array.from({length:E.actionLimit(state,h)},(_,i)=>`<i class="${i<h.actions?'on':''}"></i>`).join('')} <b>${h.actions}/${E.actionLimit(state,h)} действия</b></span></div>${match?`<button type="button" class="ex-next-match" data-ex="${match.ready?'tournamentMatch':'calendar'}" data-value="${match.ready?match.tid+'|'+match.mid:''}"><span><small>Ближайший матч</small><b>${esc(match.name)}${match.opponent?' · '+esc(match.opponent):''}</b></span><span>${calendarLabel(match.week)} ›</span></button>`:''}${h.coins<0?'<small class="ex-debt">Долг · урон −40%</small>':''}</section>`;
@@ -273,7 +284,19 @@ function placePin(label,sub,action,x,y,icon){return `<button type="button" class
 
 function venue(kind){const cafe=kind==='cafe';return `<section class="ex-panel ex-venue"><span class="ex-kicker">${esc(E.CITIES[state.region].name)} · ${cafe?'РЕСТОРАН':'БОЙЦОВСКИЙ КЛУБ'}</span><h2>${cafe?'Столик у окна':'Бойцовский клуб'}</h2>${streetArt(cafe?'cafe':'club')}<p>${cafe?'За окном город готовится к вечерним матчам. Можно сделать перерыв или открыть свежий выпуск газеты.':'Здесь отрабатывают приёмы между миссиями. На табло — расписание ближайших турниров.'}</p><p>Сейчас здесь ${esc(state.party[state.active].name)}. Действия и награды принадлежат этому герою.</p>${button(cafe?'Отдохнуть · 1 действие':'Тренироваться · 1 действие','activityPrompt',cafe?'rest':'train',state.party[state.active].actions<1,'primary')}${button(cafe?'Открыть газету':'Турнирный календарь',cafe?'computer':'tournaments')}${button('В город','city')}</section>`;}
 
-function room(){const h=state.party[state.active],reg=state.registration;return `<section class="ex-location">${roomArt(E.homeTier(state))}<div class="ex-location-heading"><h2>${esc(E.HOUSING.find(x=>x.tier===E.homeTier(state))?.name||'Комната в пригороде')}</h2></div></section><div class="ex-street-tiles">${streetTile('wardrobe','Шкаф','Оружие, куртки, предметы','gear')}${streetTile('fridge','Холодильник','Запасы еды','fridge')}${streetTile('computer','Остальное','Компьютер и почта','computer')}${streetTile('bag','Сумка','Предметы для миссий','packs')}${button('Отдохнуть','restPrompt')}${button('В город','city')}</div>${reg?`<section class="ex-panel"><h3>Запись на миссию</h3><p>${esc(reg.offer.title)} · ${E.RANKS[reg.offer.rank].id}</p>${button('Изменить','missionBoard')}${button('Отменить','cancelEnrollment')}</section>`:''}<details class="ex-panel"><summary>Настройки и тестирование</summary>${auctionSetting()}${button('Новая игра','resetPrompt')}${button('Тестирование миссий','testPrompt')}${state.testBackup?button('Вернуть сохранение до теста','restoreTest'):''}</details>`;}
+function shelf(){
+ const h=state.party[state.active],r=E.trophyRecord(state),c=E.careerInfo(h);
+ const metrics=[['Матчи',r.played],['Победы',r.wins],['Поражения',r.losses],['Доля побед',r.played?Math.round(r.wins*100/r.played)+'%':'—'],['Лестница · победы',r.ladderWins+' / '+r.ladder],['Турниры · титулы',r.titles+' / '+r.events]];
+ const cards=r.awards.map(x=>`<details class="medal63 place${x.place}"><summary>${x.place===1&&beltImage(x.kind)||bureauIcon(x.kind==='local'?0:x.team?5:1)}<small>${x.place} место</small><b>${esc(x.name)}</b><span>${x.week?calendarLabel(x.week):'Архив'}</span></summary><p>${x.team?esc(x.team)+' · ':''}${x.gift&&x.gift!=='—'?esc(x.gift):'Призовое место'}</p></details>`).join('');
+ return `<section class="ex-panel shelf63">${button('‹ В комнату','room')}
+ <header>${face(h)}<div><small>${esc(c.status)} · ранг ${c.rank}</small><h2>${esc(h.name)}</h2>Рейтинг ${h.rating||0} · Сила ${c.strength}</div></header>
+ <div class="metrics63">${metrics.map(([k,n])=>`<div><b>${n}</b><small>${k}</small></div>`).join('')}</div>
+ <h3>Личные награды · ${r.awards.length}</h3>
+ ${cards?'<div class="rack63">'+cards+'</div>':'<div class="empty63">'+bureauIcon(8)+'<p>Займи одно из первых трёх мест на турнире, чтобы поставить сюда первую награду.</p></div>'}
+ ${state.cups?.length?'<h3>Кубки отряда</h3><div class="rack63">'+state.cups.map(x=>'<article class="medal63">'+bureauIcon(4)+'<b>'+esc(x)+'</b></article>').join('')+'</div>':''}
+ </section>`;
+}
+function room(){const h=state.party[state.active],reg=state.registration;return `<section class="ex-location">${roomArt(E.homeTier(state))}<div class="ex-location-heading"><h2>${esc(E.HOUSING.find(x=>x.tier===E.homeTier(state))?.name||'Комната в пригороде')}</h2></div></section><div class="ex-street-tiles">${streetTile('wardrobe','Шкаф','Оружие, куртки, предметы','gear')}${streetTile('fridge','Холодильник','Запасы еды','fridge')}${streetTile('cabinet','Трофейный стеллаж','Награды и статистика','shelf')}${streetTile('computer','Остальное','Компьютер и почта','computer')}${streetTile('bag','Сумка','Предметы для миссий','packs')}${button('Отдохнуть','restPrompt')}${button('В город','city')}</div>${reg?`<section class="ex-panel"><h3>Запись на миссию</h3><p>${esc(reg.offer.title)} · ${E.RANKS[reg.offer.rank].id}</p>${button('Изменить','missionBoard')}${button('Отменить','cancelEnrollment')}</section>`:''}<details class="ex-panel"><summary>Настройки и тестирование</summary>${auctionSetting()}${button('Новая игра','resetPrompt')}${button('Тестирование миссий','testPrompt')}${state.testBackup?button('Вернуть сохранение до теста','restoreTest'):''}</details>`;}
 function meals(where){
  const h=state.party[state.active],cafe=where==='cafe',stock=where==='fridge',cols=cafe?5:3;
  const cards=E.FOODS.filter(f=>f.cafe===cafe).map(f=>{
@@ -479,14 +502,16 @@ function wfNext(L) {
   if (b === 'F') { const w = lgStage(L, 'SF').map(W); L.phase = 'F'; return [lgAdd(L, 'F', w[0], w[1], 5)]; }
   return null;
 }
-function seasonPhase(w){if(!w)return "Межсезонье";
+function seasonPhase(w){
+ if(w<=10)return 'Межсезонье · '+w+'/10';
+ w-=10;
  if(w<=8)return 'Регулярный сезон';
  if(w<=13)return w===13?'Региональные финалы':w===12?'Региональные полуфиналы':'Региональный плей-офф';
  if(w<19)return 'Перерыв перед Wild Card · '+(w-13)+'/5';
  if(w<23)return 'Wild Card · '+['отбор','швейцарская система','сетка','плей-офф'][w-19];
  if(w<28)return 'Перерыв перед ЧМ · '+(w-22)+'/5';
  if(w<35)return 'Чемпионат мира · '+(w<32?'группы': ['четвертьфиналы','полуфиналы','финал'][w-32]);
- return 'Межсезонье · '+(w-34)+'/10';
+ return 'Межсезонье';
 }
 function seasonRoll(key){
  let n=2166136261;
@@ -570,14 +595,14 @@ function cityArt(region){
 }
 function seasonTrack(w){
  const stages=[
-  [1,8,'Региональные лиги · регулярный сезон','#49d6e8'],
-  [9,12,'Региональные лиги · плей-офф','#bc96ff'],
-  [13,13,'Финал региона','#ffda67'],
-  [14,18,'Перерыв перед Wild Card','#94a4c7'],
-  [19,22,'Wild Card','#ff9874'],
-  [23,27,'Перерыв перед ЧМ','#94a4c7'],
-  [28,34,'Чемпионат мира','#f980ce'],
-  [35,44,'Межсезонье','#6eeac0']
+  [1,10,'Межсезонье','#6eeac0'],
+  [11,18,'Региональные лиги · регулярный сезон','#49d6e8'],
+  [19,22,'Региональные лиги · плей-офф','#bc96ff'],
+  [23,23,'Финал региона','#ffda67'],
+  [24,28,'Перерыв перед Wild Card','#94a4c7'],
+  [29,32,'Wild Card','#ff9874'],
+  [33,37,'Перерыв перед ЧМ','#94a4c7'],
+  [38,44,'Чемпионат мира','#f980ce']
  ];
  const team=['league2','league3','cup2','cup3'].map(k=>{
   const c=E.circuits[k];return [c.start,c.start+(k.startsWith('league')?8:0),c.name,c.n===2?'#5caaff':'#b4e56b']
@@ -592,7 +617,7 @@ function dailyBlock(h){
  const fee=E.coachPrice(h),ready=h.actions>0&&!h.weekDone&&state.weekPhase==='actions';
  return `<section class="weekly61 daily62"><small>1 действие за участие</small><h2>Ежедневные события</h2>
  <div class="ex-street-tiles">
- ${streetTile('trophy','Ежедневный турнир','Регистрация · 1 действие','dailyLobby')}
+ ${streetTile('dayCup','Ежедневный турнир','Регистрация · 1 действие','dailyLobby')}
  ${streetTile('ranking','Мировая лестница','Рейтинговый бой · 1 действие','ladder')}
  ${fee?streetTile('trainer','Тренировка с тренером',fee+' крипты · 1 действие · +1 к силе'+(!ready?' · Нет действий':h.coins<fee?' · Не хватает крипты':''),'coach','',!ready||h.coins<fee):''}
  </div></section>`
@@ -600,21 +625,21 @@ function dailyBlock(h){
 function weeklyBlock(){
  const enrolled=(state.tournaments||[]).filter(t=>t.startWeek===state.week&&E.TOURNAMENTS.WEEKLY_PRIZES[t.kind]&&t.entries.includes(state.active)&&t.status==='registration');
  return `<section class="weekly61"><div><small>${calendarLabel(state.week)}</small><h2>Еженедельные события</h2></div>
- <div class="ex-street-tiles">${streetTile('trophy','Еженедельный турнир',enrolled.length?'Заявки · '+enrolled.map(t=>t.name).join(', '):'1 действие · бои в конце недели','regionalLobby')}
+ <div class="ex-street-tiles">${streetTile('weekCup','Еженедельный турнир',enrolled.length?'Заявки · '+enrolled.map(t=>t.name).join(', '):'1 действие · бои в конце недели','regionalLobby')}
 </div></section>`
 }
 
 function weekOpening(){
- const now=E.calendarDate(state),w=now.week,region=E.REGIONS.find(r=>r.label===state.region);
- const league=clubSeason(state.region,now.season,w),world=international(now);
- const phase=w?seasonPhase(w):'Подготовка к сезону';
+ const now=E.calendarDate(state),w=Math.max(0,now.week-10),region=E.REGIONS.find(r=>r.label===state.region);
+ const league=clubSeason(state.region,now.season,w),world=international({...now,week:w});
+ const phase=seasonPhase(now.week);
  const focus=!w||w>34?null:world?.winner||world?.ticket||league?.champ||league?.table[0];
  const caption=world?.winner?'Чемпион мира':world?.ticket?'Победитель Wild Card':league?.champ?'Чемпион региона':'Лидер таблицы';
- const target=[9,12,13,14,19,20,21,22,23,28,32,33,34,35].find(n=>n>w);
- const next=!w?'Региональные лиги · со следующей недели':w>=14&&w<19?'Wild Card · неделя 19':w>=23&&w<28?'Чемпионат мира · неделя 28':target?'Неделя '+target+' · '+seasonPhase(target):'Региональные лиги · сезон '+(now.season+1)+', неделя 1';
+ const target=[11,19,22,23,24,29,30,31,32,33,38,42,43,44].find(n=>n>now.week);
+ const next=target?'Неделя '+target+' · '+(target===11?'Старт региональных лиг':seasonPhase(target)):'Межсезонье · сезон '+(now.season+1);
  return `<section class="week847 ${w>=19&&w<=34?'global847':''}"><article><header><span>Сезон ${now.season}</span><b>${esc(w>=19&&w<=34?'Мировая серия':state.region)}</b></header>
- <h1>${w?'Неделя <strong>'+String(w).padStart(2,'0')+'</strong>':'Межсезонье'}</h1>
- ${seasonTrack(w)}
+ <h1>Неделя <strong>${String(now.week).padStart(2,'0')}</strong></h1>
+ ${seasonTrack(now.week)}
  <div class="wk-body"><small>${esc(w<19||w>34?region?.league:w<28?'Межрегиональный отбор':'Мировая арена')}</small>
  <h2>${phase}</h2>
  ${focus?`<div class="wk-club"><img src="img/team/${esc(focus.logo)}.webp" alt=""><div><small>${caption}</small><b>${esc(focus.name)}</b></div></div>`:''}
@@ -623,22 +648,22 @@ function weekOpening(){
 }
 
 function leagueView(){
- const now=E.calendarDate(state),region=leagueRegion||state.region,week=now.week;
- const league=clubSeason(region,now.season,week),back=button('‹ В Бюро','bureauHome');
+ const now=E.calendarDate(state),region=leagueRegion||state.region,week=now.week,roundWeek=Math.max(0,week-10);
+ const league=clubSeason(region,now.season,roundWeek),back=button('‹ В Бюро','bureauHome');
  if(!league)return back+'<p>Составы лиги недоступны.</p>';
  const {table,played,schedule,champ,second,streak,pct,feature}=league;
  const starts=state.seasonStarts||[],prev=starts.find(x=>x.season===now.season-1),cur=starts.find(x=>x.season===now.season);
- const past=prev&&cur?clubSeason(region,prev.season,cur.week-prev.week)?.champ:null;
+ const past=prev&&cur?clubSeason(region,prev.season,cur.week-prev.week-10)?.champ:null;
  const crest=t=>'<img alt="" src="img/team/'+esc(t.logo)+'.webp">';
  const club=t=>t?crest(t)+'<span><b>'+esc(t.name)+'</b><small>'+t.players.map(p=>esc(p.name)).join(' · ')+'</small></span>':'';
  const team=(t,title)=>'<article><small>'+title+'</small><div class="lg-line">'+(t?club(t):now.season===1?'Первый сезон лиги':'Прошлый сезон завершён до финала')+'</div></article>';
  const star=(p,title,info)=>'<article><small>'+title+'</small><div class="lg-line">'+face(p)+'<span><b>'+esc(p.name)+'</b><small>'+esc(p.club)+'</small><strong>'+info+'</strong></span></div></article>';
  function match(m){
   const side=(t,i)=>'<div class="'+(t&&t===m.win?'lg-win':'')+'">'+(t?crest(t)+esc(t.name):m.w===11?'Победитель ПФ '+(i+1):m.w===10?'Победитель ЧФ '+((m===world.matches[14]?1:3)+i):m.w===7?'Победитель ПФ '+(i+1):([1,4,2,3][(m===schedule[15]?0:2)+i])+' место')+'</div>';
-  const content='<small>'+esc(m.title)+' · неделя '+m.w+'</small><div class="lg-pair">'+side(m.a,0)+'<strong>'+(m.done?m.score.join(' : '):'VS')+'</strong>'+side(m.b,1)+'</div>';
+  const content='<small>'+esc(m.title)+' · неделя '+(m.w+10)+'</small><div class="lg-pair">'+side(m.a,0)+'<strong>'+(m.done?m.score.join(' : '):'VS')+'</strong>'+side(m.b,1)+'</div>';
   return m.done?'<details><summary>'+content+'</summary>'+m.maps.map(({x,y,side},i)=>'<p>Карта '+(i+1)+' · '+esc(x.name)+' '+(side?'0 : 1':'1 : 0')+' '+esc(y.name)+'</p>').join('')+'</details>':'<article>'+content+'</article>';
  }
- const world=international(now);
+ const world=international({...now,week:roundWeek});
  const calendar='<details class="events848"><summary>Календарь сезона · 44 недели</summary>'+seasonTrack(week)+'<p>На ЧМ выходят по три клуба из каждого региона и победитель Wild Card. Четыре группы по четыре клуба, два круга BO1. Два лучших клуба каждой группы выходят в сетку BO5.</p></details>';
  const worldGrid=world?'<h3>Wild Card · одна путёвка на ЧМ</h3>'+(world.ticket?team(world.ticket,'Победитель отбора'):'')+'<details><summary>Матчи Wild Card</summary>'+world.matches.filter(m=>m.w<28).map(match).join('')+'</details>'+world.pools.map((g,i)=>'<h3>ЧМ · группа '+GL[i]+'</h3>'+g.map(t=>'<div class="lg-line">'+club(t)+'<b>'+t.pts+' оч.</b></div>').join('')).join('')+world.matches.filter(m=>m.w>=28).map(match).join(''):'';
  const standings='<small>Два круга · победа, ничья, поражение · очки</small>'+league.pools.map((g,k)=>'<h3>Группа '+GL[k]+'</h3>'+g.map((t,i)=>'<div class="lg-line lg-place"><strong>'+(i+1)+'</strong>'+club(t)+'<b>'+t.wins+'–'+t.draws+'–'+t.losses+' · '+t.pts+'</b></div>').join('')).join('');
@@ -646,7 +671,7 @@ function leagueView(){
  (streak?.best>=3?star(streak,'Серия побед на картах',streak.best+' подряд'+(streak.streak===streak.best?' · продолжается':'')):'')+
  (pct?star(pct,'Лучший процент побед',Math.round(100*pct.wins/pct.games)+'% · '+pct.wins+' из '+pct.games+' карт'):'')+
  (feature?'<h3>Интересный матч</h3><small>'+([feature.a,feature.b].includes(table[0])&&[feature.a,feature.b].includes(table[1])?'Встреча лидеров':feature.win&&feature.win.power<feature.lose.power?'Победа над фаворитом':'Матч тура')+'</small>'+match(feature):'')+
- '<h3>Команды</h3>'+team(past,'Прошлый чемпион')+(played.length?team(table[0],'Фаворит · лидер регулярного сезона')+team(table[1],'Претендент · 2 место'):'<p>Первые матчи пройдут на следующей неделе.</p>');
+ '<h3>Команды</h3>'+team(past,'Прошлый чемпион')+(played.length?team(table[0],'Фаворит · лидер регулярного сезона')+team(table[1],'Претендент · 2 место'):'<p>Старт региональных лиг на 11-й неделе.</p>');
  const grid=worldGrid+standings+'<h3>Плей-офф</h3>'+schedule.filter(m=>m.st!=='RR').map(match).join('')+'<details><summary>Матчи по турам</summary>'+schedule.filter(m=>m.st==='RR').map(match).join('')+'</details>';
  return `<section class="ex-panel league846">${back}<div class="lg-regions">${E.REGIONS.map(r=>button(r.label,'leagueRegion',r.label,false,r.label===region?'chosen':'')).join('')}</div>
  <span class="ex-kicker">${calendarLabel(state.week)}</span><h2>${esc(E.REGIONS.find(r=>r.label===region).league)}</h2>
@@ -666,7 +691,7 @@ function dailyLobby(){
  <p>Победа даёт до 3 силы, пока сила ниже 20. Рейтинг не меняется. Первые два места — расходник или камень (10%, не выше синего).</p>
  ${current?button('Продолжить · '+esc(current.name),'calendar','','','primary'):state.party.map((h,i)=>`<article><div class="lg-line">${face(h)}<span><b>${esc(h.name)}</b><small>Ранг ${E.careerRank(h)} · рейтинг ${h.rating} · сила ${h.strength}</small></span></div>${button('Записаться · 1 действие','localTour',i,h.actions<1||state.weekPhase!=='actions','primary')}</article>`).join('')}</section>`;
 }
-function bureauNav(){const h=state.party[state.active];return `<section class="ex-location">${streetArt('bureau','Бюро Спектров')}</section>${dailyBlock(h)}${weeklyBlock()}<div class="ex-street-tiles">${streetTile('map','Региональная лига','Команды · сетка · результаты','leagueHome')}${streetTile('trophy','Командные турниры','Лиги и чемпионаты 2×2 и 3×3','teamLobby')}${streetTile('trophy','Прошедшие турниры','Сетки и результаты','pastTours')}${streetTile('archive','Доска миссий Бюро','Контракты','missionBoard')}</div>`;}
+function bureauNav(){const h=state.party[state.active];return `<section class="ex-location">${streetArt('bureau','Бюро Спектров')}</section>${dailyBlock(h)}${weeklyBlock()}<div class="ex-street-tiles">${streetTile('regionCup','Региональная лига','Команды · сетка · результаты','leagueHome')}${streetTile('teamCup','Командные турниры','Лиги и чемпионаты 2×2 и 3×3','teamLobby')}${streetTile('historyCup','Прошедшие турниры','Сетки и результаты','pastTours')}${streetTile('contracts','Доска миссий Бюро','Контракты','missionBoard')}</div>`;}
 function archiveView(){
  const past=(state.tournaments||[]).filter(t=>t.status==='complete'&&t.kind!=='ladder').reverse();
  return `<section class="ex-panel"><span class="ex-kicker">БЮРО СПЕКТРОВ</span><h2>Прошедшие турниры</h2>${button('‹ В Бюро','bureauHome')}</section>${past.map(t=>`<details class="ex-panel tour-history" data-history="${esc(t.id)}"><summary>${esc(t.name)} · ${calendarLabel(t.startWeek)}<small>Победитель · ${esc(E.TOURNAMENTS.participant(t,t.winner)?.name||'—')}</small></summary><div></div></details>`).join('')||'<section class="ex-panel">Пока нет завершённых турниров.</section>'}`;
@@ -1243,7 +1268,7 @@ function render(){if(suspended)return;
   root.dataset.streetView='week';root.innerHTML=(saveWarning?'<div role="alert" class="ex-notice">'+esc(saveWarning)+'</div>':'')+weekOpening();root.scrollTop=0;return;
  }
  if(state?.induction&&state.induction.step!=='tournament'){clearTimeout(timer);auto=false;showInduction();return;}
- if(state){if(!training&&!previewBracket&&!previewFaces){E.enableCareer(state,true);if(!state.induction&&state.career&&!state.quest&&state.weekPhase==='actions'&&state.weeklyMissions?.week!==state.week){E.weeklyMissionBoard(state);if(state.view==='board')E.board(state);save();}}E.normalizeActive(state);if(!state.quest&&state.career&&!previewBracket&&!previewFaces)E.auctionState(state);}const actual=state;if(playback)state=playback.before;const combat=state?.quest?.stage==='battle',homeMenu=!!state&&!combat&&!previewBracket&&!previewFaces;const menuButton=combat?'':button('⌂ Главное меню','mainMenu','',false,'ex-main-menu');document.body.classList.add('expedition-open');root.hidden=false;root.className=combat?'ex-in-combat':homeMenu?'ex-career-layout':'';if(root.dataset){root.dataset.debut=String(!!state?.induction);root.dataset.streetView=packOpen?'packs':state?.quest?'mission':state?.view||'setup';root.dataset.check=String(!!state?.quest&&['challenge','check','sceneCheck','storyCheck'].includes(state.quest.stage)&&!packOpen);}root.innerHTML=`<div class="ex-shell">${homeMenu||combat?'':`<nav class="ex-menu-bar">${menuButton}</nav>`}${notice?`<div class="ex-notice" role="alert">${esc(notice)}</div>`:''}${state?(combat?'':(state.quest?.tournamentMatch||previewBracket&&state.view==='tournaments'?'':party())+header())+(packOpen?packs():state.quest?((combat||state.quest.tournamentMatch?'':button('Вещи отряда','packs','','','ex-mission-bag'))+questView()):state.view==='gm'&&gmEnabled?gmView():state.view==='city'?city():state.view==='world'?streetArt('map')+worldView():['housing','cafe','park','bank','casino'].includes(state.view)?streetArt(({housing:'home',cafe:'cafe',park:'park',bank:'bank',casino:'casino'})[state.view])+cityVenue(state.view):state.view==='fridge'?fridge():state.view==='club'?eventLobby(true)+venue(state.view):state.view==='tournaments'?tournamentsView():state.view==='loadout'?loadout():state.view==='prepare'?preparation():state.view==='lore'?streetArt('archive')+lore():state.view==='shop'?shop():state.view==='board'?board():state.view==='ladder'?ladder():state.view==='gear'?gearView():state.view==='computer'?computer():state.view==='activity'?activity():room()):setup()}${state?dialogView():''}${combat||homeMenu?'':'<footer class="ex-footer">Спектр 2 · <a href="npc-demo.html?v=npc2" class="ex-lab-link">Демо четырёх Спектров на арене</a></footer>'}${homeMenu?careerNav():''}</div>`;
+ if(state){if(!training&&!previewBracket&&!previewFaces){E.enableCareer(state,true);if(!state.induction&&state.career&&!state.quest&&state.weekPhase==='actions'&&state.weeklyMissions?.week!==state.week){E.weeklyMissionBoard(state);if(state.view==='board')E.board(state);save();}}E.normalizeActive(state);if(!state.quest&&state.career&&!previewBracket&&!previewFaces)E.auctionState(state);}const actual=state;if(playback)state=playback.before;const combat=state?.quest?.stage==='battle',homeMenu=!!state&&!combat&&!previewBracket&&!previewFaces;const menuButton=combat?'':button('⌂ Главное меню','mainMenu','',false,'ex-main-menu');document.body.classList.add('expedition-open');root.hidden=false;root.className=combat?'ex-in-combat':homeMenu?'ex-career-layout':'';if(root.dataset){root.dataset.debut=String(!!state?.induction);root.dataset.streetView=packOpen?'packs':state?.quest?'mission':state?.view||'setup';root.dataset.check=String(!!state?.quest&&['challenge','check','sceneCheck','storyCheck'].includes(state.quest.stage)&&!packOpen);}root.innerHTML=`<div class="ex-shell">${homeMenu||combat?'':`<nav class="ex-menu-bar">${menuButton}</nav>`}${notice?`<div class="ex-notice" role="alert">${esc(notice)}</div>`:''}${state?(combat?'':(state.quest?.tournamentMatch||previewBracket&&state.view==='tournaments'?'':party())+header())+(packOpen?packs():state.quest?((combat||state.quest.tournamentMatch?'':button('Вещи отряда','packs','','','ex-mission-bag'))+questView()):state.view==='gm'&&gmEnabled?gmView():state.view==='shelf'?shelf():state.view==='city'?city():state.view==='world'?streetArt('map')+worldView():['housing','cafe','park','bank','casino'].includes(state.view)?streetArt(({housing:'home',cafe:'cafe',park:'park',bank:'bank',casino:'casino'})[state.view])+cityVenue(state.view):state.view==='fridge'?fridge():state.view==='club'?eventLobby(true)+venue(state.view):state.view==='tournaments'?tournamentsView():state.view==='loadout'?loadout():state.view==='prepare'?preparation():state.view==='lore'?streetArt('archive')+lore():state.view==='shop'?shop():state.view==='board'?board():state.view==='ladder'?ladder():state.view==='gear'?gearView():state.view==='computer'?computer():state.view==='activity'?activity():room()):setup()}${state?dialogView():''}${combat||homeMenu?'':'<footer class="ex-footer">Спектр 2 · <a href="npc-demo.html?v=npc2" class="ex-lab-link">Демо четырёх Спектров на арене</a></footer>'}${homeMenu?careerNav():''}</div>`;
  const grantForm=root.querySelector('#gm-grant');
  if(grantForm){
   grantForm.elements.gift.value=grantKind;
@@ -1411,14 +1436,14 @@ root.addEventListener('click',ev=>{const b=ev.target.closest('[data-ex]');if(!b|
  case 'dismissResults':state.results.shift();break;
  case 'forge':E.sharpen(state,Number(v));notice='Заточка успешна · +'+E.forgeItems(state.party[state.active])[Number(v)].sharpen;break;
  case 'carry':case 'wearCarry':E.unpack(state,Number(v),a==='wearCarry');break;
- case 'shopSection':shopSection=v;root.scrollTop=0;break;case 'auctionList':auctionIndex=Number(v);dialog={type:'auctionList'};break;case 'auctionBuy':E.auctionBuy(state,v,destination);notice=destination==='pack'?'Предмет в рюкзаке':'Предмет в шкафу';break;case 'auctionRemove':E.auctionRemove(state,v);break;case 'wardrobeFilter':wardrobeFilter=v;break;case 'packSelected':packSelected=Number(v);break;case 'openWardrobe':if(!state.quest){E.navigate(state,'gear');packOpen=false;}break;case 'packs':packSelected=0;packOpen=true;auto=false;break;case 'packsClose':packOpen=false;break;case 'buy':E.buyCons(state,v);break;case 'buyPack':notice='Экипировано · '+E.buyPack(state,v).name;break;case 'pack':E.moveItem(state,Number(v),true);break;case 'unpack':E.moveItem(state,Number(v),false);break;case 'useItem':E.useItem(state,Number(v));battleTab='actions';break;case 'auto':auto=!auto;break;case 'fast':{const start=V?JSON.parse(JSON.stringify(state)):null;auto=false;for(let i=0;i<2000&&state.quest?.stage==='battle';i++){if(!E.autoStep(state))break;}if(state.quest?.stage==='battle')notice='Лимит 2000 ходов: автобой остановлен';else if(start){start.active=state.active;holdVictory(start);}break;}case 'housing':case 'park':case 'bank':case 'casino':case 'city':case 'cafe':case 'club':case 'lore':case 'shop':case 'room':case 'board':case 'gear':case 'computer':if(!state.quest){if(a==='computer')computerPage='news';if(a==='shop'){shopSection='shop';destination='storage'}E.navigate(state,a);packOpen=false;if(a==='board'){bureauFolders=false;state.bureauRank=null;E.board(state);}}break;case 'select':E.select(state,Number(v));break;case 'prepare':state.preparing=Number(v);state.view='prepare';break;case 'challengeContinue':E.challengeContinue(state);break;case 'challengeFight':E.challengeContinue(state,true);break;case 'worldChoice':E.worldChoice(state,v);break;case 'choose':E.choose(state,v);break;case 'reroll':E.reroll(state,null);break;case 'sharpen':E.sharpen(state);break;case 'buyWeapon':E.buyWeapon(state,Number(v));break;case 'buyOrange':E.buyOrange(state,v);break;case 'start':packOpen=false;E.start(state,Number(v));break;case 'advance':E.advance(state);break;case 'roll':if(v==='quest')E.roll(state,null);else{E.activity(state,v,null);state.view='activity';}dialog=null;break;case 'stance':E.stance(state,v);break;case 'action':{
+ case 'shopSection':shopSection=v;root.scrollTop=0;break;case 'auctionList':auctionIndex=Number(v);dialog={type:'auctionList'};break;case 'auctionBuy':E.auctionBuy(state,v,destination);notice=destination==='pack'?'Предмет в рюкзаке':'Предмет в шкафу';break;case 'auctionRemove':E.auctionRemove(state,v);break;case 'wardrobeFilter':wardrobeFilter=v;break;case 'packSelected':packSelected=Number(v);break;case 'openWardrobe':if(!state.quest){E.navigate(state,'gear');packOpen=false;}break;case 'packs':packSelected=0;packOpen=true;auto=false;break;case 'packsClose':packOpen=false;break;case 'buy':E.buyCons(state,v);break;case 'buyPack':notice='Экипировано · '+E.buyPack(state,v).name;break;case 'pack':E.moveItem(state,Number(v),true);break;case 'unpack':E.moveItem(state,Number(v),false);break;case 'useItem':E.useItem(state,Number(v));battleTab='actions';break;case 'auto':auto=!auto;break;case 'fast':{const start=V?JSON.parse(JSON.stringify(state)):null;auto=false;for(let i=0;i<2000&&state.quest?.stage==='battle';i++){if(!E.autoStep(state))break;}if(state.quest?.stage==='battle')notice='Лимит 2000 ходов: автобой остановлен';else if(start){start.active=state.active;holdVictory(start);}break;}case 'housing':case 'park':case 'bank':case 'casino':case 'city':case 'cafe':case 'club':case 'lore':case 'shop':case 'room':case 'shelf':case 'board':case 'gear':case 'computer':if(!state.quest){if(a==='computer')computerPage='news';if(a==='shop'){shopSection='shop';destination='storage'}E.navigate(state,a);packOpen=false;if(a==='board'){bureauFolders=false;state.bureauRank=null;E.board(state);}}break;case 'select':E.select(state,Number(v));break;case 'prepare':state.preparing=Number(v);state.view='prepare';break;case 'challengeContinue':E.challengeContinue(state);break;case 'challengeFight':E.challengeContinue(state,true);break;case 'worldChoice':E.worldChoice(state,v);break;case 'choose':E.choose(state,v);break;case 'reroll':E.reroll(state,null);break;case 'sharpen':E.sharpen(state);break;case 'buyWeapon':E.buyWeapon(state,Number(v));break;case 'buyOrange':E.buyOrange(state,v);break;case 'start':packOpen=false;E.start(state,Number(v));break;case 'advance':E.advance(state);break;case 'roll':if(v==='quest')E.roll(state,null);else{E.activity(state,v,null);state.view='activity';}dialog=null;break;case 'stance':E.stance(state,v);break;case 'action':{
  auto=false;
  const opening=training&&state.quest.steps===0&&v==='skill'&&!state.quest.duel[0].quickSpent;
  let preset=opening;
  E.action(state,v,()=>{if(preset){preset=false;return .2;}return Math.random();});break;
 }case 'leave':E.leave(state);break;case 'equip':E.equip(state,Number(v));break;case 'activityPrompt':if(state.party[state.active].actions<1)throw Error('У героя закончились действия');dialog={type:'activity',key:v};break;case 'abandonPrompt':dialog={type:'abandon'};break;case 'abandon':E.abandon(state);dialog=null;break;case 'tournamentPrompt':dialog={type:'tournament'};break;case 'tournament':E.tournament(state,v==='official');dialog=null;break;case 'seasonPrompt':dialog={type:'season'};break;case 'season':E.nextSeason(state);dialog=null;break;case 'dayPrompt':dialog={type:'day'};break;case 'day':E.nextDay(state);dialog=null;break;case 'resetPrompt':dialog={type:'reset'};break;case 'reset':auto=false;setupIndex=0;drafts=[];state=null;dialog=null;break;case 'close':dialog=null;break;}if(before&&JSON.stringify(before)!==JSON.stringify(state))replayAction(before,a==='action'?v:a==='object'?'object':'item');save();}catch(e){notice=e.message;}render();});
 function closeExpedition(){
- if(isolated){window.location.replace('./?v=8.62');return;}
+ if(isolated){window.location.replace('./?v=8.63');return;}
  if(gmSource)gmReturn();
  suspended=true;visualEpoch++;clearTimeout(timer);timer=null;auto=false;playback=null;stopVisual?.();stopVisual=null;
  if(state)save();
@@ -1428,7 +1453,7 @@ function openExpedition(){suspended=false;render();}
 function newExpedition(count=1){watchMode=false;watchIds=['','','',''];watchSlot=0;grantTarget=null;gmSelection=null;mobCounts=[1,0];gmGroup='cast';
  clearTimeout(timer);auto=false;packOpen=false;playback=null;dialog=null;notice='';drafts=[];setupIndex=0;setupCount=count;battleTab='actions';state=null;save();openExpedition();
 }
-window.expeditionMenuInfo=()=>{if(!state)return null;const date=E.calendarDate(state),h=state.party[state.active]||state.party[0];return {name:h?.name||'Спектр',season:date.season,week:date.week,preseason:date.week===0};};
+window.expeditionMenuInfo=()=>{if(!state)return null;const date=E.calendarDate(state),h=state.party[state.active]||state.party[0];return {name:h?.name||'Спектр',season:date.season,week:date.week,preseason:date.week<=10};};
 document.addEventListener('click',ev=>{if(ev.target.closest('[data-expedition-gm]')&&window.spectrGmReady()){state.view='gm';grantTarget=state.active;gmSelection=[state.active];openExpedition();root.scrollTop=0;}else if(ev.target.closest('[data-expedition-new]'))newExpedition(Number(document.getElementById?.('bureau-count')?.value)||1);else if(ev.target.closest('[data-expedition-open]'))openExpedition();});
 window.openExpedition=openExpedition;window.streetAuctionEnabled=()=>state?.auction?.enabled!==false;window.streetAuctionToggle=()=>{if(state&&!state.quest){E.toggleAuction(state);save();return true;}return false;};
 if(previewPro&&window.spectrPros?.length>=4){

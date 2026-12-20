@@ -2,7 +2,7 @@
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0B1020">
-<link rel="manifest" href="./manifest.webmanifest?v=8.62">
+<link rel="manifest" href="./manifest.webmanifest?v=8.63">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="Spectr 2">
@@ -1258,7 +1258,7 @@ body:has(#app[data-view=menu]) #orient{display:none}
 #expedition .meal i{display:block;width:min(100%,156px);aspect-ratio:1;background-repeat:no-repeat}
 #expedition .meal button{margin-top:auto;padding:11px 4px;font-size:14px;width:100%}
 #expedition .meal small{color:#ccc3e3}
-</style><link rel="stylesheet" href="expedition/layout.css?v=8.62"></head>
+</style><link rel="stylesheet" href="expedition/layout.css?v=8.63"></head>
 <body><div id="stage"><div id="app"></div></div><button id="classic-main-menu" data-a="menu" type="button" hidden>⌂ Главное меню</button><button id="orient" type="button" aria-label="Повернуть экран" title="Повернуть экран">⟳</button>
 <script>
 'use strict';
@@ -5189,7 +5189,7 @@ function viewMenu() {
   } else {
     content = `<div class="sm-actions">
       ${bureau ? start('Продолжить игру <span aria-hidden="true">›</span>', 'sm-primary') : link('Новая игра <span aria-hidden="true">›</span>','menupage','new','sm-primary')}
-      ${bureau?`<p class="sm-save">${esc(bureau.name)} · ${bureau.preseason?"Межсезонье":"Сезон "+bureau.season+", неделя "+bureau.week}</p>${link('Новая игра','menupage','new','sm-secondary')}`:''}
+      ${bureau?`<p class="sm-save">${esc(bureau.name)} · ${"Сезон "+bureau.season+", неделя "+bureau.week+(bureau.preseason?" · Межсезонье":"")}</p>${link('Новая игра','menupage','new','sm-secondary')}`:''}
       ${window.spectrGmReady?.()?'<button type="button" class="sm-button sm-secondary" data-expedition-gm>ГМ-режим</button>':''}
       ${link('Другие режимы','menupage','modes','sm-secondary')}
       ${window.spectrInstallVisible()?'<button type="button" class="sm-button sm-install" data-install><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg>Установить приложение</button>':''}
@@ -5890,8 +5890,8 @@ render();
 
 // Spectr2 caches only the application shell.
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('sw.js?v=8.62', {updateViaCache:'none'}).catch(() => {});
+  navigator.serviceWorker.register('sw.js?v=8.63', {updateViaCache:'none'}).catch(() => {});
 }
-</script><script src="expedition/world.js?v=8.51"></script><script src="expedition/tournaments.js?v=8.12"></script><script src="expedition/portraits.js?v=8.41"></script><script src="expedition/engine.js?v=8.62"></script><script src="expedition/visuals.js?v=8.58"></script>
-<script src="expedition/ui.js?v=8.62"></script></body></html>
+</script><script src="expedition/world.js?v=8.51"></script><script src="expedition/tournaments.js?v=8.12"></script><script src="expedition/portraits.js?v=8.41"></script><script src="expedition/engine.js?v=8.63"></script><script src="expedition/visuals.js?v=8.58"></script>
+<script src="expedition/ui.js?v=8.63"></script></body></html>
 
