@@ -412,3 +412,75 @@
 #expedition .watch-live>.ex-stage-v8{width:100%;height:clamp(210px,36dvh,390px);background-image:url(assets/v8/arenas/league.webp)}
 #expedition .watch-live>.ex-stage-v8:before{display:none}
 #expedition .watch-load{text-align:center;color:#8eeaff}
+#expedition .avenue{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#expedition .avenue button{position:relative;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;align-items:start;background-size:cover;background-position:center;border:1px solid #7054a0;border-radius:14px;color:#fff;cursor:pointer;min-height:clamp(140px,22vh,230px);padding:14px;box-shadow:inset 0 0 32px #110c26}
+#expedition .avenue b{font:clamp(16px,2.2vw,26px)/1.4 'Russo One',sans-serif}
+#expedition .avenue span{color:#c6c7f1;font-size:13px}
+#expedition .avenue small{position:absolute;left:12px;top:10px;padding:2px 8px;color:#7afaf9;background:#07112ecc;border-radius:5px}
+#expedition .avenue button:hover{border-color:cyan;filter:brightness(1.17)}
+#expedition .stores{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#expedition .stores>div{margin-left:auto}
+#expedition .gems{display:flex;flex-wrap:wrap;gap:18px;color:#5efaad}
+#expedition .gems b:nth-child(2){color:#66baff}
+#expedition .gems b:last-child{color:#d795ff}
+#expedition .nova{display:inline-block;width:32px;height:32px;vertical-align:middle;border-radius:7px;background:url(powers.png) 0 0/500% 400%}
+#expedition .power-icons>div{width:min(280px,78vw);max-height:42dvh;overflow:auto;grid-template-columns:repeat(5,1fr)}
+#expedition .podium{display:grid;align-items:center;min-height:100dvh;background:#0b0c23 url(podium.png) left center/100% 100% no-repeat;padding:24px 6% 24px 44%;box-sizing:border-box}
+#expedition .podium section{width:100%;max-width:680px;min-width:0}
+#expedition .podium h2{color:#ffdc83;font-size:clamp(24px,4vw,48px);margin:8px 0}
+#expedition .podium article{display:flex;align-items:center;gap:16px;border:1px solid #9080cf44;border-radius:10px;background:#0e1028d9;margin-bottom:8px;padding:10px 16px;overflow-wrap:anywhere}
+#expedition .podium strong{font-size:24px;color:#c1bdea}
+#expedition .podium article:first-of-type strong{color:#ffd05f}
+#expedition .podium .mine{border-color:#6bfaff;background:#132f48ea}
+#expedition .podium span{display:block;color:#b9c9ee;font-size:14px}
+@media(max-width:680px){
+#expedition .avenue{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#expedition .avenue button{padding:9px}
+#expedition .podium{background-size:auto 37vh;background-position:left top;padding:35vh 12px 24px}
+}
+#expedition .avenue svg{width:44px;height:44px;position:absolute;right:9px;top:8px;color:#c1fbff;padding:7px;box-sizing:border-box;background:#090923bd;border:1px solid #97c8fb77;border-radius:12px}
+#expedition .avenue button:nth-child(even) svg{color:#ffdc91}
+#expedition .ex-market-grid .forge860>small:first-of-type{grid-column:2}
+#expedition .ex-market-grid .forge860>p{grid-column:1/-1}
+#expedition.result-screen{padding:0;max-width:none;overflow-y:auto;height:100dvh}
+#expedition .avenue b{font-family:StreetTalk,system-ui,sans-serif}
+
+/* Regional panoramas and the weekly Bureau programme */
+#expedition .panorama61{position:relative;border-color:var(--city);background:#091424}
+#expedition .city61{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;object-position:center 42%;max-height:430px}
+#expedition .panorama61 .ex-location-heading{display:flex;position:absolute;inset:auto 0 0;padding:40px 18px 14px;align-items:end;background:linear-gradient(transparent,#070c1bf5);text-shadow:0 2px 6px #030611}
+#expedition .panorama61 .ex-location-heading h2{color:white;font:clamp(23px,5vw,36px)/1.1 StreetTalk,system-ui}
+#expedition .panorama61 .ex-location-heading small{font-weight:bold;text-transform:uppercase;letter-spacing:1px;color:var(--city)}
+#expedition .ex-world-regions{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+#expedition .ex-world-regions>div{display:grid;grid-template-columns:1fr auto;overflow:hidden;padding:0 0 12px;gap:8px;position:relative}
+#expedition .ex-world-regions .city61{grid-column:1/-1}
+#expedition .ex-world-regions b{margin-left:12px}
+#expedition .ex-world-regions span{color:var(--city);margin-right:12px}
+#expedition .ex-world-regions small{position:absolute;top:10px;right:10px;padding:4px 10px;background:#07112eee;border-radius:20px}
+#expedition .weekly61{margin-top:12px;padding:14px;background:linear-gradient(110deg,#102b41,#191830);border:1px solid #337487;border-radius:16px}
+#expedition .weekly61 small{color:#8eebe4}
+#expedition .weekly61 h2{font-size:clamp(18px,4.8vw,23px);margin:3px 0 10px}
+#expedition .weekly61 .ex-street-tiles{margin:0;grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr))}
+#expedition .weekly61 .ex-street-tile:disabled{opacity:.74}
+#expedition .week847{grid-template-columns:minmax(0,1fr)}
+#expedition .week847 article{width:min(100%,640px)}
+#expedition .track61{display:grid;gap:4px;border:1px solid #434460;background:#080e21f5;border-radius:15px;margin:12px 0;padding:10px}
+#expedition .track61 h3{margin:4px 0 2px;padding:7px 5px 3px;border-top:1px solid #434460;font-size:14px;line-height:1.2;color:#fff}
+#expedition .phase61{display:grid;grid-template-columns:minmax(0,1fr) 44px 120px;gap:6px;align-items:center;color:#e3e7fb;font:500 14px/1.2 system-ui;background:#ffffff06;padding:5px 7px;border-radius:5px;border-left:3px solid var(--ink)}
+#expedition .phase61 b{text-align:right;font-size:12px;font-variant-numeric:tabular-nums;color:var(--ink)}
+#expedition .phase61>div{display:grid;grid-template-columns:repeat(10,1fr);gap:3px}
+#expedition .phase61 i{display:block;aspect-ratio:1;border-radius:2px;background:var(--ink);opacity:.5}
+#expedition .phase61 .passed{opacity:.86}
+#expedition .phase61 [aria-current]{opacity:1;outline:1.5px solid white;box-shadow:0 0 9px var(--ink);background:white}
+#expedition .phase61.live61,#expedition .opening61{background:#263755;color:white;font-weight:750}
+#expedition .opening61{padding:7px;border-radius:6px;color:#6eeac0}
+@media(max-width:480px){
+ #expedition .week847{padding:12px 9px}
+ #expedition .track61{gap:3px;padding:6px}
+ #expedition .phase61{grid-template-columns:minmax(0,1fr) 36px min(28vw,108px);font-size:12px;gap:5px;padding:5px 4px}
+ #expedition .phase61>div{gap:2px}
+ #expedition .phase61 b{font-size:11px}
+ #expedition .week847 h1{margin:10px 0}
+ #expedition .week847 .primary{position:sticky;bottom:8px;box-shadow:0 5px 20px #0009}
+ #expedition .weekly61{padding:9px}
+}
