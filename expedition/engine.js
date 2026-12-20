@@ -981,9 +981,8 @@ function coach(s){
  const h=baseHero(s),fee=coachPrice(h);
  if(!s.career||s.induction||s.weekPhase!=='actions'||s.view!=='board'||h.weekDone||h.actions<1)throw Error('Для занятия нужно 1 действие в Бюро');
  if(!fee)throw Error('Тренер работает с новичками и бойцами');
- if(h.coachedWeek===s.week)throw Error('Занятие уже прошло на этой неделе');
  if(h.coins<fee)throw Error('Не хватает крипты');
- h.coins-=fee;h.actions--;h.strength=strengthInfo(h).strength+1;h.coachedWeek=s.week;
+ h.coins-=fee;h.actions--;h.strength=strengthInfo(h).strength+1;
  syncCareer(h);
  return fee;
 }
