@@ -558,14 +558,39 @@ function snakeGroups(n,count){
  for(let i=0;i<n;i++)groups[Math.floor(i/count)%2?count-1-i%count:i%count].push(i);
  return groups;
 }
+// Fixed slots keep names stable across weeks without consuming match RNG.
+const leagueAliases = new Set(`Kairo Shiroku Velvet RushHour Aster Vandal Riftborn Kintsugi StrayDog Noir Solstice Wildcard Prowler Breakbeat Afterglow Falken Synapse Noxis Arashi NeonDust Fenrir Warden Vortex Driftwood Shatter Skylance Cipher Morrow Jettison GhostNote Undertow Wintermute LowKey Omen Sable Tempest Rook Sundown Flint Vespera Jinx Kuroha Avalanche Blink Swerve Renzo Mistral Copperhead Vireo Nightfall Hollow Lyric Kinoko EchoStep Quill Snowblind Aether Outrun Tilt Mirage Hush Northwind MadJack Torii Fable Haru Yurei Raiden Grit Stryke Zenith Ronin Voltage SlowBurn Tsuki Orion Vexel Nimbus Eon Strix Switchback Halo NineLives Maven Lucid Shard Blizzard Riven Ashen Skylark PaperCut Spectral Ripple Sundial Emberfall Grim Dawnfall VoltageKid`.split(' '));
+for(const a of 'Aki Rei Kai Zen Rin Tao Zev Val Kor Tal Nox Sen Kyo Ren Yor Rai Jin Fen Sil Vael Sol Mir Tor Ryu'.split(' '))
+ for(const b of 'do shi ka rin to zen ra ki ko mi xel on is yan en ryx'.split(' '))leagueAliases.add(a+b);
+for(const a of 'Salt Neon Retro Black Night Silent Void Pixel Cold Wild Chrome Velvet Zero Red Lunar Static Pale Glass'.split(' '))
+ for(const b of 'Rush Drift Beat Fox Hawk Shift Core Wave Bloom Ray Dust Fang Spark Tide Rain'.split(' '))leagueAliases.add(a+b);
+function leagueNames(season,save){
+ const reserved=new Set([...(window.spectrPros||[]),...(save?.party||[])].map(p=>p.name.toLowerCase()));
+ const names=[];
+ for(const n of leagueAliases){
+  const key=n.toLowerCase();
+  if(!reserved.has(key)){reserved.add(key);names.push(n);}
+ }
+ const roll=seasonRoll('aliases:'+season);
+ for(let i=names.length-1;i>0;i--){
+  const j=Math.floor(roll()*(i+1));
+  [names[i],names[j]]=[names[j],names[i]];
+ }
+ return names;
+}
+function regionalNames(region,season,save){
+ const start=Object.keys(leagueCodes).indexOf(region)*50;
+ return leagueNames(season,save).slice(start,start+50);
+}
 function candidates68(region,season){
+ const aliases=regionalNames(region,season,state);
  const code=leagueCodes[region],clubs=gmTeams[0].filter(x=>x[1].startsWith(code+'_'));
  if(code==='eut')clubs.push(...gmTeams[1].slice(0,15));
  const pool=(window.spectrPros||[]).filter(p=>({'Россия':'Север','Китай':'Азия'}[p.region]||p.region)===region).map(p=>({...p}));
  const roll=seasonRoll(code+season+'draft');
  while(pool.length<clubs.length){
   const i=pool.length;
-  pool.push({name:clubs[i][0]+' Ace',rating:1650+Math.floor(roll()*300),skin:25+i%6});
+  pool.push({name:aliases[i],rating:1650+Math.floor(roll()*300),skin:25+i%6});
  }
  return {clubs,pool};
 }
@@ -600,10 +625,11 @@ function clubSeason(region,season,week,save=state){
  const code=leagueCodes[region],clubs=gmTeams[0].filter(x=>x[1].startsWith(code+'_'));
  if(!clubs.length)return null;
  if(code==='eut')clubs.push(...gmTeams[1].slice(0,15));
+ const aliases=regionalNames(region,season,save);
  const locked=[save?.draft68,save?.previous68].find(d=>d?.season===season)?.byRegion[region];
  const roster=locked||(window.spectrPros||[]).filter(p=>({'Россия':'Север','Китай':'Азия'}[p.region]||p.region)===region).sort((a,b)=>b.rating-a.rating);
  const roll=seasonRoll(code+season),teams=clubs.map(([name,logo],i)=>{
-  const p=roster[i]||{name:name.split(' ')[0]+' Ace',rating:1650+Math.floor(roll()*300),skin:25+i%6};
+  const p=roster[i]||{name:aliases[i],rating:1650+Math.floor(roll()*300),skin:25+i%6};
   return {name,logo,power:p.rating,players:[{...p,club:name,games:0,wins:0,best:0,streak:0}]};
  }).sort((a,b)=>b.power-a.power);
  const groups=snakeGroups(teams.length,code==='eut'?4:code==='rut'?2:1),rr=groups.map(rrRounds);
@@ -629,10 +655,10 @@ function international(now,save=state){
  const roll=seasonRoll('global'+now.season),finals=E.REGIONS.map(r=>clubSeason(r.label,now.season,13,save)),direct=finals.flatMap(f=>[f.champ,f.second,f.third]);
  const low=finals.flatMap(f=>f.pools.flatMap(g=>g.slice(f.teams.length===20?-4:-2))).filter(t=>!direct.includes(t));
  const high=finals.flatMap(f=>f.teams).filter(t=>!direct.includes(t)&&!low.includes(t));
- const reserves=gmTeams[1].slice(15);
+ const reserves=gmTeams[1].slice(15),aliases=leagueNames(now.season,save).slice(250);
  while(low.length<100){
   const i=low.length,[n,logo]=reserves[i%reserves.length],name=n+' · '+String.fromCharCode(65+Math.floor(i/reserves.length));
-  low.push({name,logo,power:1450+Math.floor(roll()*500),players:[{name:n.split(' ')[0]+' '+['Storm','Zen','Ace','Wave','Zero'][Math.floor(i/reserves.length)]}]});
+  low.push({name,logo,power:1450+Math.floor(roll()*500),players:[{name:aliases[i]}]});
  }
  const L={M:[],teams:high.concat(low),n2:high.length,ko:low.map((_,k)=>high.length+k),sw:[],bye:{},wsr:0,phase:'K1'},matches=[];
  for(let rd;(rd=wcNext(L));){
@@ -1294,6 +1320,19 @@ function gmResults(query='',page=0){
  }).join('')+(pages>1?'<div class="gm-pages">'+button('‹','gmPage',page-1,!page)+(page+1)+' / '+pages+button('›','gmPage',page+1,page+1>=pages)+'</div>':'')||'<p>Никого не найдено</p>';
 }
 const gmTeams=[[["Tide Riders","usl_0"],["Nimbus Nine","usl_1"],["Umbra Genesis","usl_2"],["Sovereign Mid","usl_3"],["Azure Dominion","usl_4"],["Paradox Engine","usl_5"],["Xeno Foundry","usl_6"],["Immortal Pact","usl_7"],["Phoenix Protocol","usl_8"],["Fractal Core","usl_9"],["Prism Horizon","usl_10"],["Echo Union","usl_11"],["Fantastiq","eut_1"],["Ronin Two","eut_2"],["Violet Lynx","eut_3"],["Astral Foundry","eut_4"],["Origin Ward","eut_5"],["Veil Order","eut_6"],["Concord Nexus","eut_7"],["Shadow Protocol","eut_8"],["Burrow Vector","eut_9"],["Cobalt Regalia","eut_10"],["Heroic Bastion","eut_11"],["Iron Legion","eut_12"],["Volt Falcons","eut_13"],["Boreal Equity","eut_14"],["Frost Polar","eut_15"],["Rhein Rams","eut_16"],["Rogue Mirage","eut_17"],["Iberian Pride","eut_18"],["Serrate Industries","eut_19"],["Nine Ascent","eut_20"],["Tundra Vault","eut_21"],["Guild Grid","eut_22"],["Rational Dynamics","eut_23"],["Wolven Capital","eut_24"],["Verdant Genesis","eut_25"],["Wraith","rut_1"],["Winter Prime","rut_2"],["Northern Apex","rut_3"],["АКС","rut_4"],["Spartans Nexus","rut_5"],["Zenith Stream","rut_6"],["Redline","rut_7"],["Furnace Industries","rut_8"],["Aurora Systems","rut_9"],["Nemora Core","rut_10"],["Empire Crown","rut_11"],["Dynamic Pulse","rut_12"],["Transit","rut_13"],["Almaz Matrix","rut_14"],["Samara Wings","rut_15"],["Cometstrike Orbit","rut_16"],["Emberhorn Forge","rut_17"],["Steppe Nomad","rut_18"],["Vela Array","rut_19"],["Hard Legion","rut_20"],["Legacy Dragon","cnt_1"],["Invicta Orbit","cnt_2"],["Royal Nexus","cnt_3"],["Eclipse Ward","cnt_4"],["Jade Dominion","cnt_5"],["Summit Ascend","cnt_6"],["Pixel Vision","cnt_7"],["Weave Signal","cnt_8"],["Victor Matrix","cnt_9"],["Ebon Dynasty","cnt_10"],["Tyrong Forge","cnt_11"],["Venom Coil","cnt_12"],["K1 Sovereign","krt_1"],["Galactix Crown","krt_2"],["Polaris Gold","krt_3"],["Seoul Eclipse","krt_4"],["Venus Proxima","krt_5"],["Rotor Velocity","krt_6"],["Longshen Imperial","krt_7"],["Najienx Ember","krt_8"],["Aero Command","krt_9"],["Arcanis Order","krt_10"],["Jade Wings","krt_11"],["Helion Vanguard","krt_12"]],[["Rift Foxes","semi_0"],["Neon Rooks","semi_1"],["Iron Moths","semi_2"],["Static Fangs","semi_3"],["Night Circuit","semi_4"],["NBees Vanguard","semi_5"],["Aster Bloom","semi_6"],["Austral Kings","semi_7"],["Imperial Verde","semi_8"],["Northern Guard","semi_9"],["Berlin Axiom","semi_10"],["Paris Aurel","semi_11"],["London Regent","semi_12"],["Milano Forma","semi_13"],["Madrid Solaris","semi_14"],["Amsterdam Delta","semi_15"],["Stockholm Nord","semi_16"],["Copenhagen Vector","semi_17"],["Helsinki Halo","semi_18"],["Warsaw Bastion","semi_19"],["Zurich Vault","semi_20"],["Lisbon Maré","semi_21"],["Spartans Squadron","semi_22"],["Lightning Seven","semi_23"],["Gotham Volt","us_0"],["Pacific Mirage","us_1"],["Lone Star Fangs","us_2"],["Neon Jackpots","us_3"],["Great Lakes Forge","us_4"],["Everglade Vipers","us_5"],["Cascade Circuit","us_6"],["Mile High Talons","us_7"],["Crescent Hex","us_8"],["Varsity Union","us_9"],["Sentinel Command","us_10"],["Detroit Overdrive","us_11"]]];
+// Repair only auto-generated draft placeholders, including the archived season.
+for(const draft of [state?.draft68,state?.previous68]){
+ if(!draft?.byRegion)continue;
+ for(const [region,picks] of Object.entries(draft.byRegion)){
+  const {clubs}=candidates68(region,draft.season);
+  const names=regionalNames(region,draft.season,state);
+  for(const p of picks){
+   if(p.human!=null||p.proFace)continue;
+   const slot=clubs.findIndex(([club])=>p.name===club+' Ace');
+   if(slot>=0)p.name=names[slot];
+  }
+ }
+}
 // Preserve salary and match history when a sponsor changes its name.
 for(const hero of state?.party||[]){
  for(const deal of [hero.club68,hero.lastClub68]){
@@ -1629,7 +1668,7 @@ root.addEventListener('click',ev=>{const b=ev.target.closest('[data-ex]');if(!b|
  E.action(state,v,()=>{if(preset){preset=false;return .2;}return Math.random();});break;
 }case 'leave':if(demoTargets||demoSpeech){closeExpedition();return;}E.leave(state);break;case 'equip':E.equip(state,Number(v));break;case 'activityPrompt':if(state.party[state.active].actions<1)throw Error('У героя закончились действия');dialog={type:'activity',key:v};break;case 'abandonPrompt':dialog={type:'abandon'};break;case 'abandon':E.abandon(state);dialog=null;break;case 'tournamentPrompt':dialog={type:'tournament'};break;case 'tournament':E.tournament(state,v==='official');dialog=null;break;case 'seasonPrompt':dialog={type:'season'};break;case 'season':E.nextSeason(state);dialog=null;break;case 'dayPrompt':dialog={type:'day'};break;case 'day':E.nextDay(state);dialog=null;break;case 'resetPrompt':dialog={type:'reset'};break;case 'reset':auto=false;setupIndex=0;drafts=[];state=null;dialog=null;break;case 'close':dialog=null;break;}if(before&&JSON.stringify(before)!==JSON.stringify(state))replayAction(before,a==='action'?v:a==='object'?'object':'item');save();}catch(e){notice=e.message;}render();});
 function closeExpedition(){
- if(isolated){window.location.replace('./?v=8.69');return;}
+ if(isolated){window.location.replace('./?v=8.70');return;}
  if(gmSource)gmReturn();
  suspended=true;visualEpoch++;clearTimeout(timer);timer=null;auto=false;playback=null;stopVisual?.();stopVisual=null;
  if(state)save();
