@@ -10,18 +10,26 @@ const previewRegulars=window.location?.search==='?demo=regulars';
 const previewStory=window.location?.search==='?demo=intro',previewGM=previewPro||previewRegulars||window.location?.search==='?demo=gm';
 const previewLevels=window.location?.search==='?demo=levels';
 const previewBelts=window.location?.search==='?demo=belts';
-const previewLeague=window.location?.search==='?demo=league'||previewBelts||previewLevels;
+const demoDraft=window.location?.search==='?demo=draft',demoSpeech=window.location?.search==='?demo=speech';
+const previewLeague=demoDraft||window.location?.search==='?demo=league'||previewBelts||previewLevels;
 const previewWeek=window.location?.search==='?demo=week';
 const previewLadder=window.location?.search==='?demo=ladder',previewHomes=window.location?.search==='?demo=homes',previewStock=window.location?.search==='?demo=stock',previewBags=previewHomes||previewStock||window.location?.search==='?demo=bags',previewAssistant=window.location?.search==='?demo=assistant';
 const previewShelf=window.location?.search==='?demo=shelf';
 const demoTargets=window.location?.search==='?demo=targets';
-const isolated=demoTargets||previewShelf||previewLadder||previewBags||previewGM||previewStory||previewLeague||previewWeek;
+const isolated=demoSpeech||demoTargets||previewShelf||previewLadder||previewBags||previewGM||previewStory||previewLeague||previewWeek;
 const hudDemo=['?demo=hud','?demo=stacks'].includes(window.location?.search);
 const training=hudDemo||previewAssistant||window.location?.search==='?demo=combat';
 const previewDaily=window.location?.search==='?demo=daily';
 const previewBracket=training||previewDaily||window.location?.search==='?demo=bracket';
 const previewFaces=window.location?.search==='?demo=portraits';
-if(demoTargets){
+if(demoDraft){
+ state=E.enableCareer(E.newGame(['Спектр'],['sword'],'Север',[25]));
+ Object.assign(state,{week:10,day:10,view:'board'});state.party[0].rating=3200;state.party[0].location='city';
+ E.enterDraft(state,'Север');
+}else if(demoSpeech){
+ state=E.enableCareer(E.newGame(['Спектр'],['sword'],'Север',[25]));
+ state.board=[E.dOffer(()=>.001,state.region,3)];E.start(state,0,[0]);E.advance(state);
+}else if(demoTargets){
  state=E.enableCareer(E.newGame(['Спектр','Вега','Искра'],['sword','ring','daggers'],'Север',[25,26,27]));
  state.party[0].strength=22;
  state.party[0].pack=['teamHeal','teamGuard','gren'];
@@ -310,7 +318,7 @@ function shelf(){
  ${state.cups?.length?'<h3>Кубки отряда</h3><div class="rack63">'+state.cups.map(x=>'<article class="medal63">'+bureauIcon(4)+'<b>'+esc(x)+'</b></article>').join('')+'</div>':''}
  </section>`;
 }
-function room(){const h=state.party[state.active],reg=state.registration;return `<section class="ex-location">${roomArt(E.homeTier(state))}<div class="ex-location-heading"><h2>${esc(E.HOUSING.find(x=>x.tier===E.homeTier(state))?.name||'Комната в пригороде')}</h2></div></section><div class="ex-street-tiles">${streetTile('wardrobe','Шкаф','Оружие, куртки, предметы','gear')}${streetTile('fridge','Холодильник','Запасы еды','fridge')}${streetTile('cabinet','Трофейный стеллаж','Награды и статистика','shelf')}${streetTile('computer','Остальное','Компьютер и почта','computer')}${streetTile('bag','Сумка','Предметы для миссий','packs')}${button('Отдохнуть','restPrompt')}${button('В город','city')}</div>${reg?`<section class="ex-panel"><h3>Запись на миссию</h3><p>${esc(reg.offer.title)} · ${E.RANKS[reg.offer.rank].id}</p>${button('Изменить','missionBoard')}${button('Отменить','cancelEnrollment')}</section>`:''}<details class="ex-panel"><summary>Настройки и тестирование</summary>${auctionSetting()}${button('Новая игра','resetPrompt')}${button('Тестирование миссий','testPrompt')}${state.testBackup?button('Вернуть сохранение до теста','restoreTest'):''}</details>`;}
+function room(){const h=state.party[state.active],reg=state.registration;return `${contractCard(h)}<section class="ex-location">${roomArt(E.homeTier(state))}<div class="ex-location-heading"><h2>${esc(E.HOUSING.find(x=>x.tier===E.homeTier(state))?.name||'Комната в пригороде')}</h2></div></section><div class="ex-street-tiles">${streetTile('wardrobe','Шкаф','Оружие, куртки, предметы','gear')}${streetTile('fridge','Холодильник','Запасы еды','fridge')}${streetTile('cabinet','Трофейный стеллаж','Награды и статистика','shelf')}${streetTile('computer','Остальное','Компьютер и почта','computer')}${streetTile('bag','Сумка','Предметы для миссий','packs')}${button('Отдохнуть','restPrompt')}${button('В город','city')}</div>${reg?`<section class="ex-panel"><h3>Запись на миссию</h3><p>${esc(reg.offer.title)} · ${E.RANKS[reg.offer.rank].id}</p>${button('Изменить','missionBoard')}${button('Отменить','cancelEnrollment')}</section>`:''}<details class="ex-panel"><summary>Настройки и тестирование</summary>${auctionSetting()}${button('Новая игра','resetPrompt')}${button('Тестирование миссий','testPrompt')}${state.testBackup?button('Вернуть сохранение до теста','restoreTest'):''}</details>`;}
 function meals(where){
  const h=state.party[state.active],cafe=where==='cafe',stock=where==='fridge',cols=cafe?5:3;
  const cards=E.FOODS.filter(f=>f.cafe===cafe).map(f=>{
@@ -550,11 +558,50 @@ function snakeGroups(n,count){
  for(let i=0;i<n;i++)groups[Math.floor(i/count)%2?count-1-i%count:i%count].push(i);
  return groups;
 }
-function clubSeason(region,season,week){
+function candidates68(region,season){
+ const code=leagueCodes[region],clubs=gmTeams[0].filter(x=>x[1].startsWith(code+'_'));
+ if(code==='eut')clubs.push(...gmTeams[1].slice(0,15));
+ const pool=(window.spectrPros||[]).filter(p=>({'Россия':'Север','Китай':'Азия'}[p.region]||p.region)===region).map(p=>({...p}));
+ const roll=seasonRoll(code+season+'draft');
+ while(pool.length<clubs.length){
+  const i=pool.length;
+  pool.push({name:clubs[i][0]+' Ace',rating:1650+Math.floor(roll()*300),skin:25+i%6});
+ }
+ return {clubs,pool};
+}
+E.configureLeague({candidates:candidates68,matches(s,season,w){
+ const regions=[...new Set(s.party.filter(h=>h.club68).map(h=>h.club68.region))];
+ return w<=13?regions.flatMap(r=>clubSeason(r,season,w,s).played):w>=19&&(w<=22||w>=28)?international({season,week:w},s).played:[];
+}});
+function contractCard(h){
+ const c=h.club68;
+ if(!c)return '';
+ return `<article class="contract68"><img src="img/team/${esc(c.logo)}.webp" alt=""><div><small>КОНТРАКТ · СЕЗОН ${c.season} · ДО 44-Й НЕДЕЛИ</small><b>${esc(c.club)} · ${esc(h.name)}</b><span>250 в неделю · 100 за матч · +120 за победу</span>
+ ${c.last?'<span>Неделя '+c.last.week+' · матчей '+c.last.games+' · побед '+c.last.wins+' · +'+c.last.total+' крипты</span>':'<span>За подписание +200 крипты</span>'}
+ <strong>За сезон · ${c.matches} матчей · ${c.total} крипты</strong></div></article>`;
+}
+function draftView(region,now){
+ const preview=demoDraft?'<div class="draft68"><small>ДЕМО · БЕЗ СОХРАНЕНИЯ</small>'+button(now.week===10?'Провести драфт':'Рассчитать неделю','demoPay68','',now.week>=44,'primary')+'</div>':'';
+ const h=state.party[state.active],{clubs,pool}=candidates68(region,now.season);
+ if(now.week>10){
+  const picks=state.draft68?.season===now.season&&state.draft68.byRegion[region];
+  return preview+contractCard(h)+(picks?`<details class="draft68"><summary>Итоги драфта · ${clubs.length} команд</summary>${picks.map((p,i)=>'<div class="lg-line"><img src="img/team/'+esc(clubs[i][1])+'.webp" alt=""><span><b>'+esc(clubs[i][0])+'</b><small>'+esc(p.name)+' · '+p.rating+'</small></span></div>').join('')}</details>`:'');
+ }
+ const registered=h.application?.season===now.season?h.application.region:'';
+ const rank=1+pool.concat(state.party.filter(x=>x!==h&&x.application?.season===now.season&&x.application.region===region)).filter(p=>p.rating>h.rating).length;
+ return preview+`<article class="draft68"><small>ДРАФТ · НЕДЕЛИ 6–10</small><h3>${esc(h.name)} · рейтинг ${h.rating}</h3>
+ <p>Прогноз · место ${rank} из ${clubs.length} доступных. ${rank>clubs.length?'Пока ниже проходного рейтинга.':'Пока проходите в состав.'}</p>
+ <p>На 11-й неделе команды подпишут игроков по рейтингу. Профессионала клуб выбирает из трёх лучших свободных кандидатов. Матчи лиги рассчитываются автоматически.</p>
+ <p>До конца сезона · 200 за подписание, 250 в неделю, 100 за матч и +120 за победу.</p>
+ ${registered?'<b>Заявка · '+esc(registered)+'</b>':''}
+ ${now.week<6?'<small>Приём заявок начнётся на 6-й неделе</small>':button(registered===region?'Отозвать заявку':registered?'Перенести заявку · '+region:'Подать заявку · '+region,'apply68',region,state.weekPhase!=='actions','primary')}</article>`;
+}
+function clubSeason(region,season,week,save=state){
  const code=leagueCodes[region],clubs=gmTeams[0].filter(x=>x[1].startsWith(code+'_'));
  if(!clubs.length)return null;
  if(code==='eut')clubs.push(...gmTeams[1].slice(0,15));
- const roster=(window.spectrPros||[]).filter(p=>({'Россия':'Север','Китай':'Азия'}[p.region]||p.region)===region).sort((a,b)=>b.rating-a.rating);
+ const locked=[save?.draft68,save?.previous68].find(d=>d?.season===season)?.byRegion[region];
+ const roster=locked||(window.spectrPros||[]).filter(p=>({'Россия':'Север','Китай':'Азия'}[p.region]||p.region)===region).sort((a,b)=>b.rating-a.rating);
  const roll=seasonRoll(code+season),teams=clubs.map(([name,logo],i)=>{
   const p=roster[i]||{name:name.split(' ')[0]+' Ace',rating:1650+Math.floor(roll()*300),skin:25+i%6};
   return {name,logo,power:p.rating,players:[{...p,club:name,games:0,wins:0,best:0,streak:0}]};
@@ -577,9 +624,9 @@ function clubSeason(region,season,week){
  const feature=played.filter(m=>m.lose&&m.lose.power>m.win.power).sort((a,b)=>(b.lose.power-b.win.power)-(a.lose.power-a.win.power))[0]||played.at(-1);
  return {teams,table,pools,played,schedule,champ,second,third,streak,pct,feature};
 }
-function international(now){
+function international(now,save=state){
  if(now.week<19)return null;
- const roll=seasonRoll('global'+now.season),finals=E.REGIONS.map(r=>clubSeason(r.label,now.season,13)),direct=finals.flatMap(f=>[f.champ,f.second,f.third]);
+ const roll=seasonRoll('global'+now.season),finals=E.REGIONS.map(r=>clubSeason(r.label,now.season,13,save)),direct=finals.flatMap(f=>[f.champ,f.second,f.third]);
  const low=finals.flatMap(f=>f.pools.flatMap(g=>g.slice(f.teams.length===20?-4:-2))).filter(t=>!direct.includes(t));
  const high=finals.flatMap(f=>f.teams).filter(t=>!direct.includes(t)&&!low.includes(t));
  const reserves=gmTeams[1].slice(15);
@@ -689,7 +736,7 @@ function leagueView(){
  const grid=worldGrid+standings+'<h3>Плей-офф</h3>'+schedule.filter(m=>m.st!=='RR').map(match).join('')+'<details><summary>Матчи по турам</summary>'+schedule.filter(m=>m.st==='RR').map(match).join('')+'</details>';
  return `<section class="ex-panel league846">${back}<div class="lg-regions">${E.REGIONS.map(r=>button(r.label,'leagueRegion',r.label,false,r.label===region?'chosen':'')).join('')}</div>
  <span class="ex-kicker">${calendarLabel(state.week)}</span><h2>${esc(E.REGIONS.find(r=>r.label===region).league)}</h2>
- <p>${seasonPhase(week)} · сыграно в регионе — ${played.length}</p>
+ ${draftView(region,now)}<p>${seasonPhase(week)} · сыграно в регионе — ${played.length}</p>
  <div class="tour-buttons">${[['overview','Обзор'],['grid','Турнирная сетка'],['scores','Результаты']].map(([key,title])=>button(title,'leagueTab',key,false,leaguePage===key?'chosen':'')).join('')}</div>
  ${calendar}${leaguePage==='grid'?grid:leaguePage==='scores'?(world?world.played.slice().reverse().map(match).join(''):'')+played.slice().reverse().map(match).join(''):news}</section>`;
 }
@@ -705,7 +752,7 @@ function dailyLobby(){
  <p>Победа даёт до 3 силы, пока сила ниже 20. Рейтинг не меняется. Первые два места — расходник или камень (10%, не выше синего).</p>
  ${current?button('Продолжить · '+esc(current.name),'calendar','','','primary'):state.party.map((h,i)=>`<article><div class="lg-line">${face(h)}<span><b>${esc(h.name)}</b><small>Ранг ${E.careerRank(h)} · рейтинг ${h.rating} · сила ${h.strength}</small></span></div>${button('Записаться · 1 действие','localTour',i,h.actions<1||state.weekPhase!=='actions','primary')}</article>`).join('')}</section>`;
 }
-function bureauNav(){const h=state.party[state.active];return `<section class="ex-location">${streetArt('bureau','Бюро Спектров')}</section>${dailyBlock(h)}${weeklyBlock()}<div class="ex-street-tiles">${streetTile('regionCup','Региональная лига','Команды · сетка · результаты','leagueHome')}${streetTile('teamCup','Командные турниры','Лиги и чемпионаты 2×2 и 3×3','teamLobby')}${streetTile('historyCup','Прошедшие турниры','Сетки и результаты','pastTours')}${streetTile('contracts','Доска миссий Бюро','Контракты','missionBoard')}</div>`;}
+function bureauNav(){const h=state.party[state.active];return `<section class="ex-location">${streetArt('bureau','Бюро Спектров')}</section>${dailyBlock(h)}${weeklyBlock()}<div class="ex-street-tiles">${streetTile('regionCup','Региональная лига','Драфт · контракты · результаты','leagueHome')}${streetTile('teamCup','Командные турниры','Лиги и чемпионаты 2×2 и 3×3','teamLobby')}${streetTile('historyCup','Прошедшие турниры','Сетки и результаты','pastTours')}${streetTile('contracts','Доска миссий Бюро','Контракты','missionBoard')}</div>`;}
 function archiveView(){
  const past=(state.tournaments||[]).filter(t=>t.status==='complete'&&t.kind!=='ladder').reverse();
  return `<section class="ex-panel"><span class="ex-kicker">БЮРО СПЕКТРОВ</span><h2>Прошедшие турниры</h2>${button('‹ В Бюро','bureauHome')}</section>${past.map(t=>`<details class="ex-panel tour-history" data-history="${esc(t.id)}"><summary>${esc(t.name)} · ${calendarLabel(t.startWeek)}<small>Победитель · ${esc(E.TOURNAMENTS.participant(t,t.winner)?.name||'—')}</small></summary><div></div></details>`).join('')||'<section class="ex-panel">Пока нет завершённых турниров.</section>'}`;
@@ -728,7 +775,43 @@ function storyFaces(){
  return '<div class="ex-story-faces">'+people.filter(Boolean).map(h=>'<span>'+face(h)+esc(h.name)+'</span>').join('')+'</div>';
 }
 function combatRisk(){const q=state.quest;if(!q||q.tournamentMatch)return '';const n=q.missionId?E.storyNode(state):null,label=q.d?(['complete','defeat'].includes(q.stage)?'Завершено':q.d.nodes[q.di].foe?'Бой предстоит':q.d.nodes[q.di].dc?'Проверка d20':q.di===q.d.nodes.length-1||q.d.kind===2&&q.di>0?'Бой не ожидается':'Возможен бой'):q.rank===0?'Бой не ожидается':n?.mandatory?'Бой неизбежен':q.afterStory==='battle'?'Бой предстоит':n?.enemy?'Возможен бой':'Бой не ожидается';return `<div class="ex-risk" data-danger="${n?.mandatory||q.afterStory==='battle'?'high':n?.enemy?'medium':'low'}"><small>Вероятность боя</small><b>${label}</b></div>`;}
-function story(tile,kicker,title,text,controls){return `<article class="ex-story">${streetArt('forest',title)}<div class="ex-story-copy">${storyFaces()}${combatRisk()}<span class="ex-kicker">${kicker}</span><h2>${title}</h2><p>${text}</p>${controls||''}</div></article>`;}
+function missionLine(q,plain,line,tail){
+ const n=q.d?.nodes[q.di],src=plain.slice(-145),after=tail.slice(0,55);
+ let who='',portrait='';
+ const known=E.WORLD.arbiters.find(p=>src.includes(p.name));
+ if(known&&line.startsWith('Происшествий'))who='Сводка Бюро';
+ else if(known){who=known.role+' · '+known.name;portrait=face({npc:known});}
+ else if(n?.foe){who=n.foe.name;portrait=face(n.foe.seven?{art:n.foe.seven==='satori'?'satori0':n.foe.seven}:n.foe);}
+ else if(n?.title.includes('Седьмая печать')){who='Семёрка · '+src.split('стоит ').at(-1).split(' из Семёрки')[0];portrait=face({art:q.d.member==='satori'?'satori0':q.d.member});}
+ else{
+  const roles=['координатор','диспетчер','дежурный','капитан','водитель','смотритель','управляющая','парень','агент','охранник','курьер','тренер','пилот','врач','старший','строитель','механик','директор','оператор','проводник','мастер','девушка','рыцарь','заказчик','ветеринар','учёный','рабочий','инженер'];
+  const role=(after.match(/^\s*[,!.…?]?\s*—[^.!?]{0,40}/u)?.[0]||'').toLowerCase();
+  const found=roles.find(x=>role.includes(x))||roles.filter(x=>src.toLowerCase().includes(x)).sort((a,b)=>src.toLowerCase().lastIndexOf(b)-src.toLowerCase().lastIndexOf(a))[0];
+  who=found?found[0].toUpperCase()+found.slice(1):'Реплика';
+ }
+ return '<button type="button" class="voice68" data-ex="voice68">'+portrait+'<span><small>'+esc(who)+'</small><strong>«'+line+'»</strong><small>Открыть диалог ›</small></span></button>';
+}
+function missionSpeech(q,text){
+ if(q?.kind!=='bureau')return text;
+ return text.replace(/«([^«»<>]+)»/gu,(all,line,offset)=>{
+  if(!/[\s!?.…]/u.test(line)||/^(Кейс вскрыт|Батарея Ци|Рудная батарея|Усиленный стимулятор)$/.test(line))return all;
+  const before=text.slice(0,offset);
+  if(/<[^>]*$/.test(before)||/расходник\s*$/i.test(before))return all;
+  return missionLine(q,before.replace(/<[^>]*>/g,''),line,text.slice(offset+all.length));
+ });
+}
+function showSpeech68(el){
+ const win=document.createElement('dialog');
+ win.className='speech68';win.setAttribute('aria-label','Диалог миссии');
+ const lines=Array.from(root.querySelectorAll('.voice68')),next=document.createElement('button'),content=document.createElement('div');
+ let i=lines.indexOf(el);
+ if(i<0)return;
+ const draw=()=>{content.innerHTML=lines[i].innerHTML;next.textContent=i+1<lines.length?'Следующая реплика ›':'К заданию';};
+ next.type='button';next.onclick=()=>{if(++i===lines.length)win.close();else draw()};
+ win.addEventListener('close',()=>win.remove(),{once:true});
+ draw();win.append(content,next);document.body.appendChild(win);win.showModal();
+}
+function story(tile,kicker,title,text,controls){return `<article class="ex-story"><img class="ex-street-art break68" src="expedition/intermission.webp" alt="Бойцы выходят из тоннеля на арену"><div class="ex-story-copy">${storyFaces()}${combatRisk()}<span class="ex-kicker">${kicker}</span><h2>${title}</h2><div class="narration68">${missionSpeech(state.quest,text)}</div>${controls||''}</div></article>`;}
 
 function challengeView(){const q=state.quest,c=q.challenge,d=E.CHALLENGES[c.scene];
  const history=c.attempts.map(a=>`<p>${esc(state.party[a.hero].name)} · ${E.APPROACHES[a.approach]}: ${a.roll} — ${a.ok?'успех':'неудача'}</p>`).join('');
@@ -955,7 +1038,7 @@ function eventLobby(club){
   const active=list.find(t=>t.kind===k&&t.status==='active'),booked=(state.bookings||[]).filter(b=>b.k===k),belt=state.belts?.[k];
   const info=eventInfo[k]||(k.startsWith('cup')?'16 команд · на выбывание, все серии BO3.':'100 команд · два отбора BO1, пять раундов швейцарки BO1. Топ-4 в четвертьфинале BO3, места 5–12 в плей-ине BO1. Полуфиналы и финал BO5.');
   const when=active?'Следующий этап · '+calendarLabel(active.due):'Старт · '+calendarLabel(E.circuitDue(state,k));
-  return '<details><summary>'+beltImage(k)+'<small>'+when+'</small><h3>'+c.name+'</h3>'+(belt?'♛ '+esc(belt.name):previous?'♛ '+esc(E.TOURNAMENTS.participant(previous,previous.winner)?.name):'')+'</summary><p>'+(c.every?c.every===1?'Каждую неделю. ':'Каждые '+c.every+' нед. ':'')+info+'</p>'+
+  return '<details><summary>'+beltImage(k)+'<small>'+when+'</small><h3>'+c.name+'</h3>'+(belt?'♛ '+esc(belt.name):previous?'♛ '+esc(E.TOURNAMENTS.participant(previous,previous.winner)?.name):'')+'</summary><p>'+(c.every?c.every===1?'Каждую неделю. ':'Каждые '+c.every+' нед. ':'')+info+'</p><p>Победителям по '+E.CIRCUIT_PRIZE[k]+' крипты каждому.</p>'+
    (active?tourBracket(active):booked.map(b=>'<p>Заявка · '+b.ids.map(i=>esc(state.party[i].name)).join(' / ')+'</p>').join('')+
    state.party.map((h,i)=>{
     const champion=belt?.members.some(m=>m.human===i),taken=booked.some(b=>b.ids.includes(i));
@@ -1440,7 +1523,7 @@ root.addEventListener('submit',ev=>{ev.preventDefault();notice='';try{const fd=n
  }else if(ev.target.id==='in-power'){E.registerPower(state,fd.get('effect'),fd.get('ultIcon'),fd.get('ultName'),fd.get('phrase'),fd.get('specialName'),fd.get('flowName'),fd.get('flowIcon'));
  }else if(ev.target.id==='in-sign'){E.signEntry(state);
  }else if(ev.target.id==='ex-dice'){const kind=ev.target.dataset.kind;if(kind==='quest')E.roll(state,fd.get('dice'));else {E.activity(state,kind,fd.get('dice'));state.view='activity';}dialog=null;}else if(ev.target.id==='ex-launch'){E.enroll(state,state.preparing,fd.getAll('squad').map(Number));packOpen=false;}else if(ev.target.id==='ex-skills'){E.setSkills(state,state.active,...readSkills(fd));state.party[state.active].flowIcon=fd.get('flowIcon');notice='Способности сохранены';}else if(ev.target.classList.contains('ex-transfer')){E.transfer(state,Number(ev.target.dataset.index),Number(fd.get('target')));notice='Предмет передан';}save();}catch(e){notice=e.message;}render();});
-root.addEventListener('click',ev=>{const b=ev.target.closest('[data-ex]');if(!b||b.disabled||suspended)return;const a=b.dataset.ex,v=b.dataset.value;if(a==='battleInfo'&&(!playback||state.quest?.watch)){inspectBattle(v);return}if(a==='beginWeek'){
+root.addEventListener('click',ev=>{const b=ev.target.closest('[data-ex]');if(!b||b.disabled||suspended)return;const a=b.dataset.ex,v=b.dataset.value;if(a==='voice68'){showSpeech68(b);return}if(a==='battleInfo'&&(!playback||state.quest?.watch)){inspectBattle(v);return}if(a==='beginWeek'){
  if(state?.weekOpening!==Number(v)||state.week!==Number(v))return;
  delete state.weekOpening;state.view='room';bureauFolders=false;save();render();root.scrollTop=0;return;
 }if(a==='mainMenu'||a==='classic'){if(!playback&&state?.quest?.stage!=='battle')closeExpedition();return;}if(a==='victoryNext'&&playback?.ending){if(state.quest?.kind==='gm'&&!state.quest.regulars)gmReturn();playback=null;render();return;}if(playback&&state?.quest?.watch){
@@ -1521,7 +1604,10 @@ root.addEventListener('click',ev=>{const b=ev.target.closest('[data-ex]');if(!b|
  root.scrollTop=0;break;
  }
  case 'regionalLobby':bureauFolders='regional';root.scrollTop=0;break;
- case 'leagueHome':bureauFolders='league';leaguePage='overview';leagueRegion=state.region;break;
+ case 'demoPay68':if(demoDraft&&E.calendarDate(state).week<44){
+ E.nextDay(state);delete state.weekOpening;state.view='board';bureauFolders='league';state.party[0].location='city';
+ }break;
+ case 'apply68':E.enterDraft(state,v);break;case 'leagueHome':bureauFolders='league';leaguePage='overview';leagueRegion=state.region;break;
  case 'leagueRegion':leagueRegion=v;break;
  case 'leagueTab':leaguePage=v;break;
  case 'localTour':{const i=Number(v);if(!state.party[i]||state.party[i].actions<1)throw Error('Нужно 1 действие');E.select(state,i);E.playImmediate(state,'local',Math.random,dailyLevel);break;}case 'backBoard':E.board(state);state.view='board';break;case 'restPrompt':if(state.party[state.active].actions<1)throw Error('У героя закончились действия');dialog={type:'activity',key:'rest'};break;case 'surrenderCargo':E.storyChoice(state,'surrenderCargo');break;case 'useWardrobe':E.useWardrobe(state,v);battleTab='actions';break;case 'duelItem':E.duelItem(state,v);battleTab='actions';break;case 'tournaments':if(!state.quest){E.navigate(state,'tournaments');packOpen=false;}break;case 'joinTournament':{const [key,i]=v.split('|');E.joinTournament(state,key,Number(i));if(bureauFolders==='regional')state.view='board';break;}case 'unjoinTournament':{const [id,i]=v.split('|');E.unjoinTournament(state,id,Number(i));break;}case 'tournamentMatch':{const [id,mid]=v.split('|');E.startTournamentMatch(state,id,mid);break;}case 'tournamentContinue':E.continueTournament(state);if(state.view==='ladder')state.ladderRank=E.careerRank(state.party[state.active]);break;case 'tournamentSurrender':dialog={type:'surrender'};break;case 'confirmSurrender':E.surrenderTournament(state);dialog=null;break;case 'tournamentWeek':E.finishTournamentWeek(state);break;case 'testPrompt':dialog={type:'test'};break;case 'testParty':E.testParty(state,Number(v));dialog=null;break;case 'restoreTest':if(!state.quest&&state.testBackup)state=E.migrate(JSON.parse(state.testBackup));else throw Error('Сначала завершите тестовую миссию');break;case 'license':E.issueLicense(state,state.active);notice='Лицензия B выдана';break;case 'news':E.newsAction(state,v);break;case 'storyFight':E.narrateFight(state);break;case 'cole':E.storyChoice(state,'cole');break;case 'settlement':E.settlement(state,v);break;case 'object':E.attackObject(state);break;case 'retreat':E.storyBattleEnd(state,false);break;case 'rank':E.board(state);state.view='board';break;case 'finishTurn':E.finishTurn(state,state.active);packOpen=false;break;case 'cancelEnrollment':E.cancelEnrollment(state);break;case 'readyHero':if(String(state.preparationIndex)===v){E.readyHero(state);packOpen=false;packSelected=0;wardrobeFilter='all';}break;case 'loadout':state.view='loadout';packOpen=false;break;case 'setupBack':setupIndex=Math.max(0,setupIndex-1);break;case 'fridge':if(!state.quest){E.navigate(state,'room');state.view='fridge';packOpen=false;}break;case 'foodStockBuy':E.buyFoodStock(state,v);notice='Покупка в холодильнике';break;case 'foodSelect':E.selectFoodStock(state,v);notice='Сытость +'+state.party[state.active].satiety;break;case 'auctionToggle':E.toggleAuction(state);break;case 'deliver':destination=v;break;
@@ -1533,9 +1619,9 @@ root.addEventListener('click',ev=>{const b=ev.target.closest('[data-ex]');if(!b|
  const opening=training&&state.quest.steps===0&&v==='skill'&&!state.quest.duel[0].quickSpent;
  let preset=opening;
  E.action(state,v,()=>{if(preset){preset=false;return .2;}return Math.random();});break;
-}case 'leave':if(demoTargets){closeExpedition();return;}E.leave(state);break;case 'equip':E.equip(state,Number(v));break;case 'activityPrompt':if(state.party[state.active].actions<1)throw Error('У героя закончились действия');dialog={type:'activity',key:v};break;case 'abandonPrompt':dialog={type:'abandon'};break;case 'abandon':E.abandon(state);dialog=null;break;case 'tournamentPrompt':dialog={type:'tournament'};break;case 'tournament':E.tournament(state,v==='official');dialog=null;break;case 'seasonPrompt':dialog={type:'season'};break;case 'season':E.nextSeason(state);dialog=null;break;case 'dayPrompt':dialog={type:'day'};break;case 'day':E.nextDay(state);dialog=null;break;case 'resetPrompt':dialog={type:'reset'};break;case 'reset':auto=false;setupIndex=0;drafts=[];state=null;dialog=null;break;case 'close':dialog=null;break;}if(before&&JSON.stringify(before)!==JSON.stringify(state))replayAction(before,a==='action'?v:a==='object'?'object':'item');save();}catch(e){notice=e.message;}render();});
+}case 'leave':if(demoTargets||demoSpeech){closeExpedition();return;}E.leave(state);break;case 'equip':E.equip(state,Number(v));break;case 'activityPrompt':if(state.party[state.active].actions<1)throw Error('У героя закончились действия');dialog={type:'activity',key:v};break;case 'abandonPrompt':dialog={type:'abandon'};break;case 'abandon':E.abandon(state);dialog=null;break;case 'tournamentPrompt':dialog={type:'tournament'};break;case 'tournament':E.tournament(state,v==='official');dialog=null;break;case 'seasonPrompt':dialog={type:'season'};break;case 'season':E.nextSeason(state);dialog=null;break;case 'dayPrompt':dialog={type:'day'};break;case 'day':E.nextDay(state);dialog=null;break;case 'resetPrompt':dialog={type:'reset'};break;case 'reset':auto=false;setupIndex=0;drafts=[];state=null;dialog=null;break;case 'close':dialog=null;break;}if(before&&JSON.stringify(before)!==JSON.stringify(state))replayAction(before,a==='action'?v:a==='object'?'object':'item');save();}catch(e){notice=e.message;}render();});
 function closeExpedition(){
- if(isolated){window.location.replace('./?v=8.67');return;}
+ if(isolated){window.location.replace('./?v=8.68');return;}
  if(gmSource)gmReturn();
  suspended=true;visualEpoch++;clearTimeout(timer);timer=null;auto=false;playback=null;stopVisual?.();stopVisual=null;
  if(state)save();

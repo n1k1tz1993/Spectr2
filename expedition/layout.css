@@ -574,3 +574,25 @@
 #expedition .ex-battle-v8:has(.roster67) .ex-battle-bottom:empty{display:none}
 #expedition.ex-in-combat .ex-shell:has(.roster67),#expedition.ex-in-combat .ex-battle-v8:has(.roster67){height:auto;min-height:100dvh;overflow:visible}
 #expedition .ex-battle-v8:has(.roster67) .ex-command-v8,#expedition .ex-battle-v8:has(.roster67) .ex-command-content{flex:none;overflow:visible}
+
+#expedition .contract68,#expedition .draft68{border:1px solid #536497;background:linear-gradient(125deg,#15283e,#191329 80%);padding:14px;border-radius:14px;margin:12px 0;color:#e3e7ff;overflow-wrap:anywhere}
+#expedition .contract68{display:flex;align-items:center;gap:12px}
+#expedition .contract68>img{width:clamp(44px,14vw,76px);height:auto}
+#expedition .contract68 :is(b,small,strong,span),#expedition .draft68 small{display:block;line-height:1.45}
+#expedition .contract68 span{font-size:13px}
+#expedition .contract68 strong,#expedition .draft68 b{color:#ffd583}
+#expedition .contract68 small,#expedition .draft68 small{color:#95e4fa;font-size:12px}
+#expedition .draft68 summary{cursor:pointer}
+#expedition .ex-story .break68{width:100%;height:auto;max-height:42svh;object-fit:cover;object-position:50% 43%}
+#expedition .voice68,.speech68>div{display:flex;gap:12px;align-items:center;text-align:left;width:100%;background:linear-gradient(110deg,#142c40,#1c1630);border:1px solid #4f7390;border-left:3px solid #48e1fe;padding:14px;border-radius:12px;margin:10px 0;font:inherit;color:#f5f7ff;box-sizing:border-box}
+#expedition .voice68{cursor:pointer}
+#expedition .voice68 small,.speech68 small{display:block;color:#78eaf9;font-size:12px;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px}
+#expedition .voice68 strong,.speech68 strong{font-size:16px;line-height:1.55;white-space:normal;overflow-wrap:anywhere}
+#expedition .voice68> :first-child:not(:last-child),.speech68>div> :first-child:not(:last-child){flex:none;width:62px;height:68px;object-fit:cover;border-radius:9px}
+.speech68{width:min(90vw,540px);padding:14px;background:#110e21;color:white;border:1px solid #726198;border-radius:18px;box-sizing:border-box}
+.speech68::backdrop{background:#030416bd;backdrop-filter:blur(4px)}
+.speech68>div{margin:0 0 12px;flex-direction:column;align-items:flex-start}
+.speech68>div strong{font:600 19px/1.5 system-ui}
+.speech68>button{width:100%;padding:13px;background:#713bb8;border:1px solid #b989fe;color:white;font:700 16px system-ui;border-radius:10px;cursor:pointer}
+
+#expedition .narration68{line-height:1.55;margin:10px 0 15px}

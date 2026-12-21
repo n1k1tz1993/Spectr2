@@ -2,7 +2,7 @@
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0B1020">
-<link rel="manifest" href="./manifest.webmanifest?v=8.67">
+<link rel="manifest" href="./manifest.webmanifest?v=8.68">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="Spectr 2">
@@ -1258,7 +1258,7 @@ body:has(#app[data-view=menu]) #orient{display:none}
 #expedition .meal i{display:block;width:min(100%,156px);aspect-ratio:1;background-repeat:no-repeat}
 #expedition .meal button{margin-top:auto;padding:11px 4px;font-size:14px;width:100%}
 #expedition .meal small{color:#ccc3e3}
-</style><link rel="stylesheet" href="expedition/layout.css?v=8.67"></head>
+</style><link rel="stylesheet" href="expedition/layout.css?v=8.68"></head>
 <body><div id="stage"><div id="app"></div></div><button id="classic-main-menu" data-a="menu" type="button" hidden>⌂ Главное меню</button><button id="orient" type="button" aria-label="Повернуть экран" title="Повернуть экран">⟳</button>
 <script>
 'use strict';
@@ -1698,7 +1698,7 @@ const FEST_CITIES = [
   ['Шанхай', 'Гуанчжоу', 'Шэньчжэнь', 'Чэнду', 'Ухань', 'Ханчжоу'],
   ['Пусан', 'Инчхон', 'Тэгу', 'Кванджу', 'Тэджон', 'Сувон']
 ];
-const FEST_COINS = 300;
+const FEST_COINS = 700;
 const SPECIAL = [
   { t: 'Вызов от Бюро', k: 'beast', desc: 'Животные тоже становятся Спектрами, а их дикий нрав делает их крайне опасными. Бюро привлекает Спектров, чтобы разобраться с ними.' },
   { t: 'Вызов на дуэль', k: 'duel', desc: 'Вызов на дуэль — отличный способ решить все разногласия. Или положить копеечку в карман.' },
@@ -1730,12 +1730,12 @@ const rtAdd = (H, d) => { const r0 = H.rating || 0; d = Math.round(d || 0);
   H.rating = Math.max(0, r0 + d); return H.rating - r0; };   // любое изменение рейтинга героя; возвращает фактическое
 const earn = (H, n) => { n = Math.round((n || 0) * mediaMul(H)); H.coins = (H.coins || 0) + n; return n; };   // любая заработанная крипта проходит через медийность
 const addCoins = (H, n, why) => { if (!n) return; n = earn(H, n); if (why) logTo(H, `${why}: +${n} крипты.`); };
-const TOUR_COINS = [150, 350, 1100];
+const TOUR_COINS = [750, 1800, 3500];
 const TOUR_PRIZE = TOUR_COINS;   // приз за победу; места: финал 40%, полуфинал 20%, четвертьфинал 10%, участие 5%
 const PRIZE_PART = { W: 1, F: 0.4, SF: 0.2 }, PRO_BONUS = 0.7, TEAM_BONUS = 0.5, SIGN_COINS = 200, SEMI_CT_WEEKS = 3, WC_GAME = 250, WF_GAME = 700;
 const prizeBase = R => R.kind === 'club' ? CLUB[R.belt].coins : R.kind === 'fest' ? FEST_COINS : R.kind === 'esl' ? ESL_COINS : R.kind === 'dh' ? DH_COINS : R.kind === 'contract' ? CONTRACT_WIN : TOUR_COINS[R.tier] || 0;   // приз за победу на турнире новичков / любительском / полупрофессиональном; финал — 40%, полуфинал — 20%
-const WF_PRIZE = [[1, 4000], [2, 2000], [3, 1200], [5, 700], [9, 400], [13, 250]];   // чемпионат мира: призовые всем местам (место «с» → крипты)
-const LG_COINS = { win: 120, champ: 2000, second: 1000, third: 600 }, WC_COINS = 1500, WF_COINS = 4000, ESL_COINS = 1500, DH_COINS = 3000, LADDER_COINS = 30, ELITE_COINS = 100;
+const WF_PRIZE = [[1, 6500], [2, 3500], [3, 2200], [5, 1200], [9, 800], [13, 500]];   // чемпионат мира: призовые всем местам (место «с» → крипты)
+const LG_COINS = { win: 120, champ: 4000, second: 2200, third: 1400 }, WC_COINS = 2500, WF_COINS = 6500, ESL_COINS = 2500, DH_COINS = 4500, LADDER_COINS = 30, ELITE_COINS = 100;
 const BEASTS = ['волк', 'медведь', 'рысь', 'кабан', 'ворон', 'олень'];   // обезумевшие звери: img/beast/<i>.webp
 const DUEL_WIN = 50, CONTRACT_WIN = 500;   // дуэль — рейтинг; контракт — очки лиги
 SPECIAL.forEach((c, i) => { if (c.k !== 'fest') IMGBY[c.t] = `img/act/sp_${i}.webp`; });
@@ -2421,9 +2421,9 @@ function viewSpar() {   // выбор напарника: любой друго�
 }
 // ---------- Бойцовский клуб: три пояса, у каждого действующий чемпион ----------
 const CLUB = [
-  { n: 'Пояс Элитного Дивизиона', lo: 50, hi: 59.9, semi: 10, pro: 0, coins: 500, min: 1500, who: 'золото и платина' },
-  { n: 'Пояс Первого Дивизиона', lo: 55, hi: 62.5, semi: 10, pro: 2, coins: 1200, min: 1650, who: 'платина и неуверенный алмаз' },
-  { n: 'Пояс Абсолютного Чемпиона Мира по Версии Бойцовского Клуба', lo: 60, hi: 69.8, semi: 12, pro: 4, coins: 2500, min: 1800, who: 'алмаз' }   // мастера (рейтинг 2100+, сила 70+) — только в профессиональных лигах
+  { n: 'Пояс Элитного Дивизиона', lo: 50, hi: 59.9, semi: 10, pro: 0, coins: 1000, min: 1500, who: 'золото и платина' },
+  { n: 'Пояс Первого Дивизиона', lo: 55, hi: 62.5, semi: 10, pro: 2, coins: 2200, min: 1650, who: 'платина и неуверенный алмаз' },
+  { n: 'Пояс Абсолютного Чемпиона Мира по Версии Бойцовского Клуба', lo: 60, hi: 69.8, semi: 12, pro: 4, coins: 4500, min: 1800, who: 'алмаз' }   // мастера (рейтинг 2100+, сила 70+) — только в профессиональных лигах
 ];
 const CLUB_SEMI_TB = 1, CLUB_PRO_TB = 2;
 const clubP = B => Math.round((B.lo + Math.random() * (B.hi - B.lo)) * 10) / 10;
@@ -2486,7 +2486,7 @@ function beltFighter(e) {
   return Object.assign(withMeta(fighter(e.name, e.p, e.rating, false, e.abil, e.face), e.country, null), { kit: npcKit('semi') });
 }
 const holderEntry = k => { const b = G.belts[k]; return b.h != null ? { h: b.h } : b; };
-function beltWeek() {   // конец недели: чемпион каждого пояса обязан защищать титул
+function beltWeek() { payClub68();   // конец недели: чемпион каждого пояса обязан защищать титул
   ensureBelts(); G.tq = [];
   const ch = G.beltChal || [];
   for (let k = 0; k < 3; k++) {
@@ -2958,7 +2958,7 @@ function lgDraftEU(L) {
   const taken = new Set(pool.map(o => (o.f ? o.f.name : G.players[o.h].nick).toLowerCase()));
   while (pool.length < n) { const f = euFiller(taken, cfg.fill, r); pool.push({ f, rating: f.rating }); }
   pool.sort((a, b) => b.rating - a.rating || Math.random() - 0.5);
-  const picked = pool.slice(0, n); draftApplyPicks(r, picked, humans);
+  const picked = window.Expedition.draftOrder(pool,n); draftApplyPicks(r, picked, humans);
   const pro = allRegionTeams(r).slice(0, cfg.pro).map((t, i) => ({ name: t[0], logo: t[1], bonus: teamBonus(i, cfg.pro, r), city: null }));
   const semi = draftTeams(r).filter(t => t.semi).map(t => ({ name: t.name, logo: t.logo, bonus: 0, city: null, semi: true }));
   L.teams = pro.concat(semi).map((T, i) => Object.assign(T, { h: picked[i].h != null ? picked[i].h : null, f: picked[i].f || null }));   // сильная команда берёт сильнейшего
@@ -3028,7 +3028,7 @@ function lgDraft(L) {
   const pool = lgPool(r).slice(0, 20 - Math.min(humans.length, 8)).map(f => ({ f, rating: f.rating }))
     .concat(humans.map(o => ({ h: o.h, rating: o.H.rating })));
   pool.sort((a, b) => b.rating - a.rating || Math.random() - 0.5);
-  const picked = pool.slice(0, n); draftApplyPicks(r, picked, humans);
+  const picked = window.Expedition.draftOrder(pool,n); draftApplyPicks(r, picked, humans);
   const teams = regionTeams(r);
   L.teams = teams.map((t, i) => ({ name: t[0], logo: t[1], bonus: teamBonus(i, allRegionTeams(r).length, r), city: t[3] || null, h: picked[i].h != null ? picked[i].h : null, f: picked[i].f || null }));   // сильная команда берёт сильнейшего
   for (const o of humans) {
@@ -3263,7 +3263,19 @@ function wfFinish(L) {
   G.wfPrev = L; G.wf = null;   // сетка прошлого чемпионата мира — смотреть в Бюро
   startNewSeason();
 }
-function startNewSeason() {   // перерыв BREAK_WEEKS недель и драфт нового сезона у всех лиг сразу
+function payClub68(){
+ for(const H of G.players){
+  for(const c of [H.club68,...Object.values(H.teamContracts68||{})]){
+   if(!c||c.season!==seasonNo()||c.paid>=G.week)continue;
+   c.paid=G.week;
+   const got=earn(H,250);logTo(H,c.team+' · недельный оклад +'+got+' крипты');
+  }
+ }
+}
+function startNewSeason() {
+  payClub68();
+  for(const h of G.players){delete h.club68;delete h.teamContracts68;}
+   // перерыв BREAK_WEEKS недель и драфт нового сезона у всех лиг сразу
   G.leagues.forEach((L, r) => { G.leagues[r] = Object.assign(newSeason(r, G.week + 1, L, BREAK_WEEKS), { past: L.past, prevWorlds: (L.worlds || []).map(i => lgTeamName(L, i)) }); });
   G.wcPool = {};
 }
@@ -3402,6 +3414,10 @@ function lgAfterGame(L, m) {
   const done = m.done; lgRec(L, m);
   if (done) for (const i of [m.a, m.b]) if (lgHum(L, i)) {
     const H = G.players[L.teams[i].h], wa = m.g.filter(x => x === m.a).length;
+    if(!L.team&&H.club68?.season===seasonNo()&&!(m.fees68||[]).includes(i)){
+      (m.fees68??=[]).push(i);
+      logTo(H,H.club68.team+' · участие в матче +'+earn(H,100)+' крипты');
+    }
     if (m.w === i) earn(H, L.wf ? WF_GAME : L.wc ? WC_GAME : LG_COINS.win);   // победа в серии: лига 50, Wild Card 100, чемпионат мира 400
     histTo(H, L.title ? H.region : L.r, `${L.title || LSHORT[L.r]} · ${lgTeamName(L, m.a)} ${wa}:${m.g.length - wa} ${lgTeamName(L, m.b)}`);
   }
@@ -3410,7 +3426,7 @@ function lgAfterGame(L, m) {
 }
 
 // ---------- командные режимы 2на2 / 3на3: матч — серия игр, игра — «все против всех» по очереди: победитель остаётся, каждый бой с полного ХП ----------
-const TL_SIZES = [2, 3], TL_N = 100, TL_GAME = 150, TL_PRIZE = { 1: 3000, 2: 1500, 3: 800, 5: 400 }, TL_SW = 5;
+const TL_SIZES = [2, 3], TL_N = 100, TL_GAME = 150, TL_PRIZE = { 1: 4500, 2: 2400, 3: 1400, 5: 700 }, TL_SW = 5;
 const TL_COL = ['#7C8496', '#3B82F6', '#EF4444', '#22C55E', '#EAB308', '#A855F7'];
 const TL_SCH = { K: 0, SW: 3, PI: 5, QF: 6, SF: 7, F: 8 };   // недели этапов от старта
 const TL_STAGE = { K1: 'Этап 1 · отбор · 100 → 50', K2: 'Этап 1 · отбор · 50 → 25', PI: 'Плей-ин', QF: 'Четвертьфинал', SF: 'Полуфинал', F: 'Финал' };
@@ -3554,11 +3570,17 @@ function tlBuild(L) {
   const pros = [0, 1, 2, 3, 4].flatMap(r => lgPool(r).slice(0, proCount(r))), minP = Math.min(...pros.map(f => f.p));
   const taken = takenSet(pros.map(f => f.name), G.players.map(H => H.nick)), need = TL_N * z - L.reg.length - pros.length;
   const rnds = [...Array(Math.max(0, need))].map(() => genSpectre(null, taken, Math.round((minP - 1 - Math.random() * 3) * 10) / 10));   // рандомы — чуть слабее самого слабого профи
-  const bots = shuffle(pros.concat(rnds).map(f => ({ f })));
+  const botPool68=pros.concat(rnds).map(f=>({f,rating:f.rating??f.p*30}));
+  const bots=window.Expedition.draftOrder(botPool68,botPool68.length).reverse();
   const orgs = tlOrgs().slice(0, TL_N);
   L.teams = orgs.map(o => ({ name: o.name, logo: o.logo, pro: o.pro, mem: [] }));
-  const slots = shuffle([...Array(TL_N).keys()]);
-  units.forEach(u => { const t = slots.find(i => L.teams[i].mem.length + u.length <= z); u.forEach(h => L.teams[t].mem.push({ h })); });
+  const slots = [...Array(TL_N).keys()];
+  units.sort((a,b)=>Math.max(...b.map(i=>G.players[i].rating))-Math.max(...a.map(i=>G.players[i].rating)));
+  const rankSlots68=botPool68.map(x=>x.rating).sort((a,b)=>b-a);
+  units.forEach(u => { const rank=Math.max(...u.map(i=>G.players[i].rating));
+   const target=Math.min(TL_N-1,Math.floor(rankSlots68.filter(x=>x>rank).length/z));
+   const fits=i=>L.teams[i].mem.length+u.length<=z;
+   const t=slots.find(i=>i>=target&&fits(i))??slots.slice().reverse().find(fits); u.forEach(h => L.teams[t].mem.push({ h })); });
   L.teams.forEach(T => { while (T.mem.length < z) T.mem.push(bots.pop()); });
   const proN = orgs.filter(o => o.pro != null).length, semiOrd = [...Array(TL_N - proN).keys()].map(k => k + proN).sort((a, b) => tmRating(L, b) - tmRating(L, a));
   L.dorder = [...Array(proN).keys()].concat(semiOrd);
@@ -3568,7 +3590,7 @@ function tlBuild(L) {
 }
 function tlOfferAns(L, yes) {
   const i = L.offerQ[0], T = L.teams[i], hs = T.mem.filter(x => x.h != null).map(x => x.h);
-  if (yes) { L.offerQ.shift(); hs.forEach(h => { logTo(G.players[h], `Лига ${L.size}на${L.size}: ты подписал контракт с командой ${T.name} на этот турнир.`); histTo(G.players[h], G.players[h].region, `Лига ${L.size}на${L.size}: команда ${T.name}`); }); }
+  if (yes) { L.offerQ.shift(); hs.forEach(h => { (G.players[h].teamContracts68??={})[L.size]={season:seasonNo(),team:T.name,paid:G.week-1};logTo(G.players[h], `Лига ${L.size}на${L.size}: ты подписал контракт с командой ${T.name} до конца сезона. Оклад 250 в неделю и 100 за матч.`); histTo(G.players[h], G.players[h].region, `Лига ${L.size}на${L.size}: команда ${T.name}`); }); }
   else {   // отказ — следующая команда драфта без игроков; если таких нет — своя команда
     const pos = L.dorder.indexOf(i), j = L.dorder.slice(pos + 1).find(k => !tmHum(L, k));
     if (j == null) { L.offerQ.shift(); const ot = ownTeam(G.players[hs[0]]); T.name = ot ? ot.name : 'Команда ' + G.players[hs[0]].nick; T.logo = ot ? ot.logo : genLogo(hs[0]); hs.forEach(h => logTo(G.players[h], `Лига ${L.size}на${L.size}: ты отказался от всех контрактов и играешь за свою команду.`)); }
@@ -3618,6 +3640,9 @@ function tlAfterMatch(L, m) {
   G.lpeek = null;
   if (m.done) for (const i of [m.a, m.b]) for (const x of L.teams[i].mem) if (x.h != null) {
     const H = G.players[x.h], wa = m.g.filter(y => y === m.a).length;
+    if(H.teamContracts68?.[L.size]?.season===seasonNo()&&!(m.fees68||[]).includes(x.h)){
+      (m.fees68??=[]).push(x.h);logTo(H,L.title+' · участие в матче +'+earn(H,100)+' крипты');
+    }
     if (m.w === i) earn(H, TL_GAME);
     histTo(H, H.region, `${L.title} · ${tmName(L, m.a)} ${wa}:${m.g.length - wa} ${tmName(L, m.b)}`);
   }
@@ -4077,7 +4102,7 @@ function prizeRulesHtml(R) {   // таблица призовых для пра�
 function payPrize(R, x, H, place) {
   if (!PRIZE_PART[place] || place === 'QF') return 'Призовые получают только 1–4 места.';
   const base = Math.max(5, Math.round(prizeBase(R) * PRIZE_PART[place]));
-  const pro = H.league != null, team = !pro && (x.team != null || R.kind === 'contract');
+  const pro = H.league != null || !!H.club68, team = !pro && (x.team != null || R.kind === 'contract');
   const extra = Math.round(base * (pro ? PRO_BONUS : team ? TEAM_BONUS : 0));
   const got = earn(H, base + extra), med = got - base - extra;
   return `Призовые: +${got} крипты${med ? ` (медийность +${med})` : ''}${extra ? ` (в т.ч. +${extra} — бонус ${pro ? 'профессиональной' : ''} команды)`.replace('бонус  команды', 'бонус команды') : ''}.`;
@@ -4100,7 +4125,9 @@ function semiTick(H) {   // начало недели героя: истёк л�
   logTo(H, d); H.notice = { t: 'Контракт расторгнут', d, team: c.team };
 }
 function proSigned(H, r, team) {   // драфт: профессиональная команда, бонус за подписание, полупро-контракт отменяется
+  H.club68={team,season:seasonNo(),paid:G.week};
   earn(H, SIGN_COINS);
+  logTo(H,'Контракт до конца сезона · 250 в неделю и 100 за каждый матч лиги плюс премии за победу.');
   if (H.semi) { logTo(H, `Контракт с ${SEMI_TEAMS[H.semi.team]} расторгнут: ты перешёл в профессиональную команду.`); H.semi = null; }
   H.offer = null;
   logTo(H, `Бонус за подписание контракта с ${team}: +${SIGN_COINS} крипты. Пока идёт сезон, все призовые +70%.`);
@@ -5498,6 +5525,7 @@ function lgCardHtml(r) {
   ensureLeagues();
   const L = G.leagues[r], hi = heroIdx(S);
   let h = `<div class="card"><h3><span class="ph-image tlogo">□</span> Лига ${LSHORT[r]}</h3><div class="dim">${lgStatus(L)}</div>`;
+  if(S.club68)h+='<div class="gold">'+esc(S.club68.team)+' · контракт до конца сезона '+S.club68.season+' · 250 в неделю · 100 за матч</div>';
   if (L.past) h += `<div class="dim" style="margin-top:4px">Прошлый сезон: чемпион ${esc(L.past.champ)} (${esc(L.past.team)}).</div>`;
   if (L.phase === 'draft') {
     if (S.league != null) h += `<div class="dim" style="margin-top:8px">Ты уже играешь в лиге ${LSHORT[S.league]}.</div>`;
@@ -5890,8 +5918,8 @@ render();
 
 // Spectr2 caches only the application shell.
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('sw.js?v=8.67', {updateViaCache:'none'}).catch(() => {});
+  navigator.serviceWorker.register('sw.js?v=8.68', {updateViaCache:'none'}).catch(() => {});
 }
-</script><script src="expedition/world.js?v=8.51"></script><script src="expedition/tournaments.js?v=8.12"></script><script src="expedition/portraits.js?v=8.41"></script><script src="expedition/engine.js?v=8.67"></script><script src="expedition/visuals.js?v=8.67"></script>
-<script src="expedition/ui.js?v=8.67"></script></body></html>
+</script><script src="expedition/world.js?v=8.51"></script><script src="expedition/tournaments.js?v=8.68"></script><script src="expedition/portraits.js?v=8.41"></script><script src="expedition/engine.js?v=8.68"></script><script src="expedition/visuals.js?v=8.68"></script>
+<script src="expedition/ui.js?v=8.68"></script></body></html>
 
