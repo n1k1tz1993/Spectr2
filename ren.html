@@ -1,0 +1,49 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Рэн • Регалия</title>
+<style>
+@font-face{font-family:R;src:url(expedition/assets/fonts/RussoOne-Regular.ttf)}
+*{box-sizing:border-box}body{margin:0;background:#070c16;color:#eaf6ff;font:15px system-ui}main{max-width:1080px;padding:18px;margin:auto}header,.row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+a,button,select{cursor:pointer;color:inherit;background:#162337;border:1px solid #334964;border-radius:9px;padding:10px;font:14px R,system-ui;text-decoration:none}
+button.active,a{background:#54f7d1;color:#041a22}strong,h1,h2{font:20px R,system-ui;margin:0}strong,small{color:#52efd4}small{font:12px R,system-ui;letter-spacing:1px}h1{font-size:38px;margin-top:3px}
+section{display:grid;grid-template-columns:1.55fr 1fr;gap:14px;margin:17px 0}
+.panel,aside{background:#101a29;border:1px solid #243952;border-radius:18px;padding:16px}
+canvas{display:block;width:100%;margin:auto;background:radial-gradient(#294256,#0c1726 72%);border-radius:12px}
+input{width:100%;accent-color:#54f7d1;margin:15px 0}article{display:flex;gap:14px;align-items:center}img{border-radius:14px;width:33%}
+p{line-height:1.45;color:#bfd0df;margin:13px 0 0}b{color:#fff}nav{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}nav button{display:flex;align-items:center;justify-content:space-between;text-align:left}nav span{opacity:.64;font-size:12px}
+@media(max-width:740px){section{display:flex;flex-direction:column}aside{order:2}nav{grid-template-columns:1fr 1fr}main{padding:10px}.panel{padding:9px}button,select{font-size:12px;padding:9px}#tools{gap:4px}aside{display:none}aside.mobile{display:block}header strong{font-size:16px}}
+</style>
+<main><header><strong>SPECTRE / РЭН</strong><a href="arena.html?v=0.3">На полигон →</a></header>
+<section><div class="panel"><div class="row"><h2 id="title"></h2><small id="number"></small></div>
+<canvas width="840" height="560"></canvas>
+<input type="range" min="1" value="1" aria-label="Кадр">
+<div class="row" id="tools"><button id="play">Пауза</button><button id="turn">Поворот ↻</button>
+<select aria-label="Скорость"><option value=".25">×0.25</option><option value=".5" selected>×0.5</option><option value="1">×1</option></select><button id="next">Кадр +</button></div></div>
+<aside><article><img src="ren.webp" alt="Рэн"><div><small>СПЕКТР / 01</small><h1>Рэн</h1>Регалия · Импульс</div></article>
+<p><b>Волна · 30 Ци</b><br>Отбрасывает врагов вокруг, наносит 40 урона и гасит снаряды. Откат 2,8 с.</p>
+<p><b>Луч · 40 Ци</b><br>Пробивает всех противников на линии и наносит каждому 64 урона. Откат 3,6 с.</p>
+<p><b>Резонанс · пассивный</b><br>Если третий удар серии попадает в цель, Рэн возвращает 4 HP и 15 Ци один раз за взмах.</p>
+<p>Рывок и атака доступны всегда. Рывок прерывает замах.</p></aside></section>
+<nav></nav></main>
+<script src="ren.js?v=3"></script><script>
+const get=s=>document.querySelector(s),c=get('canvas').getContext('2d'),bar=get('input');
+let clip='cut1',time=0,last=0,play=true,a=Math.PI/4;
+if(matchMedia('(max-width:740px)').matches){const bio=get('aside');bio.className='mobile';get('main').append(bio)}
+function toggle(b){play=b;get('#play').textContent=b?'Пауза':'Играть'}
+function select(k){clip=k;time=0;toggle(true);bar.max=Ren.clips[k][1];get('#title').textContent=Ren.clips[k][0];for(let b of get('nav').children)b.classList.toggle('active',b.dataset.k===k)}
+for(let [k,[name,n]] of Object.entries(Ren.clips)){
+ let b=document.createElement('button');b.innerHTML=name+' <span>'+n+'</span>';b.dataset.k=k;b.onclick=()=>select(k);get('nav').append(b)
+}
+select(clip);
+get('#play').onclick=()=>toggle(!play);get('#turn').onclick=()=>a+=Math.PI/4;
+function seek(i){toggle(false);time=(i+.01)/Number(bar.max)}
+bar.oninput=()=>seek(+bar.value-1);get('#next').onclick=()=>seek(+bar.value%Number(bar.max));
+function frame(now){
+ const [,n,d]=Ren.clips[clip];if(play)time=(time+Math.min(.06,(now-last)/1000)*get('select').value/d)%1;last=now;
+ c.clearRect(0,0,840,560);c.save();c.translate(420,285);
+ for(let r of [112,160,262]){c.beginPath();c.ellipse(0,93,r,r*.49,0,0,Math.PI*2);c.strokeStyle='#58d9dc44';c.lineWidth=2;c.stroke()}
+ c.beginPath();c.ellipse(0,94,85,28,0,0,Math.PI*2);c.fillStyle='#06112799';c.fill();
+ Ren.draw(c,clip,time,a,2.45);c.restore();
+ bar.value=1+Math.floor(time*n);get('#number').textContent=bar.value+' / '+n+' · '+Math.round(d*1000)+' мс';
+ requestAnimationFrame(frame)
+}requestAnimationFrame(frame)
+</script></html>

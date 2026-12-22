@@ -41,21 +41,31 @@ body.controller #actions,body.controller #stick{display:none}
 .compact #dash{bottom:39%;left:12%}
 .compact #pulse{right:12%}
 .compact #stick{width:calc(var(--u)*1.54)}
+#beam{--c:#ffcc72;left:1%;top:2%}
+#actions{height:calc(var(--u)*2.55);width:calc(var(--u)*2.5)}
+#pulse{right:4%}#dash{bottom:8%}
+#stage.compact #actions{width:calc(var(--u)*1.32);height:calc(var(--u)*4.65)}
+.compact #beam{left:12%;top:0}.compact #pulse{top:24%}.compact #dash{bottom:31%}
+#stats{position:relative;padding-left:44px}
+#stats img{position:absolute;left:0;top:0;height:37px;width:37px;border:1px solid #45ffdc;border-radius:8px}
+#pass{font:11px system-ui;color:#89ffe1;position:absolute;top:100%;margin-top:2px;white-space:nowrap}
+#card a{display:block;color:var(--a);margin:10px auto;font:14px system-ui}
+@media(max-height:500px),(max-width:500px){#pass{font-size:9px}#hint{font-size:9px}#stats{width:30%}}
 </style>
 <div id="stage"><canvas></canvas><main><header>
-<div id="stats"><b id="hp"></b>SPECTRE<div class="meter"><i id="life"></i></div><div class="meter" style="height:5px"><i id="qi"></i></div></div>
+<div id="stats"><img src="ren.webp" alt=""><b id="hp"></b>РЭН<div id="pass">Резонанс</div><div class="meter"><i id="life"></i></div><div class="meter" style="height:5px"><i id="qi"></i></div></div>
 <div id="score"><span id="wave"></span><small id="count"></small></div>
 <nav><button id="sound" aria-label="Звук">♪</button><button id="full" aria-label="Полный экран">⛶</button><button id="pause" aria-label="Пауза">Ⅱ</button></nav>
 </header>
 <div id="stick"><div id="nub"></div></div>
-<div id="actions">
+<div id="actions"><button class="act" id="beam"><svg viewBox="0 0 32 32"><path d="M2 23 30 1 11 30 11 20Z"/></svg><span>Луч</span></button>
 <button class="act" id="dash"><svg viewBox="0 0 32 32"><path d="M1 6h7l9 10-9 10H1l9-10zm12 0h7l9 10-9 10h-7l9-10z"/></svg><span>Рывок</span></button>
 <button class="act" id="pulse"><svg viewBox="0 0 32 32"><path d="M16 0 20 12 32 16 20 20 16 32 12 20 0 16 12 12Z"/><circle cx="16" cy="16" r="12" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Волна</span></button>
 <button class="act" id="hit"><svg viewBox="0 0 32 32"><path d="M29 2 27 10 14 23 10 19 23 6ZM6 16 16 26 13 29 10 26 5 31 1 27 6 22 3 19Z"/></svg><span>Удар</span></button>
 </div>
-<div id="hint"></div><section id="card" hidden><small>ПОЛИГОН / 01</small><h1></h1><p></p><button id="go"></button></section>
+<div id="hint"></div><section id="card" hidden><small>ПОЛИГОН / 01</small><h1></h1><p></p><a href="ren.html" target="_blank" rel="noopener">Рэн · движения и способности ↗</a><button id="go"></button></section>
 </main></div>
-<script>
+<script src="ren.js?v=3"></script><script>
 'use strict';
 const $=s=>document.querySelector(s),cv=$('canvas'),c=cv.getContext('2d'),floor=document.createElement('canvas'),g=floor.getContext('2d');
 const aqua='#52ffdf',red='#ff5369',gold='#ffb351',purple='#bf97ff',pi=Math.PI,tau=2*pi;
@@ -107,8 +117,8 @@ function suspend(){clear();if(mode==='play')modal('pause')}
 addEventListener('blur',suspend);document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()});
 addEventListener('keydown',e=>{if(e.repeat)return;let k=e.code;if(['Space','Enter','Escape','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(k))e.preventDefault();
  if(['Escape','Enter','KeyP'].includes(k)){resume();return}
- if(!/^(Key[WASDJKL]|Arrow.*|Space|ShiftLeft)$/.test(k))return;
- begin();keys.add(k);if(k==='Space'||k==='ShiftLeft'||k==='KeyK')queued.dash=true;if(k==='KeyL')queued.pulse=true;if(k==='KeyJ')queued.hit=true});
+ if(!/^(Key[WASDJKLI]|Arrow.*|Space|ShiftLeft)$/.test(k))return;
+ begin();keys.add(k);if(k==='Space'||k==='ShiftLeft'||k==='KeyK')queued.dash=true;if(k==='KeyI')queued.beam=true;if(k==='KeyL')queued.pulse=true;if(k==='KeyJ')queued.hit=true});
 addEventListener('keyup',e=>keys.delete(e.code));
 function move(e){if(e.pointerId!==joy)return;let r=$('#stick').getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2,m=r.width*.33,d=Math.max(m,Math.hypot(x,y));jx=(turned?y:x)/d;jy=(turned?-x:y)/d;$('#nub').style.transform='translate('+jx*m+'px,'+jy*m+'px)'}
 addEventListener('pointerdown',e=>{
@@ -131,7 +141,7 @@ function input(){
  ax=ay=0;
  if(gp){let [x=0,y=0,u=0,v=0]=gp.axes;if(Math.hypot(x,y)>.2){mx=x;my=y}if(Math.hypot(u,v)>.35){ax=u;ay=v}
  if(press(9)||press(0)&&!['ready','play'].includes(mode))resume();
- else if(mode==='ready'||mode==='play'){if(press(0))queued.dash=true;if(press(3))queued.pulse=true;if(press(2))queued.hit=true;if(mx||my||b[2]||b[7]||b[0]||b[3])begin()}}
+ else if(mode==='ready'||mode==='play'){if(press(0))queued.dash=true;if(press(5))queued.beam=true;if(press(3))queued.pulse=true;if(press(2))queued.hit=true;if(mx||my||b[2]||b[7]||b[0]||b[3]||b[5])begin()}}
  prev=b;let m=Math.max(1,Math.hypot(mx,my));mx/=m;my/=m;
  attack=keys.has('KeyJ')||[...holds.values()].includes('hit')||b[2]||b[7]||false;
 }
@@ -145,7 +155,7 @@ function spawn(){
   f.cd=.55+i*.19;f.a=angle(f,p);enemies.push(f)
  }
 }
-function reset(){clear();p=fighter(w/2,h/2,'p',100,aqua);Object.assign(p,{qi:100,dash:0,dc:0,pc:0,inv:0,seq:0,rest:0});enemies=[];fx=[];shots=[];time=score=round=shake=freeze=0;spawn();mode='ready'}
+function reset(){clear();p=fighter(w/2,h/2,'p',100,aqua);Object.assign(p,{qi:100,bc:0,proc:0,down:0,cast:0,dead:0,dash:0,dc:0,pc:0,inv:0,seq:0,rest:0});enemies=[];fx=[];shots=[];time=score=round=shake=freeze=0;spawn();mode='ready'}
 reset();
 function effect(f,type,color,dur,r,a=0,vx=0,vy=0){fx.push({x:f.x,y:f.y,type,color,dur,t:dur,r,a,vx,vy})}
 function sparks(f,col,n=8){for(let i=0;i<n;i++){let a=Math.random()*tau,s=80+Math.random()*180;effect(f,'spark',col,.1+Math.random()*.15,2,a,s*Math.cos(a),s*Math.sin(a))}}
@@ -158,35 +168,65 @@ function constrain(f){
 function damage(f,n,a,k){
  if(f.hp<=0||f===p&&p.inv>0)return;
  f.hp=Math.max(0,f.hp-n);f.flash=.1;f.vx=Math.cos(a)*k;f.vy=Math.sin(a)*k;sparks(f,f.color);tone(f===p?95:230);
- if(f===p){p.inv=.56;shake=6;if(!p.hp)modal('lost')}
+ if(f===p){p.inv=.56;shake=6;if(!p.hp){p.dead=.58;clear()}else if(n===21){p.down=.44;p.firing=false;p.pending=null;p.cast=0;p.swing=0}}
  else {p.qi=Math.min(100,p.qi+6);shake=Math.max(shake,2);freeze=.023;
  if(!f.hp){score++;sparks(f,f.color,18);effect(f,'ring',f.color,.24,54);tone(460)}}
 }
+function strike(){
+ const {id,a}=p.pending;p.pending=null;
+ const heavy=id==='cut3',range=heavy?111:95;
+ effect(p,'slash',heavy?'#fff':aqua,.17,range-9,a);tone(heavy?300:440,.055,.022);
+ let landed=false;
+ for(const f of enemies)if(f.hp&&dist(p,f)<range&&Math.cos(angle(p,f)-a)>(heavy?-.38:.18)){
+  damage(f,heavy?36:20,a,heavy?290:65);landed=true
+ }
+ if(heavy&&landed){
+  p.qi=Math.min(100,p.qi+15);p.hp=Math.min(100,p.hp+4);p.proc=.55;
+  effect(p,'ring',aqua,.28,44);tone(880,.12)
+ }
+}
+function release(){
+ if(p.skill==='pulse'){
+  effect(p,'ring',purple,.32,151);tone(720,.28);shake=4;
+  for(const f of enemies)if(dist(p,f)<151)damage(f,40,angle(p,f),440);
+  shots=shots.filter(s=>dist(p,s)>151)
+ }else{
+  const a=p.swingA;effect(p,'beam',gold,.22,480,a);tone(960,.23);shake=3;
+  for(const f of enemies){
+   const d=dist(p,f),theta=angle(p,f)-a,x=d*Math.cos(theta);
+   if(x>=0&&x<=480&&Math.abs(d*Math.sin(theta))<=29)damage(f,64,a,100)
+  }
+ }
+}
 function tick(dt){
+ if(p.dead>0){p.dead-=dt;if(p.dead<=0)modal('lost');return}
  if(freeze>0){freeze-=dt;return}
  time+=dt;banner-=dt;shake*=.88;
  for(let f of [p,...enemies]){
   f.cd-=dt;f.flash-=dt;f.swing-=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=.88;f.vy*=.88;constrain(f)
  }
+ p.bc-=dt;p.down-=dt;p.proc-=dt;p.cast-=dt;
+ if(p.pending&&p.swing<=p.duration*.5)strike();
+ if(p.firing&&p.cast<=p.duration*.55){p.firing=false;if(p.down<=0)release()}
  p.inv-=dt;p.dc-=dt;p.pc-=dt;p.rest-=dt;p.dash-=dt;p.qi=Math.min(100,p.qi+dt*9);
  let moving=Math.hypot(mx,my)>.05,near=null;
  for(let f of enemies)if(!near||dist(p,f)<dist(p,near))near=f;
- if(p.dash<=0){
+ p.running=moving;
+ if(p.dash<=0&&p.down<=0){
   if(ax||ay)p.a=Math.atan2(ay,ax);else if(near)p.a=angle(p,near);else if(moving)p.a=Math.atan2(my,mx);
-  if(queued.dash&&p.dc<=0){p.dash=.145;p.inv=Math.max(.24,p.inv);p.dc=.78;p.dir=moving?Math.atan2(my,mx):p.a;tone(530,.14)}
+  if(queued.dash&&p.dc<=0){p.pending=null;p.cast=p.swing=0;p.firing=false;p.dash=.145;p.inv=Math.max(.24,p.inv);p.dc=.78;p.dir=moving?Math.atan2(my,mx):p.a;tone(530,.14)}
   else{
    p.x+=mx*238*dt;p.y+=my*238*dt;if(moving)p.walk+=dt*20;
-   if(queued.pulse&&p.pc<=0&&p.qi>=35){
-    p.qi-=35;p.pc=2.6;effect(p,'ring',purple,.32,151);tone(720,.28);shake=4;
-    for(let f of enemies)if(dist(p,f)<151)damage(f,43,angle(p,f),440);
-    shots=shots.filter(s=>dist(p,s)>151)
-   }
-   if((attack||queued.hit)&&p.cd<=0){
-    p.seq=p.rest<=0?1:p.seq%3+1;p.rest=.6;let heavy=p.seq===3;
-    p.cd=heavy?.34:.205;p.swing=.15;p.swingA=p.a;
-    if(near&&dist(p,near)>48&&dist(p,near)<115)moveBy(p,p.a,10);
-    effect(p,'slash',heavy?'#fff':aqua,.17,heavy?102:86,p.a);tone(heavy?300:440,.055,.022);
-    for(let f of enemies)if(dist(p,f)<(heavy?111:95)&&Math.cos(angle(p,f)-p.a)>(heavy?-.38:.18))damage(f,heavy?38:21,p.a,heavy?290:65)
+   const beam=queued.beam&&p.bc<=0&&p.qi>=40;
+   if(p.cast<=0&&(beam||(queued.pulse&&p.pc<=0&&p.qi>=30))){
+    p.pending=null;p.skill=beam?'beam':'pulse';p.swing=0;p.firing=true;p.swingA=p.a;
+    p.duration=p.cast=Ren.clips[p.skill][2];p.qi-=beam?40:30;
+    if(beam)p.bc=3.6;else p.pc=2.8
+   }else if((attack||queued.hit)&&p.cast<=0&&p.cd<=0){
+    p.seq=p.rest<=0?1:p.seq%3+1;p.rest=.68;
+    const id='cut'+p.seq;p.pending={id,a:p.a};
+    p.duration=p.cd=p.swing=Ren.clips[id][2];p.swingA=p.a;
+    if(near&&dist(p,near)>48&&dist(p,near)<115)moveBy(p,p.a,10)
    }
   }
  }
@@ -241,6 +281,17 @@ function drawFighter(f){
  c.save();c.translate(f.x,f.y);const size=1.10*(boss?1.48:1);c.scale(size,size);
  c.save();c.scale(1,.4);circ(c,0,22,18,'#03051099');c.restore();
  if(me){circ(c,0,0,21,p.inv>0?'white':aqua+'aa',1.8);circ(c,0,0,24,aqua,4,p.a-.21,p.a+.21)}
+ if(me){
+  let id=p.running?'run':'idle',t=p.running?(p.walk/8.4)%1:((mode==='ready'?performance.now()/1000:time)/1.12)%1,a=p.a;
+  if(!p.hp){id='death';t=1-Math.max(0,p.dead)/.58}
+  else if(p.down>0){id=p.down>.22?'fall':'rise';t=1-(p.down>.22?p.down-.22:p.down)/.22}
+  else if(p.dash>0){id='dash';t=1-p.dash/.145;a=p.dir}
+  else if(p.cast>0){id=p.skill;t=1-p.cast/p.duration;a=p.swingA}
+  else if(p.swing>0){id='cut'+p.seq;t=1-p.swing/p.duration;a=p.swingA}
+  else if(p.inv>.41&&p.flash>-.05){id='hit';t=1-(p.inv-.41)/.15}
+  if(p.proc>0)circ(c,0,0,26,aqua,2);
+  Ren.draw(c,id,t,a,.425);c.restore();return
+ }
  c.lineCap='round';c.scale(dir,1);
  function limb(x,y,u,v,col,b){line(c,x,y,u,v,'#060b17',b+3);line(c,x,y,u,v,col,b)}
  limb(0,2,-7+step,14,color,4);limb(0,2,7-step,14,color,4);
@@ -261,6 +312,10 @@ function draw(){
  for(let f of fx){
   let k=f.t/f.dur;c.globalAlpha=k;
   if(f.type==='spark')line(c,f.x,f.y,f.x-f.vx*.035,f.y-f.vy*.035,f.color,2.5);
+  if(f.type==='beam'){
+   const x=f.x+f.r*Math.cos(f.a),y=f.y+f.r*Math.sin(f.a);
+   line(c,f.x,f.y,x,y,gold+'66',45*k);line(c,f.x,f.y,x,y,gold,16*k);line(c,f.x,f.y,x,y,'white',6*k)
+  }
   if(f.type==='ring')circ(c,f.x,f.y,f.r*(1-k*k),f.color,3+9*k);
   if(f.type==='ghost'){c.globalAlpha=k*.32;circ(c,f.x,f.y,13,aqua)}
   if(f.type==='slash'){let r=f.r*(1-k*.42);circ(c,f.x,f.y,r,f.color,12*k,f.a-1.25,f.a+1.25);circ(c,f.x,f.y,r+5,'white',2,f.a-1,f.a+1)}
@@ -276,9 +331,11 @@ function put(sel,t){let el=$(sel);if(el.textContent!==t)el.textContent=t}
 function hud(){
  put('#wave','ВОЛНА  '+round+' / 5');put('#count','Побед '+score+'  ·  '+Math.floor(time/60)+':'+String(Math.floor(time%60)).padStart(2,'0'));
  put('#hp',String(p.hp));$('#life').style.width=p.hp+'%';$('#qi').style.width=p.qi+'%';
- put('#hint',pad?'LS  Ход   ·   X  Удар   ·   A  Рывок   ·   Y  Волна':touch?'Удерживай удар для серии':'WASD  Ход   ·   J  Удар   ·   Пробел  Рывок   ·   L  Волна');
- $('#hit').classList.toggle('on',attack);$('#dash').classList.toggle('dim',p.dc>0);$('#pulse').classList.toggle('dim',p.pc>0||p.qi<35);
- put('#dash span',p.dc>0?p.dc.toFixed(1):'Рывок');put('#pulse span',p.pc>0?p.pc.toFixed(1):p.qi<35?'35 Ци':'Волна')
+ put('#hint',pad?'LS  Ход   ·   X  Удар   ·   A  Рывок   ·   Y  Волна · RB Луч':touch?'Удерживай удар для серии':'WASD  Ход   ·   J  Удар   ·   Пробел  Рывок   ·   L  Волна · I Луч');
+ $('#hit').classList.toggle('on',attack);$('#dash').classList.toggle('dim',p.dc>0);$('#pulse').classList.toggle('dim',p.pc>0||p.qi<30);
+ put('#pass',p.proc>0?'+4 HP · +15 Ци':'Резонанс · '+(p.rest>0?p.seq:0)+'/3');
+ $('#beam').classList.toggle('dim',p.bc>0||p.qi<40);put('#beam span',p.bc>0?p.bc.toFixed(1):p.qi<40?'40 Ци':'Луч');
+ put('#dash span',p.dc>0?p.dc.toFixed(1):'Рывок');put('#pulse span',p.pc>0?p.pc.toFixed(1):p.qi<30?'30 Ци':'Волна')
 }
 let last=performance.now(),acc=0;
 function frame(now){input();acc+=Math.min(.066,(now-last)/1000);last=now;
