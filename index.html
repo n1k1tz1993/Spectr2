@@ -10,7 +10,18 @@ addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.promptArena
  if(!html.endsWith('<!--offline-complete-038-->'))throw Error()
  try{
  const cache=await caches.open('spectre-arena-038')
- if(!await cache.match('./offline-038'))await cache.put('./offline-038',new Response(blob,{headers:{'Content-Type':'text/html;charset=utf-8'}}))
+ if(!await cache.match('./offline-038')){
+ const put=()=>cache.put('./offline-038',new Response(blob,{headers:{'Content-Type':'text/html;charset=utf-8'}}))
+ try{await put()}catch(err){
+ if(err.name!=='QuotaExceededError')throw err
+ for(const key of await caches.keys()){
+ if(!/^spectre-arena-0[23][0-9]$/.test(key)||Number(key.slice(-3))>=38)continue
+ const old=await caches.open(key)
+ await old.delete('./offline-'+key.slice(-3))
+ }
+ await put()
+ }
+ }
  }catch(err){console.warn('Offline storage',err.name,err.message)}
  html=html.replace("}catch{report27('Для игры без сети скачай HTML')}","}catch(e){report27('Без сети · '+e.name+' · '+e.message.slice(0,125)+' · скачай HTML')}").replace("register('./sw.js')","register('./sw.js?v=38',{updateViaCache:'none'})")
  document.open()
