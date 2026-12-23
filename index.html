@@ -7,15 +7,15 @@ addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.promptArena
 ;(async()=>{
  const run=async blob=>{
  let html=await blob.text()
- if(!html.endsWith('<!--offline-complete-038-->'))throw Error()
+ if(!html.endsWith('<!--offline-complete-039-->'))throw Error()
  try{
- const cache=await caches.open('spectre-arena-038')
- if(!await cache.match('./offline-038')){
- const put=()=>cache.put('./offline-038',new Response(blob,{headers:{'Content-Type':'text/html;charset=utf-8'}}))
+ const cache=await caches.open('spectre-arena-039')
+ if(!await cache.match('./offline-039')){
+ const put=()=>cache.put('./offline-039',new Response(blob,{headers:{'Content-Type':'text/html;charset=utf-8'}}))
  try{await put()}catch(err){
  if(err.name!=='QuotaExceededError')throw err
  for(const key of await caches.keys()){
- if(!/^spectre-arena-0[23][0-9]$/.test(key)||Number(key.slice(-3))>=38)continue
+ if(!/^spectre-arena-0[23][0-9]$/.test(key)||Number(key.slice(-3))>=39)continue
  const old=await caches.open(key)
  await old.delete('./offline-'+key.slice(-3))
  }
@@ -23,23 +23,23 @@ addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.promptArena
  }
  }
  }catch(err){console.warn('Offline storage',err.name,err.message)}
- html=html.replace("}catch{report27('Для игры без сети скачай HTML')}","}catch(e){report27('Без сети · '+e.name+' · '+e.message.slice(0,125)+' · скачай HTML')}").replace("register('./sw.js')","register('./sw.js?v=38',{updateViaCache:'none'})")
+ html=html.replace("}catch{report27('Для игры без сети скачай HTML')}","}catch(e){report27('Без сети · '+e.name+' · '+e.message.slice(0,125)+' · скачай HTML')}").replace("register('./sw.js')","register('./sw.js?v=39',{updateViaCache:'none'})")
  document.open()
  window.arenaBundle36=blob
  document.write(html)
  document.close()
  }
  try{
- if(navigator.serviceWorker)navigator.serviceWorker.register('./sw.js?v=38',{updateViaCache:'none'}).catch(()=>{})
- let cache;try{cache=await caches.open('spectre-arena-038')}catch{}
- const hit=await cache?.match('./offline-038')
+ if(navigator.serviceWorker)navigator.serviceWorker.register('./sw.js?v=39',{updateViaCache:'none'}).catch(()=>{})
+ let cache;try{cache=await caches.open('spectre-arena-039')}catch{}
+ const hit=await cache?.match('./offline-039')
  if(hit)return await run(await hit.blob())
  const parts=[],progress=document.querySelector('progress')
  let index=0
  async function worker(){
  while(index<18){
  const i=index++
- const response=await fetch('./arena38-'+String(i).padStart(2,'0')+'.bin')
+ const response=await fetch('./arena39-'+String(i).padStart(2,'0')+'.bin')
  if(!response.ok)throw Error()
  parts[i]=await response.blob()
  progress.value++
@@ -51,3 +51,4 @@ addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.promptArena
  }catch(e){document.querySelector('p').textContent='Загрузка прервалась. Проверь подключение и открой игру в актуальной версии браузера.';document.querySelector('button').hidden=false}
 })()
 </script></html>
+
