@@ -1,36 +1,10 @@
 {
-  "id": "./",
-  "name": "Spectre Arena",
-  "short_name": "Spectre Arena",
-  "lang": "ru",
-  "description": "Бои в реальном времени, турниры и карьера Спектра.",
-  "start_url": "./",
-  "scope": "./",
-  "display": "standalone",
-  "orientation": "landscape",
-  "background_color": "#0B1020",
-  "theme_color": "#0B1020",
-  "categories": [
-    "games"
-  ],
-  "icons": [
-    {
-      "src": "icon-192.png",
-      "sizes": "192x192",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icon-512.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "any"
-    },
-    {
-      "src": "icon-mask.png",
-      "sizes": "512x512",
-      "type": "image/png",
-      "purpose": "maskable"
-    }
-  ]
+ "id":"./","name":"Spectre Arena","short_name":"Spectre Arena","categories":["games"],"lang":"ru",
+ "start_url":"./","scope":"./","display":"standalone","orientation":"landscape",
+ "background_color":"#061425","theme_color":"#061425",
+ "icons":[
+  {"src":"icon-192.png","sizes":"192x192","type":"image/png"},
+  {"src":"icon-512.png","sizes":"512x512","type":"image/png"},
+  {"src":"icon-mask.png","sizes":"512x512","type":"image/png","purpose":"maskable"}
+ ]
 }

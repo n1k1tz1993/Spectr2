@@ -1,14 +1,36 @@
-<!doctype html>
-<html lang="ru"><head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Spectre Arena</title>
-<meta name="theme-color" content="#061425">
-<link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" href="./icon-192.png">
-<link rel="canonical" href="https://spectre-arena-n1k1tz.evergreencabin4.chatgpt.site/">
-<meta http-equiv="refresh" content="0;url=https://spectre-arena-n1k1tz.evergreencabin4.chatgpt.site/">
-<style>body{display:grid;place-items:center;min-height:100dvh;margin:0;background:#061425;color:white;font:18px system-ui}main{text-align:center}b{color:#51ffdb}a{display:inline-block;background:#51ffdb;color:#061425;padding:14px 28px;border-radius:12px;font-weight:bold;text-decoration:none}</style>
-</head><body><main><h1>SPECTRE <b>ARENA</b></h1>
-<a href="https://spectre-arena-n1k1tz.evergreencabin4.chatgpt.site/">Открыть игру</a></main>
-<script>location.replace("https://spectre-arena-n1k1tz.evergreencabin4.chatgpt.site/")</script></body></html>
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#061425">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><title>Spectre Arena</title>
+<style>body{display:grid;place-items:center;min-height:100dvh;background:#061425;color:white;font:16px system-ui;margin:0}main{text-align:center}b,progress{color:#51ffdb;accent-color:#51ffdb}button{background:#51ffdb;border:0;border-radius:10px;padding:12px 24px;font-weight:bold}</style>
+<main><img src="icon-192.png" width="80" alt=""><h1>SPECTRE <b>ARENA</b></h1><progress max="17" value="0"></progress><p>Загружаем арену…</p><button hidden onclick="location.reload()">Повторить</button></main>
+<script>
+(async()=>{
+ const run=async blob=>{
+ const html=await blob.text()
+ if(!html.endsWith('<!--offline-complete-036-->'))throw Error()
+ document.open()
+ window.arenaBundle36=blob
+ document.write(html)
+ document.close()
+ }
+ try{
+ if(navigator.serviceWorker)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{})
+ let cache;try{cache=await caches.open('spectre-arena-036')}catch{}
+ const hit=await cache?.match('./offline-036')
+ if(hit)return await run(await hit.blob())
+ const parts=[],progress=document.querySelector('progress')
+ let index=0
+ async function worker(){
+ while(index<17){
+ const i=index++
+ const response=await fetch('./arena36-'+String(i).padStart(2,'0')+'.bin')
+ if(!response.ok)throw Error()
+ parts[i]=await response.blob()
+ progress.value++
+ }
+ }
+ await Promise.all(Array.from({length:4},worker))
+ const data=await new Response(new Blob(parts).stream().pipeThrough(new DecompressionStream('gzip')),{headers:{'Content-Type':'text/html;charset=utf-8'}}).blob()
+ await run(data)
+ }catch(e){document.querySelector('p').textContent='Загрузка прервалась. Проверь подключение и открой игру в актуальной версии браузера.';document.querySelector('button').hidden=false}
+})()
+</script></html>
