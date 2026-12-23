@@ -1,13 +1,13 @@
 <!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#061425">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><title>Spectre Arena</title>
 <style>body{display:grid;place-items:center;min-height:100dvh;background:#061425;color:white;font:16px system-ui;margin:0}main{text-align:center}b,progress{color:#51ffdb;accent-color:#51ffdb}button{background:#51ffdb;border:0;border-radius:10px;padding:12px 24px;font-weight:bold}</style>
-<main><img src="icon-192.png" width="80" alt=""><h1>SPECTRE <b>ARENA</b></h1><progress max="17" value="0"></progress><p>Загружаем арену…</p><button hidden onclick="location.reload()">Повторить</button></main>
+<main><img src="icon-192.png" width="80" alt=""><h1>SPECTRE <b>ARENA</b></h1><progress max="18" value="0"></progress><p>Загружаем арену…</p><button hidden onclick="location.reload()">Повторить</button></main>
 <script>
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.promptArena30=e})
 ;(async()=>{
  const run=async blob=>{
  const html=await blob.text()
- if(!html.endsWith('<!--offline-complete-037-->'))throw Error()
+ if(!html.endsWith('<!--offline-complete-038-->'))throw Error()
  document.open()
  window.arenaBundle36=blob
  document.write(html)
@@ -15,15 +15,15 @@ addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.promptArena
  }
  try{
  if(navigator.serviceWorker)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{})
- let cache;try{cache=await caches.open('spectre-arena-037')}catch{}
- const hit=await cache?.match('./offline-037')
+ let cache;try{cache=await caches.open('spectre-arena-038')}catch{}
+ const hit=await cache?.match('./offline-038')
  if(hit)return await run(await hit.blob())
  const parts=[],progress=document.querySelector('progress')
  let index=0
  async function worker(){
- while(index<17){
+ while(index<18){
  const i=index++
- const response=await fetch('./arena37-'+String(i).padStart(2,'0')+'.bin')
+ const response=await fetch('./arena38-'+String(i).padStart(2,'0')+'.bin')
  if(!response.ok)throw Error()
  parts[i]=await response.blob()
  progress.value++
