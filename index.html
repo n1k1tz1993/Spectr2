@@ -4,7 +4,7 @@
 <main><img src="icon-192.png" width="80" alt=""><h1>SPECTRE <b>ARENA</b></h1><progress max="17" value="0"></progress><p>Загружаем арену…</p><button hidden onclick="location.reload()">Повторить</button></main>
 <script>
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.promptArena30=e})
-(async()=>{
+;(async()=>{
  const run=async blob=>{
  const html=await blob.text()
  if(!html.endsWith('<!--offline-complete-037-->'))throw Error()
