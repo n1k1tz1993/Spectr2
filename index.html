@@ -6,15 +6,20 @@
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.promptArena30=e})
 ;(async()=>{
  const run=async blob=>{
- const html=await blob.text()
+ let html=await blob.text()
  if(!html.endsWith('<!--offline-complete-038-->'))throw Error()
+ try{
+ const cache=await caches.open('spectre-arena-038')
+ if(!await cache.match('./offline-038'))await cache.put('./offline-038',new Response(blob,{headers:{'Content-Type':'text/html;charset=utf-8'}}))
+ }catch(err){console.warn('Offline storage',err.name,err.message)}
+ html=html.replace("}catch{report27('Для игры без сети скачай HTML')}","}catch(e){report27('Без сети · '+e.name+' · '+e.message.slice(0,125)+' · скачай HTML')}").replace("register('./sw.js')","register('./sw.js?v=38',{updateViaCache:'none'})")
  document.open()
  window.arenaBundle36=blob
  document.write(html)
  document.close()
  }
  try{
- if(navigator.serviceWorker)navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).catch(()=>{})
+ if(navigator.serviceWorker)navigator.serviceWorker.register('./sw.js?v=38',{updateViaCache:'none'}).catch(()=>{})
  let cache;try{cache=await caches.open('spectre-arena-038')}catch{}
  const hit=await cache?.match('./offline-038')
  if(hit)return await run(await hit.blob())
