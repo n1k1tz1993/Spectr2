@@ -1,21 +1,21 @@
-<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#061425">
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#061435">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><title>Spectre Arena</title>
-<style>body{display:grid;place-items:center;min-height:100dvh;background:#061425;color:white;font:16px system-ui;margin:0}main{text-align:center}b,progress{color:#51ffdb;accent-color:#51ffdb}button{background:#51ffdb;border:0;border-radius:10px;padding:12px 24px;font-weight:bold}</style>
+<style>body{display:grid;place-items:center;min-height:100dvh;background:#061435;color:white;font:16px system-ui;margin:0}main{text-align:center}b,progress{color:#51ffdb;accent-color:#51ffdb}button{background:#51ffdb;border:0;border-radius:10px;padding:12px 24px;font-weight:bold}</style>
 <main><img src="icon-192.png" width="80" alt=""><h1>SPECTRE <b>ARENA</b></h1><progress max="18" value="0"></progress><p>Загружаем арену…</p><button hidden onclick="location.reload()">Повторить</button></main>
 <script>
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.promptArena30=e})
 ;(async()=>{
  const run=async blob=>{
  let html=await blob.text()
- if(!html.endsWith('<!--offline-complete-042-->'))throw Error()
+ if(!html.endsWith('<!--offline-complete-043-->'))throw Error()
  try{
- const cache=await caches.open('spectre-arena-042')
- if(!await cache.match('./offline-042')){
- const put=()=>cache.put('./offline-042',new Response(blob,{headers:{'Content-Type':'text/html;charset=utf-8'}}))
+ const cache=await caches.open('spectre-arena-043')
+ if(!await cache.match('./offline-043')){
+ const put=()=>cache.put('./offline-043',new Response(blob,{headers:{'Content-Type':'text/html;charset=utf-8'}}))
  try{await put()}catch(err){
  if(err.name!=='QuotaExceededError')throw err
  for(const key of await caches.keys()){
- if(!/^spectre-arena-0[23][0-9]$/.test(key)||Number(key.slice(-3))>=42)continue
+ if(!/^spectre-arena-0[23][0-9]$/.test(key)||Number(key.slice(-3))>=43)continue
  const old=await caches.open(key)
  await old.delete('./offline-'+key.slice(-3))
  }
@@ -23,23 +23,23 @@ addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.promptArena
  }
  }
  }catch(err){console.warn('Offline storage',err.name,err.message)}
- html=html.replace("}catch{report27('Для игры без сети скачай HTML')}","}catch(e){report27('Без сети · '+e.name+' · '+e.message.slice(0,125)+' · скачай HTML')}").replace("register('./sw.js')","register('./sw.js?v=42',{updateViaCache:'none'})")
+ html=html.replace("}catch{report27('Для игры без сети скачай HTML')}","}catch(e){report27('Без сети · '+e.name+' · '+e.message.slice(0,125)+' · скачай HTML')}").replace("register('./sw.js')","register('./sw.js?v=43',{updateViaCache:'none'})")
  document.open()
  window.arenaBundle36=blob
  document.write(html)
  document.close()
  }
  try{
- if(navigator.serviceWorker)navigator.serviceWorker.register('./sw.js?v=42',{updateViaCache:'none'}).catch(()=>{})
- let cache;try{cache=await caches.open('spectre-arena-042')}catch{}
- const hit=await cache?.match('./offline-042')
+ if(navigator.serviceWorker)navigator.serviceWorker.register('./sw.js?v=43',{updateViaCache:'none'}).catch(()=>{})
+ let cache;try{cache=await caches.open('spectre-arena-043')}catch{}
+ const hit=await cache?.match('./offline-043')
  if(hit)return await run(await hit.blob())
  const parts=[],progress=document.querySelector('progress')
  let index=0
  async function worker(){
  while(index<18){
  const i=index++
- const response=await fetch('./arena42-'+String(i).padStart(2,'0')+'.bin')
+ const response=await fetch('./arena43-'+String(i).padStart(2,'0')+'.bin')
  if(!response.ok)throw Error()
  parts[i]=await response.blob()
  progress.value++
