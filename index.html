@@ -7,15 +7,15 @@ addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.promptArena
 ;(async()=>{
  const run=async blob=>{
  let html=await blob.text()
- if(!html.endsWith('<!--offline-complete-052-->'))throw Error()
+ if(!html.endsWith('<!--offline-complete-053-->'))throw Error()
  try{
- const cache=await caches.open('spectre-arena-052')
- if(!await cache.match('./offline-052')){
- const put=()=>cache.put('./offline-052',new Response(blob,{headers:{'Content-Type':'text/html;charset=utf-8'}}))
+ const cache=await caches.open('spectre-arena-053')
+ if(!await cache.match('./offline-053')){
+ const put=()=>cache.put('./offline-053',new Response(blob,{headers:{'Content-Type':'text/html;charset=utf-8'}}))
  try{await put()}catch(err){
  if(err.name!=='QuotaExceededError')throw err
  for(const key of await caches.keys()){
- if(!/^spectre-arena-0[234][0-9]$/.test(key)||Number(key.slice(-3))>=52)continue
+ if(!/^spectre-arena-0[2345][0-9]$/.test(key)||Number(key.slice(-3))>=53)continue
  const old=await caches.open(key)
  await old.delete('./offline-'+key.slice(-3))
  }
@@ -23,16 +23,16 @@ addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.promptArena
  }
  }
  }catch(err){console.warn('Offline storage',err.name,err.message)}
- html=html.replace("}catch{report27('Для игры без сети скачай HTML')}","}catch(e){report27('Без сети · '+e.name+' · '+e.message.slice(0,125)+' · скачай HTML')}").replace("register('./sw.js')","register('./sw.js?v=52',{updateViaCache:'none'})")
+ html=html.replace("}catch{report27('Для игры без сети скачай HTML')}","}catch(e){report27('Без сети · '+e.name+' · '+e.message.slice(0,125)+' · скачай HTML')}").replace("register('./sw.js')","register('./sw.js?v=53',{updateViaCache:'none'})")
  document.open()
  window.arenaBundle36=blob
  document.write(html)
  document.close()
  }
  try{
- if(navigator.serviceWorker)navigator.serviceWorker.register('./sw.js?v=52',{updateViaCache:'none'}).catch(()=>{})
- let cache;try{cache=await caches.open('spectre-arena-052')}catch{}
- const hit=await cache?.match('./offline-052')
+ if(navigator.serviceWorker)navigator.serviceWorker.register('./sw.js?v=53',{updateViaCache:'none'}).catch(()=>{})
+ let cache;try{cache=await caches.open('spectre-arena-053')}catch{}
+ const hit=await cache?.match('./offline-053')
  const deck=new URLSearchParams(location.search).has('deck')
  if(hit&&!deck)return await run(await hit.blob())
  if(deck)document.querySelector('p').textContent='Загружаем архив для Steam Deck…'
@@ -41,7 +41,7 @@ addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.promptArena
  async function worker(){
  while(index<23){
  const i=index++
- const response=await fetch('./arena52-'+String(i).padStart(2,'0')+'.bin')
+ const response=await fetch('./arena53-'+String(i).padStart(2,'0')+'.bin')
  if(!response.ok)throw Error()
  parts[i]=await response.blob()
  progress.value++
@@ -49,16 +49,16 @@ addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.promptArena
  }
  await Promise.all(Array.from({length:4},worker))
  const zip=new Blob(parts,{type:'application/zip'})
- if(zip.size!==31299032)throw Error('Incomplete ZIP')
+ if(zip.size!==31359392)throw Error('Incomplete ZIP')
  if(deck){
  const a=document.createElement('a')
- a.href=URL.createObjectURL(zip);a.download='SpectreArena-Deck-0.52.zip'
- a.textContent='Скачать Spectre Arena 0.52 для Steam Deck';a.style.color='#51ffdb'
+ a.href=URL.createObjectURL(zip);a.download='SpectreArena-Deck-0.53.zip'
+ a.textContent='Скачать Spectre Arena 0.53 для Steam Deck';a.style.color='#51ffdb'
  document.querySelector('p').replaceChildren(a);a.click()
  return
  }
- // Raw DEFLATE payload of SpectreArena.html in the 0.52 Deck archive.
- const data=await new Response(zip.slice(877,31240951).stream().pipeThrough(new DecompressionStream('deflate-raw')),{headers:{'Content-Type':'text/html;charset=utf-8'}}).blob()
+ // Raw DEFLATE payload of SpectreArena.html in the 0.53 Deck archive.
+ const data=await new Response(zip.slice(877,31301311).stream().pipeThrough(new DecompressionStream('deflate-raw')),{headers:{'Content-Type':'text/html;charset=utf-8'}}).blob()
  await run(data)
  }catch(e){document.querySelector('p').textContent='Загрузка прервалась. Проверь подключение и открой игру в актуальной версии браузера.';document.querySelector('button').hidden=false}
 })()
