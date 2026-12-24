@@ -1,4 +1,4 @@
-const cache27='spectre-arena-046'
+const cache27='spectre-arena-047'
 const root27=new URL('./',self.location.href).href
 self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()))
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()))
@@ -7,7 +7,7 @@ self.addEventListener('fetch',e=>{
  if(req.method!=='GET'||url.origin!==self.location.origin)return
  const page=req.mode==='navigate'&&[root27,root27+'index.html'].includes(url.origin+url.pathname)
  if(page)e.respondWith((async()=>{
- const saved=await caches.match(root27+'offline-046',{cacheName:cache27}) || await caches.match(root27+'offline-045',{cacheName:'spectre-arena-045'})
+ const saved=await caches.match(root27+'offline-047',{cacheName:cache27}) || await caches.match(root27+'offline-046',{cacheName:'spectre-arena-046'})
  if(!saved)return fetch(req)
  if(!self.navigator.onLine)return saved
  try{
