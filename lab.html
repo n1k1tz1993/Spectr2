@@ -1,0 +1,63 @@
+<!doctype html><html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#061465">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><title>Spectre Boss Lab</title>
+<style>body{display:grid;place-items:center;min-height:100dvh;background:#061465;color:white;font:16px system-ui;margin:0}main{text-align:center}b,progress{color:#51ffdb;accent-color:#51ffdb}button{background:#51ffdb;border:0;border-radius:10px;padding:12px 24px;font-weight:bold}</style>
+<main><img src="icon-192.png" width="80" alt=""><h1>SPECTRE <b>BOSS LAB</b></h1><progress max="23" value="0"></progress><p>Загружаем арену…</p><button hidden onclick="location.reload()">Повторить</button></main>
+<script>
+addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.promptArena30=e})
+;(async()=>{
+ const run=async blob=>{
+ let html=await blob.text()
+ if(!html.endsWith('<!--offline-complete-072-->'))throw Error()
+ try{
+ const cache=await caches.open('spectre-lab-072')
+ if(!await cache.match('./lab-offline-072')){
+ const put=()=>cache.put('./lab-offline-072',new Response(blob,{headers:{'Content-Type':'text/html;charset=utf-8'}}))
+ await put()
+ }
+ }catch(err){console.warn('Offline storage',err.name,err.message)}
+ html=html.replace("}catch{report27('Для игры без сети скачай HTML')}","}catch(e){report27('Без сети · '+e.name+' · '+e.message.slice(0,125)+' · скачай HTML')}").replace("register('./sw.js')","register('./sw.js?v=72',{updateViaCache:'none'})")
+ document.open()
+ window.arenaBundle36=blob
+ document.write(html)
+ document.close()
+ }
+ try{
+ 
+ let cache;try{cache=await caches.open('spectre-lab-072')}catch{}
+ const hit=await cache?.match('./lab-offline-072')
+ const deck=new URLSearchParams(location.search).has('deck')
+ if(hit&&!deck)return await run(await hit.blob())
+ if(deck)document.querySelector('p').textContent='Загружаем архив для Steam Deck…'
+ const parts=[],progress=document.querySelector('progress')
+ let index=0
+ async function worker(){
+ while(index<23){
+ const i=index++
+ const response=await fetch('./lab72-'+String(i).padStart(2,'0')+'.bin')
+ if(!response.ok)throw Error()
+ parts[i]=await response.blob()
+ progress.value++
+ }
+ }
+ await Promise.all(Array.from({length:4},worker))
+ const zip=new Blob(parts,{type:'application/zip'})
+ if(zip.size!==31792699)throw Error('Incomplete ZIP')
+ if(deck){
+ const a=document.createElement('a')
+ a.href=URL.createObjectURL(zip);a.download='Spectre-Boss-Lab-Deck-0.72.zip'
+ a.textContent='Скачать Spectre Boss Lab 0.72 для Steam Deck';a.style.color='#51ffdb'
+ document.querySelector('p').replaceChildren(a);a.click()
+ return
+ }
+ // Raw DEFLATE payload of SpectreArena.html in the 0.72 Deck archive.
+ const data=await new Response(zip.slice(878,31734612).stream().pipeThrough(new DecompressionStream('deflate-raw')),{headers:{'Content-Type':'text/html;charset=utf-8'}}).blob()
+ await run(data)
+ }catch(e){document.querySelector('p').textContent='Загрузка прервалась. Проверь подключение и открой игру в актуальной версии браузера.';document.querySelector('button').hidden=false}
+})()
+</script></html>
+
+
+
+
+
+
