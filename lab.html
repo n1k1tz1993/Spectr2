@@ -7,15 +7,15 @@ addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.promptArena
 ;(async()=>{
  const run=async blob=>{
  let html=await blob.text()
- if(!html.endsWith('<!--offline-complete-072-->'))throw Error()
+ if(!html.endsWith('<!--offline-complete-073-->'))throw Error()
  try{
- const cache=await caches.open('spectre-lab-072')
- if(!await cache.match('./lab-offline-072')){
- const put=()=>cache.put('./lab-offline-072',new Response(blob,{headers:{'Content-Type':'text/html;charset=utf-8'}}))
+ const cache=await caches.open('spectre-lab-073')
+ if(!await cache.match('./lab-offline-073')){
+ const put=()=>cache.put('./lab-offline-073',new Response(blob,{headers:{'Content-Type':'text/html;charset=utf-8'}}))
  await put()
  }
  }catch(err){console.warn('Offline storage',err.name,err.message)}
- html=html.replace("}catch{report27('Для игры без сети скачай HTML')}","}catch(e){report27('Без сети · '+e.name+' · '+e.message.slice(0,125)+' · скачай HTML')}").replace("register('./sw.js')","register('./sw.js?v=72',{updateViaCache:'none'})")
+ html=html.replace("}catch{report27('Для игры без сети скачай HTML')}","}catch(e){report27('Без сети · '+e.name+' · '+e.message.slice(0,125)+' · скачай HTML')}").replace("register('./sw.js')","register('./sw.js?v=73',{updateViaCache:'none'})")
  document.open()
  window.arenaBundle36=blob
  document.write(html)
@@ -23,8 +23,8 @@ addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.promptArena
  }
  try{
  
- let cache;try{cache=await caches.open('spectre-lab-072')}catch{}
- const hit=await cache?.match('./lab-offline-072')
+ let cache;try{cache=await caches.open('spectre-lab-073')}catch{}
+ const hit=await cache?.match('./lab-offline-073')
  const deck=new URLSearchParams(location.search).has('deck')
  if(hit&&!deck)return await run(await hit.blob())
  if(deck)document.querySelector('p').textContent='Загружаем архив для Steam Deck…'
@@ -33,7 +33,7 @@ addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.promptArena
  async function worker(){
  while(index<23){
  const i=index++
- const response=await fetch('./lab72-'+String(i).padStart(2,'0')+'.bin')
+ const response=await fetch('./lab73-'+String(i).padStart(2,'0')+'.bin')
  if(!response.ok)throw Error()
  parts[i]=await response.blob()
  progress.value++
@@ -41,16 +41,16 @@ addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.promptArena
  }
  await Promise.all(Array.from({length:4},worker))
  const zip=new Blob(parts,{type:'application/zip'})
- if(zip.size!==31792699)throw Error('Incomplete ZIP')
+ if(zip.size!==31792950)throw Error('Incomplete ZIP')
  if(deck){
  const a=document.createElement('a')
- a.href=URL.createObjectURL(zip);a.download='Spectre-Boss-Lab-Deck-0.72.zip'
- a.textContent='Скачать Spectre Boss Lab 0.72 для Steam Deck';a.style.color='#51ffdb'
+ a.href=URL.createObjectURL(zip);a.download='Spectre-Boss-Lab-Deck-0.73.zip'
+ a.textContent='Скачать Spectre Boss Lab 0.73 для Steam Deck';a.style.color='#51ffdb'
  document.querySelector('p').replaceChildren(a);a.click()
  return
  }
- // Raw DEFLATE payload of SpectreArena.html in the 0.72 Deck archive.
- const data=await new Response(zip.slice(878,31734612).stream().pipeThrough(new DecompressionStream('deflate-raw')),{headers:{'Content-Type':'text/html;charset=utf-8'}}).blob()
+ // Raw DEFLATE payload of SpectreArena.html in the 0.73 Deck archive.
+ const data=await new Response(zip.slice(878,31734863).stream().pipeThrough(new DecompressionStream('deflate-raw')),{headers:{'Content-Type':'text/html;charset=utf-8'}}).blob()
  await run(data)
  }catch(e){document.querySelector('p').textContent='Загрузка прервалась. Проверь подключение и открой игру в актуальной версии браузера.';document.querySelector('button').hidden=false}
 })()
