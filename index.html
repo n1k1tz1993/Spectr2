@@ -2,21 +2,21 @@
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><title>Spectre Arena</title>
 <style>body{display:grid;place-items:center;min-height:100dvh;background:#061465;color:white;font:16px system-ui;margin:0}main{text-align:center}b,progress{color:#51ffdb;accent-color:#51ffdb}button{background:#51ffdb;border:0;border-radius:10px;padding:12px 24px;font-weight:bold}</style>
 <main><img src="icon-192.png" width="80" alt=""><h1>SPECTRE <b>ARENA</b></h1><progress max="23" value="0"></progress><p>Загружаем арену…</p><button hidden onclick="location.reload()">Повторить</button></main>
-<script src="./build79.js"></script>
+<script src="./build80.js"></script>
 <script>
 addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.promptArena30=e})
 ;(async()=>{
  const run=async blob=>{
  let html=await blob.text()
- if(!html.endsWith('<!--offline-complete-079-->'))throw Error()
+ if(!html.endsWith('<!--offline-complete-080-->'))throw Error()
  try{
- const cache=await caches.open('spectre-arena-079')
- if(!await cache.match('./offline-079')){
- const put=()=>cache.put('./offline-079',new Response(blob,{headers:{'Content-Type':'text/html;charset=utf-8'}}))
+ const cache=await caches.open('spectre-arena-080')
+ if(!await cache.match('./offline-080')){
+ const put=()=>cache.put('./offline-080',new Response(blob,{headers:{'Content-Type':'text/html;charset=utf-8'}}))
  try{await put()}catch(err){
  if(err.name!=='QuotaExceededError')throw err
  for(const key of await caches.keys()){
- if(!/^spectre-arena-0[234567][0-9]$/.test(key)||Number(key.slice(-3))>=79)continue
+ if(!/^spectre-arena-0[234567][0-9]$/.test(key)||Number(key.slice(-3))>=80)continue
  const old=await caches.open(key)
  await old.delete('./offline-'+key.slice(-3))
  }
@@ -24,16 +24,16 @@ addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.promptArena
  }
  }
  }catch(err){console.warn('Offline storage',err.name,err.message)}
- html=html.replace("}catch{report27('Для игры без сети скачай HTML')}","}catch(e){report27('Без сети · '+e.name+' · '+e.message.slice(0,125)+' · скачай HTML')}").replace("register('./sw.js')","register('./sw.js?v=79',{updateViaCache:'none'})")
+ html=html.replace("}catch{report27('Для игры без сети скачай HTML')}","}catch(e){report27('Без сети · '+e.name+' · '+e.message.slice(0,125)+' · скачай HTML')}").replace("register('./sw.js')","register('./sw.js?v=80',{updateViaCache:'none'})")
  document.open()
  window.arenaBundle36=blob
  document.write(html)
  document.close()
  }
  try{
- if(navigator.serviceWorker)navigator.serviceWorker.register('./sw.js?v=79',{updateViaCache:'none'}).catch(()=>{})
- let cache;try{cache=await caches.open('spectre-arena-079')}catch{}
- const hit=await cache?.match('./offline-079')
+ if(navigator.serviceWorker)navigator.serviceWorker.register('./sw.js?v=80',{updateViaCache:'none'}).catch(()=>{})
+ let cache;try{cache=await caches.open('spectre-arena-080')}catch{}
+ const hit=await cache?.match('./offline-080')
  const deck=new URLSearchParams(location.search).has('deck')
  if(hit&&!deck)return await run(await hit.blob())
  if(deck)document.querySelector('p').textContent='Загружаем архив для Steam Deck…'
@@ -55,8 +55,8 @@ addEventListener("beforeinstallprompt",e=>{e.preventDefault();window.promptArena
  if(deck){
  const updated=await deck74(zip,data)
  const a=document.createElement('a')
- a.href=URL.createObjectURL(updated);a.download='SpectreArena-Deck-0.79.zip'
- a.textContent='Скачать Spectre Arena 0.79 для Steam Deck';a.style.color='#51ffdb'
+ a.href=URL.createObjectURL(updated);a.download='SpectreArena-Deck-0.80.zip'
+ a.textContent='Скачать Spectre Arena 0.80 для Steam Deck';a.style.color='#51ffdb'
  document.querySelector('p').replaceChildren(a);a.click()
  return
  }
