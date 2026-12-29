@@ -1,5 +1,5 @@
 {
- "id":"./","name":"Spectre Arena","short_name":"Spectre Arena","categories":["games"],"lang":"ru",
+ "id":"./","name":"Spectre 2 Arena","short_name":"Spectre 2 Arena","categories":["games"],"lang":"ru",
  "start_url":"./","scope":"./","display":"standalone","orientation":"landscape",
  "background_color":"#061425","theme_color":"#061425",
  "icons":[

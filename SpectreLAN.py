@@ -8,11 +8,15 @@ from pathlib import Path
 CLIENT = r"""async function lanConnect(token){
  const id=owner?'host':'g'+code()+code(),pass=code()+code()+code(),out=[]
  const request=async data=>{
- const res=await fetch('./sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,room,pass,...data})})
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000)
+ try{
+ const res=await fetch('./sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,room:addr,pass,...data}),signal:ctrl.signal})
  if(!res.ok)throw Error('Сеть недоступна')
  const d=await res.json()
  if(d.error)throw Error(d.error)
  return d
+ }catch(e){if(e.name==='AbortError')throw Error('Сервер не ответил');throw e}
+ finally{clearTimeout(timer)}
  }
  const addr=room
  const link=target=>({peer:target,open:true,send:d=>out.push([target,d]),on(){},close(){this.open=false}})
@@ -33,7 +37,8 @@ CLIENT = r"""async function lanConnect(token){
  try{
  await request({join:true})
  if(token!==session)return
- clearTimeout(deadline);waiting=false;me=id
+ waiting=!owner;me=id
+ if(waiting)deadline=setTimeout(()=>{if(token===session&&waiting)exit('Wi-Fi · ведущий не подтвердил вход')},20000)
  if(owner){members=[{...local,id,team:1}];publish()}
  else{links.set('host',link('host'));send(links.get('host'),{type:'join',...local})}
  while(token===session&&!closed){
@@ -61,7 +66,7 @@ CLIENT = r"""async function lanConnect(token){
  }
  }else if(from==='host'){
  if(msg.type==='reject')return exit('Турнир уже идёт или все места заняты')
- if(msg.type==='state')display(msg)
+ if(msg.type==='state'){waiting=false;clearTimeout(deadline);display(msg)}
  if(active&&msg.type==='hud')meter(msg)
  }
  }
@@ -76,8 +81,9 @@ CLIENT = r"""async function lanConnect(token){
 }
 """
 def patch(s):
-    if 'const net94=(()=>{' not in s: raise ValueError('Требуется Spectre Arena 0.94')
+    if 'const net94=(()=>{' not in s: raise ValueError('Требуется Spectre 2 Arena 0.94')
     return (s.replace("const net94=(()=>{","const net94=(()=>{\n"+CLIENT,1)
+        .replace("const isLAN=false","const isLAN=true",1)
         .replace("if(!window.RTCPeerConnection||owner&&!cv.captureStream)", "return lanConnect(++session)\n if(!window.RTCPeerConnection||owner&&!cv.captureStream)",1)
         .replace("return lanConnect(++session)", "waiting=true;status('Wi-Fi…');return lanConnect(++session)",1)
         .replace("<video autoplay playsinline muted></video>",'<img class="lan94" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#060b14">',1)
@@ -141,7 +147,7 @@ class Handler(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header('Content-Type',kind)
         self.send_header('Content-Length',str(len(data)))
-        self.send_header('Referrer-Policy','no-referrer')
+        self.send_header('Referrer-Policy','strict-origin')
         self.send_header('Cache-Control','no-store')
         self.end_headers()
         self.wfile.write(data)
