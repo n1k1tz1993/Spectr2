@@ -60,6 +60,7 @@ CLIENT = r"""async function lanConnect(token){
  members.push({id:from,name:clean(msg.name),index:num(msg.index,8),avatar:num(msg.avatar,cast.length*4-1),strength:num(msg.strength,50,20),career:!!msg.career,team:Math.floor(members.length/2)+1})
  publish()
  }
+ if(msg.type==='op95'&&links.has(from)){try{actor95(from,msg.key,msg.payload,msg.serial)}catch{}}
  if(active&&msg.round===view.round&&links.has(from)){
  if(msg.type==='input')receive(from,msg)
  if(msg.type==='ready'){pending.delete(from);if(!pending.size)status('')}
@@ -81,7 +82,7 @@ CLIENT = r"""async function lanConnect(token){
 }
 """
 def patch(s):
-    if 'const net94=(()=>{' not in s: raise ValueError('Требуется Spectre 2 Arena 0.94')
+    if 'const net94=(()=>{' not in s: raise ValueError('Требуется Spectre 2 Arena 0.95')
     return (s.replace("const net94=(()=>{","const net94=(()=>{\n"+CLIENT,1)
         .replace("const isLAN=false","const isLAN=true",1)
         .replace("if(!window.RTCPeerConnection||owner&&!cv.captureStream)", "return lanConnect(++session)\n if(!window.RTCPeerConnection||owner&&!cv.captureStream)",1)
@@ -127,7 +128,7 @@ def sync(d):
     for target,m in d.get('messages',[])[:40]:
         if target not in users or (target=='host')==(i=='host'):continue
         if not isinstance(m,dict):continue
-        if i!='host' and m.get('type') not in ('join','input','ready'):continue
+        if i!='host' and m.get('type') not in ('join','input','ready','op95'):continue
         q=users[target]['q']
         if len(q)<256:q.append([i,m])
     if i=='host' and d.get('frame','').startswith('data:image/jpeg;base64,'):

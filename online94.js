@@ -1,12 +1,30 @@
 const net94=(()=>{
-// Spectre 2 Arena 0.94f. PeerJS room codes with optional web or local Turnix access.
+// Spectre 2 Arena 0.95. PeerJS room codes with optional web or local Turnix access.
 const isLAN=false
 let renewTimer,turnEnabled=false,route='',retryTimer,callIn
 const handshakes=new Set()
 const root=document.createElement('section')
 root.id='room94';root.hidden=true;$('#stage').appendChild(root)
-const modes=['Дуэль','Турнир 1×1','Турнир 2×2','Колизей','Миссия']
-const opts={kind:1,size:8,bo:1,source:2,ranks:[1,2,3],pros:[...rosterLab],power:30,theme:0,level:1}
+const design95=document.createElement('style')
+design95.textContent=`
+#room94 .split{grid-template-columns:minmax(0,4fr) minmax(0,6fr)}
+#room94 .split>div>article+article{margin-top:.65em}
+#room94 .nr{overflow-wrap:anywhere}
+#room94 .ns button:disabled:not(.on){opacity:.68}
+#room94 .tree article{max-height:58vh;overflow:auto;touch-action:pan-x pan-y}
+#room94 .tree article small:first-child{position:sticky;top:0;background:#0b1c31;display:block;padding:.42em;color:#66ffe0}
+#room94 #pad94{max-width:48vw}
+#room94 #pad94 button{overflow-wrap:anywhere;line-height:1.04}
+#room94 #meter94{max-width:54vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+dialog.net95::backdrop{background:#010810cf}
+dialog.net95 :is(button,input,textarea,select){position:static;display:inline-block;width:auto;height:auto;touch-action:manipulation;user-select:text;-webkit-user-select:text;background:#102840;color:#edffff;border:1px solid #377387;border-radius:8px;padding:8px;margin:3px;font:inherit}
+dialog.net95 img{width:44px;height:44px;object-fit:contain}
+dialog.net95,dialog.net95 div{touch-action:pan-y}
+@media(max-aspect-ratio:1/1){#room94 .split{grid-template-columns:1fr}}
+`
+document.head.appendChild(design95)
+const modes=['Дуэль','Турнир 1×1','Турнир 2×2','Колизей','Миссия','Турнир 3×3','10 на выживание','Совместная карьера']
+const opts={kind:1,size:4,bo:1,source:2,ranks:[1,2,3],pros:[...rosterLab],power:30,theme:0,level:1}
 const verbs=['Удар','Рывок','Взрыв','Луч','Лечение'],ids=[0,2,17]
 let peer,owner=false,room='',me='',links=new Map(),members=[],game=null,view=null,active=false,remote,stream,interval,deadline,session=0,local,video,waiting=false
 const clubs=Array.from({length:5},(_,i)=>({name:'Дуэт '+(i+1),logo:i}))
@@ -29,7 +47,7 @@ function home(msg=''){
  hub17.hidden=$('#rack').hidden=$('#card').hidden=book.hidden=closet.hidden=roster16.hidden=true
  mode='career';clear()
  const P=save17?.player
- page('Сетевая игра　·　β'+(isLAN?'':withLauncher?'　·　Turnix':''),'<div class="split"><article><h2>Твой боец</h2><input id="nick94" maxlength="18" aria-label="Ник" value="'+escape(local?.name||save17?.party?.[0]?.name||'Spectre')+'"><select id="weapon94" aria-label="Оружие">'+gear.slice(0,9).map((g,i)=>'<option value="'+i+'" '+(i===(local?.index??P?.bag?.[P?.hand]?.w??0)?'selected':'')+'>'+escape(g.name)+'</option>').join('')+'</select><p>Дуэль · Турниры 1×1 и 2×2 · Колизей · Миссии</p>'+btn('create','Создать комнату',true)+btn('solo','Тренировка с ботами')+'</article><article><h2>Приглашение</h2><input id="code94" placeholder="Код комнаты" style="text-transform:uppercase" maxlength="32" aria-label="Код комнаты" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="go">'+btn('join','Подключиться',true)+'<p>До 10 игроков с ведущим. Ведущий транслирует арену и должен оставаться в игре. Для связи нужен интернет. Делись кодом только с друзьями.</p>'+(isLAN?'':localhost94?'<small>Turnix · локальный доступ</small>':site94?'<small>Прямое соединение, при наличии доступа — резерв через Turnix. Гостю достаточно кода.</small><button type="button" id="relaySetup94">'+(withLauncher?'Turnix · настроен':relay94?'Turnix · войти':'Turnix · настройка владельца')+'</button>':'')+'<small>Вне карьеры · без потери вещей и изменения рейтинга</small></article></div><p id="status94" role="status">'+escape(msg)+'</p>','В меню')
+ page('Сетевая игра　·　β'+(isLAN?'':withLauncher?'　·　Turnix':''),'<div class="split"><article><h2>Твой боец</h2><input id="nick94" maxlength="18" aria-label="Ник" value="'+escape(local?.name||save17?.party?.[0]?.name||'Spectre')+'"><select id="weapon94" aria-label="Оружие">'+gear.slice(0,9).map((g,i)=>'<option value="'+i+'" '+(i===(local?.index??P?.bag?.[P?.hand]?.w??0)?'selected':'')+'>'+escape(g.name)+'</option>').join('')+'</select><p>Дуэли · Кубки 1×1, 2×2, 3×3 · Выживание · Карьера</p>'+btn('create','Создать комнату',true)+btn('solo','Тренировка с ботами')+'</article><article><h2>Приглашение</h2><input id="code94" placeholder="Код комнаты" style="text-transform:uppercase" maxlength="32" aria-label="Код комнаты" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="go">'+btn('join','Подключиться',true)+'<p>До 10 игроков с ведущим. Ведущий транслирует арену и должен оставаться в игре. Для связи нужен интернет. Делись кодом только с друзьями.</p>'+(isLAN?'':localhost94?'<small>Turnix · локальный доступ</small>':site94?'<small>Прямое соединение, при наличии доступа — резерв через Turnix. Гостю достаточно кода.</small><button type="button" id="relaySetup94">'+(withLauncher?'Turnix · настроен':relay94?'Turnix · войти':'Turnix · настройка владельца')+'</button>':'')+'<small>Вне карьеры · без потери вещей и изменения рейтинга</small></article></div><p id="status94" role="status">'+escape(msg)+'</p>','В меню')
  const setup=document.getElementById('relaySetup94');if(setup)setup.onclick=e=>{e.stopPropagation();relaySetup94()}
  const note=$('#status94')
  note.style.cssText='background:#071123;padding:.5em 3%;margin:0;text-align:center'
@@ -51,42 +69,47 @@ function exit(msg){
  callIn=null;route='';turnEnabled=false
  stream?.getTracks().forEach(t=>t.stop());stream=remote=null
  const old=peer;peer=null;links.clear();old?.destroy()
- room=me='';members=[];owner=false;view=game=null
+ season95=null;room=me='';members=[];owner=false;view=game=null
  if(msg){home(msg);if(retryCode)$('#code94').value=retryCode}
  else{root.hidden=true;root.innerHTML='';show17('title')}
 }
 function send(c,data){if(c?.open)try{c.send(data)}catch{}}
 function publish(){
- const state={type:'state',room,members,opts,view,clubs}
+ if(season95&&view?.done&&season95.event)reward95()
+ const state={type:'state',room,members,opts,view,clubs,season95,serial:++serial95}
  for(const c of links.values())send(c,state)
  display(state)
 }
 function display(s){
  view=s.view;members=s.members
- if(!owner){Object.assign(opts,s.opts);s.clubs.slice(0,5).forEach((a,i)=>clubs[i]={name:clean(a.name),logo:num(a.logo,29)})}
+ if(!owner){season95=s.season95;serial95=s.serial;Object.assign(opts,s.opts);s.clubs.slice(0,5).forEach((a,i)=>clubs[i]={name:clean(a.name),logo:num(a.logo,29)})}
+ if(season95&&own95()?.hero&&!view?.live)try{localStorage.setItem('arenaHero95',encode95(own95().hero))}catch{}
  if(view?.live)return field(view)
  stopRound()
- const scroll=root.querySelector('.ns')?.scrollTop||0
+ const scroll=root.querySelector('.ns')?.scrollTop||0,opened95=root.querySelector('details')?.open
  const canLink=room&&!isLAN&&location.protocol==='https:'
  let body=row(room?'Код　'+escape(room):'Тренировка',room?btn('copy','Копировать')+(canLink?btn('copylink','Ссылка'):''):'')
- if(!view){
- const team=opts.kind===2,coop=opts.kind>=3
+ if(view?.desk)body+=careerPanel95()
+ else if(!view){
+ const team=[2,5].includes(opts.kind),coop=[3,4,7].includes(opts.kind),width=opts.kind===5?3:2
  const pick=(key,values,labels=values)=>values.map((v,i)=>btn(key+'_'+v,escape(labels[i]),opts[key]===v,!owner)).join('')
- body+='<div class="split"><article><h2>Игроки · '+members.length+' / ' +10+'</h2>'+members.map((m,i)=>row(escape(m.name)+(m.id===me?'　◆':'')+' · '+escape(gear[m.index].name),team?btn('team_'+i,'Пара '+num(m.team,5),false,!owner):'')).join('')+
- (team?'<small>Нажми номер, чтобы сменить пару. В паре максимум двое.</small>'+clubs.map((c,i)=>members.some(m=>m.team===i+1)?row('№ '+(i+1)+'　'+logo(c.logo)+escape(c.name),owner?btn('crest_'+i,'Эмблема')+btn('rename_'+i,'Имя'):''):'').join(''):'')+
- (owner?row('Сетка',btn('start','Собрать состав',true)):'<p>Ведущий выбирает состав.</p>')+'<p id="status94"></p><small>WASD · J удар · пробел рывок · L / U / I навыки. На телефоне — стик и кнопки.</small></article><article>'+
- row('Режим',pick('kind',[0,1,2,3,4],modes))+
- (!coop?row('Серия',pick('bo',[1,3,5],['Bo1','Bo3','Bo5'])):'')+
- row('Сила игроков',pick('power',[10,20,30,40,50,0],['10','20','30','40','50','Из карьеры']))+
- (opts.kind===1||team?row(team?'Команд':'Участников',pick('size',[4,8,16,32,64])):'')+
+ body+='<div class="split"><div>'+rosterPanel95()+'<article><h2>Игроки · '+members.length+' / ' +10+'</h2>'+members.map((m,i)=>row(escape((opts.kind===7||!opts.power)&&m.hero?m.hero.name+" · "+m.hero.strength:m.name)+(m.id===me?'　◆':'')+' · '+escape(gear[((opts.kind===7||!opts.power)&&m.hero||m).index].name),team?btn('team_'+i,'Состав '+num(m.team,5),false,!owner):'')).join('')+
+ (team?'<small>Нажми номер, чтобы сменить команду. Лимит · '+width+'.</small>'+clubs.map((c,i)=>members.some(m=>m.team===i+1)?row('№ '+(i+1)+'　'+logo(c.logo)+escape(c.name),owner?btn('crest_'+i,'Эмблема')+btn('rename_'+i,'Имя'):''):'').join(''):'')+
+ (owner?row(opts.kind===7?'Неделя 1':'Старт',btn('start',opts.kind===7?'Начать сезон':'Собрать состав',true)):'<p>Ведущий выбирает состав.</p>')+'<p id="status94"></p><small>WASD · J удар · пробел рывок · L / U / I навыки. На телефоне — стик и кнопки.</small></article></div><article>'+
+ row('Режим',pick('kind',[0,1,2,5,6,3,4,7],[0,1,2,5,6,3,4,7].map(i=>modes[i])))+
+ (opts.kind===0?row('Серия',pick('bo',[1,3,5],['Bo1','Bo3','Bo5'])):'')+
+ (opts.kind===7?'<p>Свои герои · 3 действия в неделю. Регистрации разыгрываются после всех ходов. При выходе сохрани код бойца.</p>':
+ row('Персонаж',btn('power_0','Свободный',!opts.power,!owner)+btn('power_'+(opts.power||30),'Фиксированный',!!opts.power,!owner))+
+ (opts.power?row('Сила '+opts.power,btn('power_'+Math.max(1,opts.power-1),'−',false,!owner)+pick('power',[10,20,30,40,50])+btn('power_'+Math.min(50,opts.power+1),'+',false,!owner)):'<small>Создай бойца или импортируй код карьеры.</small>'))+
+ (opts.kind===1||team?row(team?'Команд':'Участников',pick('size',[4,6,10,16,20,32]))+'<small>'+formats95[opts.size]+'</small>':'')+
  (opts.kind===4?row('Цель',pick('theme',[0,1,2],['Культ','Ренегаты','Бюро']))+row('Ранг',pick('level',[1,2,3,4],grade16.slice(1))):'')+
  (!coop?row('Свободные места',pick('source',[0,1,2],['Боты','Профи','Смешать']))+
  (opts.source!==1?row('Ранги',grade16.map((r,i)=>btn('rank_'+i,r,opts.ranks.includes(i),!owner)).join('')):'')+
  (opts.source!==0?row('Европа',btn('all','Все',false,!owner)+btn('none','Снять',false,!owner))+rosterLab.map(i=>btn('pro_'+i,escape(people16[i][1]),opts.pros.includes(i),!owner)).join(''):''):'')+'</article></div>'
  }else{
- body+=row(escape(view.title),owner?btn('lobby','В комнату')+(!view.done?btn('play','Начать бой',true):''):'')
- body+='<h2>'+escape(view.info)+'</h2>'
- if(opts.kind===2)body+=clubs.map((c,i)=>members.some(m=>m.team===i+1)?logo(c.logo)+escape(c.name)+'　':'').join('')
+ body+=row(escape(view.title),owner?(season95?(view.done?btn('continue95','Продолжить',true):''):btn('lobby','В комнату'))+(!view.done?btn('play','Начать бой',true):''):'')
+ body+='<h2>'+escape(view.info)+'</h2>'+(season95&&view.done?btn('export95','Код бойца')+'<p>'+escape(season95.log.find(x=>x.includes(own95().hero.name+' · '))||'')+'</p>':'')
+ if([2,5].includes(opts.kind))body+=clubs.map((c,i)=>members.some(m=>m.team===i+1)?logo(c.logo)+escape(c.name)+'　':'').join('')
  if(view.teams)body+='<div class="tree">'+view.teams.map((a,i)=>'<article><small>'+escape(a.title)+'</small>'+a.rows.map(r=>'<p class="'+(r.live?'focus':'')+'">'+escape(r.text)+'</p>').join('')+'</article>').join('')+'</div>'
  if(!owner&&!view.done)body+='<p>Следующий бой запускает ведущий.</p>'
  }
@@ -98,7 +121,8 @@ function display(s){
   root.querySelector('.nr').appendChild(badge)
   showPath()
  }
- if(!view)root.querySelector('.ns').scrollTop=scroll
+ if(opened95&&root.querySelector('details'))root.querySelector('details').open=true
+ if(!view||view.desk)root.querySelector('.ns').scrollTop=scroll
 }
 function status(s){const el=$('#status94');if(el){el.hidden=!s;el.textContent=s}}
 function code(){return Array.from(crypto.getRandomValues(new Uint8Array(8)),v=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[v%32]).join('')}
@@ -127,6 +151,7 @@ function drop(id,c){
  if(links.get(id)!==c)return
  links.delete(id);controls.delete(id);c.video94?.close()
  if(!owner)return exit(waiting?noRoute():'Связь с ведущим прервалась. Попробуй войти снова.')
+ if(season95){disconnect95(id);return}
  if(game){returnToRoom();status('Игрок вышел. Собери состав заново.')}
  else{members=members.filter(m=>m.id!==id);publish()}
 }
@@ -160,6 +185,7 @@ function incoming(c){
  publish();selectedPath(c);return
  }
  if(links.get(id)!==c)return
+ if(d.type==='op95'){try{actor95(id,d.key,d.payload,d.serial)}catch{};return}
  if(d.type==='ready'&&active&&d.round===view.round){pending.delete(id);if(!pending.size)status('')}
  if(d.type==='input'&&active&&d.round===view.round)receive(id,d)
  if(d.type==='video'&&active){
@@ -256,7 +282,7 @@ try{
 }catch{}
 let withLauncher=localhost94||!!(relay94&&pass94)
 function relaySetup94(){
- const value=prompt('Адрес своего Cloudflare Worker. Оставь пустым, чтобы отключить Turnix.',relay94||'')
+ const value=prompt('Адрес своего Cloudflare Worker. Оставь пустым, чтобы отключить Turnix.',relay94||'spectre2-turnix.n1k1tz1993.workers.dev')
  if(value===null)return
  const host=value.trim().toLowerCase().replace(/^https:\/\//,'').replace(/\/$/,'')
  if(host&&!validHost94(host))return status('Нужен адрес вида arena.имя.workers.dev')
@@ -431,7 +457,7 @@ function turnSession(conn,addr,config,token){
 }
 
 function copyRoom(button,link=false){
- const text=link?location.origin+location.pathname+'#room='+room:room
+ const text=link?location.origin+location.pathname+'?v=95#room='+room:room
  const backup=()=>{if(button.isConnected)prompt('Скопируй и отправь другу',text)}
  if(!navigator.clipboard?.writeText)return backup()
  navigator.clipboard.writeText(text).then(()=>{if(button.isConnected)button.textContent='Готово'},backup)
@@ -541,11 +567,84 @@ async function connect(action){
  })
  }catch{if(session===token)exit('Ошибка настройки PeerJS. Проверь браузер и адреса серверов TURN.')}
 }
-function human(m){
- const strength=opts.power||m.strength
- const r=grade16.findIndex(k=>strength<=bands21[k][1])
- return unit21({id94:m.id,name:m.name,rank:ranks16[r],strength,index:m.index,look:Math.floor(m.avatar/4),face:m.avatar%4,kit22:[starter31(m.index),starter31(-1)],brain26:{style:0,slots:ids.slice(),pass:22}})
+let season95=null,serial95=0
+const copy95=x=>JSON.parse(JSON.stringify(x))
+function kit95(x,w){
+ if(!x||!Number.isInteger(x.q)||x.q<0||x.q>5||x.w!==w)throw Error('Проверь экипировку')
+ const a={w,q:x.q,mod:num(x.mod,w<0?9:18),skin:num(x.skin,2),lv:num(x.lv,5),model76:num(x.model76,40),art75:x.art75===true}
+ if(x.q<4){
+  a.affixTier75=x.q
+  a.affixes75=Array.isArray(x.affixes75)?x.affixes75.slice(0,7).filter(k=>keys75.includes(k)):[]
+  if(typeof x.special75==='string'&&Object.hasOwn(uniques75,x.special75))a.special75=x.special75
+  ensure75(a)
+ }
+ return model76(a,seed75(a))
 }
+function snapshot95(v){
+ if(v?.v!==1||typeof v.name!=='string'||num(v.strength,50,-1)<0||num(v.index,8,-1)<0||!Array.isArray(v.slots)||!Array.isArray(v.kit))throw Error('Неверный код бойца')
+ return {v:1,name:clean(v.name),avatar:num(v.avatar,cast.length*4-1),index:v.index,strength:v.strength,coins:num(v.coins,100000000),rating:num(v.rating,1000000),xp88:num(v.xp88,2),
+ owned:[...new Set([...(Array.isArray(v.owned)?v.owned.slice(0,100):[]),...v.slots.slice(0,3),v.pass].filter(i=>Number.isInteger(i)&&!!skills[i]&&(active23.includes(i)||passive23.includes(i))))],kit:[kit95(v.kit[0],v.index),kit95(v.kit[1],-1)],pass:passive23.includes(v.pass)?v.pass:null,
+ slots:[0,1,2].map(i=>active23.includes(v.slots[i])&&skills[v.slots[i]]?v.slots[i]:null)}
+}
+function single95(s){
+ const a=s.player,h=s.party[0],hand=a.bag[a.hand],pack=a.pack23||{slots:[17,1,null]}
+ return snapshot95({...h,v:1,avatar:a.avatar,index:hand.w,kit:[hand,a.bag[a.coat]],slots:pack.slots,pass:pack.pass,owned:pack.owned})
+}
+function fresh95(m){
+ return snapshot95({v:1,...m,strength:1,coins:100,kit:[starter31(m.index),starter31(-1)],slots:[17,1,null]})
+}
+function encode95(v){
+ return 'S2A1.'+btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(snapshot95(v)))))
+}
+function decode95(text){
+ if(typeof text!=='string'||text.length>4096)throw Error('Неверная длина кода')
+ try{
+ const code=text.replace(/\s/g,'')
+ if(!code.startsWith('S2A1.'))throw Error()
+ return snapshot95(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(code.slice(5)),x=>x.charCodeAt(0)))))
+ }catch{throw Error('Нужен полный код бойца S2A1 из «Экспорт карьеры»')}
+}
+function codePanel95(v,backup=false){
+ const el=document.createElement('dialog')
+ el.style.cssText='width:min(92vw,560px);max-height:88dvh;overflow:auto;background:#0b1c2d;color:white;border:1px solid #53e1c4;border-radius:16px;padding:18px;font:16px system-ui'
+ el.innerHTML='<strong>Код бойца · '+escape(v.name)+'</strong><p>Сила '+v.strength+' · '+escape(gear[v.index].name)+' · '+v.coins+' ◆</p><p>Облик, надетые вещи, навыки и прогресс бойца. Сетка и неделя не переносятся.</p><textarea readonly aria-label="Код бойца" style="width:100%;height:18vh;background:#06121e;color:#a6f6ed;font:14px monospace"></textarea><p><button>Копировать код</button> '+(backup?'<button>Полный файл JSON</button> ':'')+'<button>Закрыть</button></p>'
+ el.className='net95';document.body.appendChild(el)
+ const area=el.querySelector('textarea'),b=el.querySelectorAll('button')
+ area.value=encode95(v)
+ b[0].onclick=async()=>{area.select();try{await navigator.clipboard.writeText(area.value);b[0].textContent='Скопировано'}catch{b[0].textContent='Выделено · скопируй вручную'}}
+ if(backup)b[1].onclick=()=>transfer36(true)
+ b[b.length-1].onclick=()=>el.close()
+ el.onclose=()=>el.remove();el.showModal()
+}
+const rank95=n=>grade16.findIndex(k=>bands21[k][1]>=n)
+const usable95=n=>active23.includes(n)&&!!skills[n]
+function load95(v){
+ return v.slots.map((n,i)=>i===2&&v.strength<20||n==null?null:usable95(n)?n:ids[i])
+}
+function hero95(m,v){
+ const u=unit21({id94:m.id,name:v.name,strength:v.strength,rank:ranks16[rank95(v.strength)],rating:v.rating,index:v.index,look:Math.floor(v.avatar/4),face:v.avatar%4,kit22:copy95(v.kit),brain26:{style:0,slots:[],pass:v.pass}})
+ u.keys95=load95(v)
+ return u
+}
+function human(m){
+ if(season95)return hero95(m,m.hero)
+ if(!opts.power&&m.hero)return hero95(m,m.hero)
+ const n=opts.power||m.strength
+ return unit21({id94:m.id,name:m.name,strength:n,rank:ranks16[rank95(n)],index:m.index,look:Math.floor(m.avatar/4),face:m.avatar%4,kit22:[starter31(m.index),starter31(-1)],brain26:{slots:[],pass:null,style:0}})
+}
+function cast95(f,n,o){
+ if(pool26.includes(n)||wardType44(n))return cast26(f)
+ if(!spend43(f,skills[n][1]))return
+ ;(f.ready26??={})[n]=time+skills[n][2]
+ if(n>=84)return cast78(n,f.a,f)
+ if(n===21)return tornado46(f,f.a)
+ if(n===12||n===13)return moveBy(zone(n,f,n===12?110:90,n===12?4:6,n===12?'#89f3ff':'#bfa693',f.a),f.a,48)
+ if(n===80)f.one54=true
+ else if(n===1)f.shield=2
+ else return extra95(f,n,o)
+ effect(f,'ring','#56cfff',.25,44)
+}
+
 function professional(actor){
  const name=people16[actor][1],rank=ranks16[grade16.indexOf(identity21(actor).rank)]
  const u=unit21({actor,name,rank,index:trials80[name]?.[0]??weapon16(actor),look:0,face:0})
@@ -567,29 +666,366 @@ function pool(n){
  return shuffle16(out)
 }
 const title=a=>(a.club?a.club.name+' · ':'')+a.map(u=>u.name+(u.id94?'':' ['+u.rank.name+']')).join(' / ')
-function build(){
- const k=opts.kind,coop=k>=3,side=k===2?2:1,size=k===0?2:opts.size
- if(!opts.power&&members.some(m=>!m.career))throw Error('Для силы из карьеры всем нужен персонаж')
- if((k===0||coop)&&members.length>2)throw Error('Этот режим рассчитан на двоих')
- const heroes=members.map(human)
- if(coop){
- const theme=['cult','ren','bureau'][opts.theme],job={ids:[[101],[98],[77]][opts.theme],level:opts.level,title:raidThemes74[theme].name}
- game={coop:true,heroes,step:1,job,rooms:k===4?raidPlan74(job):null,life:{}}
- return wave()
+function summon95(f,o){
+ const b=makeBot17(beast32('bone',0),f.side,o.x,o.y)
+ Object.assign(b,{hp:1,max:1,strength:f.strength,master42:f,summon49:43,revive95:true,nextSkill:Infinity,nextDash:Infinity,stun:.25})
+ constrain(b);(f.side?enemies:allies).push(b);effect(b,'ring','#baf8db',.35,40)
+}
+function update95(){
+ for(const f of [...allies,...enemies]){
+ if(f.revive95&&f.hp<=0&&f.master42.hp>0){
+  f.revive95=false;(f.master42.bones95??=[]).push({x:f.x,y:f.y,up:time+3})
  }
+ if(f.until95&&time>=f.until95)f.hp=0
+ if(!f.id94)continue
+ if(f.bones95)f.bones95=f.bones95.filter(o=>{if(time<o.up)return true;summon95(f,o);return false})
+ if(f.dome46&&!areas.includes(f.dome46))f.dome46=null
+ if(f.shadow46&&f.shadow46<=time){f.shadow46=0;f.crit46=true}
+ if(f.enchant46?.end<time)f.enchant46=null
+ if(f.wind95>time)for(const s of shots)if(s.side!==f.side&&dist(s,f)<82){s.side=f.side;s.source=f;s.a+=pi;s.t=3}
+ }
+}
+function hidden95(f){return f.shadow46>time||echoes20.some(z=>z.n===49&&z.owner95===f&&dist(z,f)<z.r)}
+function extra95(f,n,o){
+ const a=f.a
+ const zone95=(r,t,c,point=f)=>Object.assign(zone(n,point,r,t,c,a),{bot26:f})
+ if(n===32)zone95(8,225/530,'#7effef')
+ if(n===34){zone95(72,2,'#90eeff');f.fly94=f.freeze95=time+2;f.vx=f.vy=0}
+ if(n===35)zone95(12,6,'#63dcff')
+ if(n===36&&dist(f,o)<=330&&barrier(f,o)===1){[f.x,o.x]=[o.x,f.x];[f.y,o.y]=[o.y,f.y];effect(f,'ring',aqua,.25,42)}
+ if(n===37){zone95(82,3,'#7affa9');f.wind95=time+3}
+ if(n===40)zone95(96,2,'#69dfff',o)
+ if(n===41)zone95(109,9,'#fe6',o)
+ if(n===42){
+ zone95(14,6,'#ffe758')
+ for(const z of areas)if(z.n===35&&z.bot26===f&&z.life>z.t){zone95(14,6,'#ffe758',z).a=angle(z,o);z.life=0}
+ }
+ if(n===43)summon95(f,o)
+ if(n===44)for(let i=0;i<5;i++){
+ const b=makeBot17({name:f.name,index:f.index,rank:f.rank,strength:f.strength,look:f.look,face:f.face,kit22:f.kit22},f.side,f.x,f.y)
+ Object.assign(b,{hp:1,max:1,master42:f,until95:time+5,nextSkill:Infinity,cd:6})
+ moveBy(b,i*tau/5,42);constrain(b);(f.side?enemies:allies).push(b)
+ }
+ if(n===48)f.crown=true
+ if(n>=45&&n<=52&&n!==48){
+ const point=[47,49,50,52].includes(n)?o:f
+ const z={owner95:f,n,a,x:point.x,y:point.y,t:0,step:0,life:[1,6,5,0,6,5,.59,9][n-45],r:[107,89,107,0,rad[49],rad[50],0,145][n-45]}
+ if(n===52)z.fruit=[]
+ echoes20.push(z)
+ }
+ if(n>=64&&n<=66)f.enchant46={n,left:3,end:n===64?time+7:Infinity,color:colors46[n-64]}
+ if(n===68)f.shadow46=time+3
+ if(n===69){f.limit46=time+10;f.tired46=time+15}
+ if(n===70||n===71)f.dome46=zone95(96,2,colors46[n-64])
+ if(n===74){
+ let count=0
+ for(const u of [...allies,...enemies]){
+ if(u.hp>0&&(u.summon49||u.minion42||u.necroPet59)){u.hp=0;u.revive95=false;u.noBurst49=true;count++}
+ if(u.bones95){count+=u.bones95.length;u.bones95=[]}
+ if(u.eu42==='MaDFrogg')count+=purge65(u)
+ }
+ f.hp=Math.min(f.max,f.hp+f.max*.02*count)
+ }
+ if(n>=81&&n<=83)cast54(n,a,o,f)
+}
+
+function actor95(id,key,payload,serial){
+ const m=member95(id)
+ if(!m||active||serial!==serial95&&!(season95?.ask?.sent&&['yes','no'].includes(key)&&serial>=season95.ask.serial)||typeof key!=='string'||key.length>24)return
+ if(season95)return decision95(id,key)
+ if(game)return
+ if(key==='import'&&(!opts.power||opts.kind===7))m.hero=snapshot95(payload)
+ if(key==='fresh')m.hero=null
+ if(key==='face'&&!m.hero)m.avatar=(m.avatar+1)%(cast.length*4)
+ if(key==='custom'&&!m.hero){
+  m.name=clean(payload.name);m.index=num(payload.index,8);m.avatar=num(payload.avatar,cast.length*4-1)
+ }
+ publish()
+}
+function op95(key,payload){
+ if(owner)return actor95(me,key,payload,serial95)
+ send(links.values().next().value,{type:'op95',key,payload,serial:serial95})
+}
+function recent95(){try{return localStorage.getItem('arenaHero95')}catch{return null}}
+function rosterPanel95(){
+ const v=own95(),free=opts.kind===7||!opts.power,x=free&&v.hero
+ const u=x||v
+ const hint=x?load95(x).map((n,i)=>n==null?'—':escape(skills[n][0])+(n!==x.slots[i]?' (замена)':'')).join(' · '):'Уровень '+(opts.power&&opts.kind!==7?opts.power:1)
+ return '<article>'+row('Мой боец',escape(u.name))+
+ '<div style="display:flex;align-items:center;gap:8px">'+pic17(face17(u.avatar),'face17')+'<span>'+escape(gear[u.index].name)+(x?' · сила '+u.strength+' · '+u.coins+' ◆':'')+'</span></div><small>'+hint+'</small>'+
+ (x?btn('fresh95','Новый боец'):btn('custom95','Создать / изменить'))+
+ (free?btn('import95','Импорт кода',true)+(recent95()?btn('recent95','Последний герой'):'')+(save17?.player?btn('use95','Из моей карьеры'):'')+btn('export95','Код бойца')+'<small>Без импорта — новый боец. Третий слот открывается с 20 силы.</small>':'')+'</article>'
+}
+function edit95(importing){
+ const m=own95(),el=document.createElement('dialog')
+ el.style.cssText='background:#0b1c2d;color:white;border:1px solid #53e1c4;border-radius:16px;max-width:90vw;max-height:88dvh;overflow:auto;padding:16px'
+ el.innerHTML=(importing?'<h3>Импорт бойца</h3><textarea aria-label="Код бойца" placeholder="S2A1.…" maxlength="4096" style="width:min(72vw,480px);height:22vh;font-size:16px"></textarea>':'<h3>Новый боец</h3><input maxlength="18" aria-label="Имя" value="'+escape(m.name)+'"><select aria-label="Оружие">'+gear.slice(0,9).map((g,i)=>'<option value="'+i+'" '+(m.index===i?'selected':'')+'>'+escape(g.name)+'</option>').join('')+'</select><div style="max-width:min(70vw,460px);max-height:35vh;overflow:auto;display:flex;flex-wrap:wrap">'+Array.from({length:cast.length*4},(_,i)=>'<button data-look="'+i+'" style="padding:4px">'+pic17(face17(i),'face17')+'</button>').join('')+'</div>')+'<p></p><button id="applyHero95">Применить</button> <button id="cancelHero95">Отмена</button>'
+ el.className='net95';document.body.appendChild(el)
+ let avatar=m.avatar
+ function select(i){avatar=i;el.querySelectorAll('[data-look]').forEach(b=>b.style.border=+b.dataset.look===i?'3px solid #55ffce':'3px solid transparent')}
+ select(avatar)
+ el.onclick=e=>{
+ const b=e.target.closest('button')
+ if(!b)return
+ if(b.dataset.look!==undefined)return select(+b.dataset.look)
+ try{
+ if(b.id==='applyHero95'){
+ if(importing)op95('import',decode95(el.querySelector('textarea').value))
+ else op95('custom',{avatar,name:el.querySelector('input').value,index:+el.querySelector('select').value})
+ }
+ el.close()
+ }catch(err){el.querySelector('p').textContent=err.message}
+ }
+ el.onclose=()=>el.remove();el.showModal()
+}
+function mission95(heroes,themeId,level){
+ const theme=['cult','ren','bureau'][themeId],job={ids:[[101],[98],[77]][themeId],level,title:raidThemes74[theme].name}
+ game={coop:true,heroes,step:1,job,rooms:raidPlan74(job),life:{}}
+ wave()
+}
+function survival95(heroes,bot){
+ const people=shuffle16([...heroes,...(bot?Array.from({length:10-heroes.length},bot):pool(10-heroes.length))])
+ game={free:true,current:{a:[],b:people,score:[0,0]}}
+ view={title:'10 на выживание',info:'Каждый за себя · до последнего бойца',done:false,teams:[{title:'Арена',rows:people.map(u=>({text:title([u])}))}]}
+ publish()
+}
+function build(){
+ const k=opts.kind,side=k===2?2:k===5?3:1,size=k===0?2:opts.size
+ if(k===7)return newSeason95()
+ if(k===0&&members.length>2)throw Error('Для дуэли нужно не больше двух игроков')
+ const heroes=members.map(m=>!opts.power&&!m.hero?hero95(m,fresh95(m)):human(m))
+ if(k===6)return survival95(heroes)
+ if(k===4)return mission95(heroes,opts.theme,opts.level)
+ if(k===3){game={coop:true,heroes,step:1,rooms:null,life:{}};return wave()}
  const groups=[]
  if(side===1)heroes.forEach(u=>groups.push([u]))
  else for(let j=1;j<=5;j++){
  const pair=heroes.filter((u,i)=>members[i].team===j)
- if(pair.length>2)throw Error('В паре '+j+' больше двух бойцов')
+ if(pair.length>side)throw Error('В команде '+j+' больше '+side+' бойцов')
  if(pair.length){pair.club=clubs[j-1];groups.push(pair)}
  }
  if(groups.length>size)throw Error('Увеличь размер сетки')
  const extra=pool(size*side-heroes.length)
  while(groups.length<size)groups.push([])
  for(const a of groups)while(a.length<side)a.push(extra.pop())
- game={rounds:[]};round94(shuffle16(groups));advance()
+ startCup95(groups)
 }
+const events95={daily:'Турнир за действие',solo:'Кубок 1×1',duo:'Турнир 2×2',trio:'Турнир 3×3',free:'10 на выживание',league:'Лига 1×1',league2:'Лига 2×2',league3:'Лига 3×3'}
+const seats95=k=>({duo:2,trio:3,league2:2,league3:3,daily:4,solo:6,league:10,free:10})[k]||10
+const event95=k=>events95[k]||'Миссия '+grade16[+k[1]]+' · '+['Культ','Ренегаты','Бюро'][+k[2]]
+const member95=id=>members.find(m=>m.id===id)
+const own95=()=>member95(me)
+const current95=()=>members[season95?.turn]
+const roster95=ids=>ids.map(id=>member95(id)?.hero?.name||'Бот').join(' / ')
+function act95(key,text,on=false,off=false){return btn('op:'+key,text,on,off)}
+function careerPanel95(){
+ const s=season95,m=own95(),h=m.hero,boss=current95(),mine=boss===m
+ const pane=(title,x)=>'<article><h2>'+title+'</h2>'+x+'</article>'
+ let a=row('Сезон '+s.year+' · Неделя '+s.week+'/44',btn('export95','Код бойца')+(owner?btn('end95','Завершить'):''))
+ a+='<p>'+escape(s.note)+'</p>'
+ const q=s.ask
+ let options=''
+ if(q){
+ const waiting=q.invited.filter(id=>!q.yes.includes(id))
+ options='<h2>'+escape(event95(q.kind))+'</h2><p>Состав · '+escape(roster95(q.yes))+'</p>'
+ if(mine){
+ options+=row('Формат',act95('alone','Один')+act95('cancel','Отмена'))+'<h2>Позвать игроков</h2>'
+ options+=members.map((v,i)=>v===m?'':act95('pick'+i,escape(v.hero.name),q.invited.includes(v.id),q.sent||!available95(v,q.kind))).join('')
+ options+=q.sent?'<p>Ждём · '+escape(roster95(waiting))+'</p>'+act95('go','Играть с принявшими',true):act95('send','Отправить приглашения',true,!q.invited.length)
+ }else if(q.sent&&waiting.includes(me))options+=act95('yes','Принять',true)+act95('no','Отказаться')
+ else options+='<p>Выбор делает '+escape(boss.hero.name)+'</p>'
+ }else if(mine){
+ options=act95('train','Тренировка · 1 действие')+act95('daily',events95.daily)+act95('end','Закончить неделю',true)
+ options+='<h2>Миссии · 1 действие</h2>'+[1,2,3,4].map(n=>row(grade16[n]+' · '+5*n+' этапов',['Культ','Ренегаты','Бюро'].map((t,i)=>act95('m'+n+i,t)).join(''))).join('')
+ options+='<h2>Запись на конец недели</h2>'+Object.keys(events95).slice(1).map(k=>act95(k,events95[k],false,!available95(m,k))).join('')
+ options+='<p>Запись стоит 1 действие каждому. Приглашённые на разовый бой помогают бесплатно. Пустые места займут боты.</p>'
+ options+=act95('upgrade','Заточка +1 · 100 ◆',false,h.coins<100||h.kit[0].lv>=5)+act95('buy','Оружие · 150 ◆',false,h.coins<150)+act95('coat','Куртка · 150 ◆',false,h.coins<150)
+ }else options='<p>Сейчас ходит '+escape(boss?.hero.name)+'. Следи за приглашениями.</p>'
+ if(!q&&mine){
+ options+='<details><summary>Навыки и магазин · '+h.coins+' ◆</summary><p>Выбери навык и слот. Покупка сразу экипирует навык.</p>'+
+ [...active23,...passive23].map(i=>{
+ const pass=passive23.includes(i),price=h.owned.includes(i)?0:prices23[i]
+ const buttons=(pass?[3]:h.strength>=20?[0,1,2]:[0,1]).map(j=>act95('skill'+i+'-'+j,pass?'П':String(j+1),(pass?h.pass:h.slots[j])===i,price>h.coins)).join('')
+ return row(escape(skills[i][0])+(price?' · '+price+' ◆':''),buttons)
+ }).join('')+'</details>'
+ }
+ const board=members.map((v,i)=>row((s.turn===i?'▶ ':'')+escape(v.hero.name)+(v===m?' ◆':''),'Сила '+v.hero.strength+' · '+v.ap+'/3')).join('')
+ const log=Object.entries(s.reg).map(([k,teams])=>'<p>'+events95[k]+' · '+teams.map(t=>escape(roster95(t))).join(' | ')+'</p>').join('')
+ const standings=Object.entries(s.points).map(([k,pts])=>'<h2>'+events95[k]+'</h2>'+Object.entries(pts).sort((a,b)=>b[1]-a[1]).map(([id,v])=>row(escape(member95(id)?.hero.name),v+' очк.')).join('')).join('')
+ const stats=escape(h.name)+' · '+h.coins+' ◆ · рейтинг '+h.rating+' · опыт '+h.xp88+'/3'
+ return a+'<div class="split">'+pane(mine?'Твой ход · '+m.ap+' действия':'Совместная карьера',options)+pane(stats,'<p>'+[...h.slots,h.pass].map(n=>n==null?'—':escape(skills[n][0])).join(' / ')+'</p><p>'+h.kit.map(x=>escape(name18(x))+' +'+x.lv).join(' · ')+'</p>'+board+log+standings+s.log.map(x=>'<small>'+escape(x)+'</small>').join('<br>'))+'</div>'
+}
+function available95(m,k){
+ return !m.left&&(!events95[k]||k==='daily'||(m.ap>0&&!m.left&&!season95.reg[k]?.flat().includes(m.id)))
+}
+function newSeason95(){
+ for(const m of members){m.hero=m.hero||fresh95(m);m.ap=3}
+ season95={year:1,week:1,turn:0,reg:{},points:{},queue:[],note:'Экспортируй бойца перед выходом. Новая комната начинает сезон с первой недели.',log:[]}
+ desk95()
+}
+function desk95(){
+ game={desk:true};view={desk:true};publish()
+}
+function message95(t){
+ const s=season95;s.note=t;s.log.unshift('Нед. '+s.week+' · '+t);s.log.length=Math.min(8,s.log.length)
+}
+function changeTurn95(){
+ const s=season95
+ s.ask=null
+ while(current95()&&(!current95().ap||current95().left))s.turn++
+ if(current95())return desk95()
+ s.queue=Object.entries(s.reg).map(([kind,teams])=>({kind,teams}))
+ s.reg={};s.closing=true;next95()
+}
+function next95(){
+ const s=season95
+ if(!s.closing)return changeTurn95()
+ if(s.queue.length)return eventStart95(s.queue.shift())
+ s.closing=false;s.turn=0
+ if(++s.week>44){
+  s.year++;s.week=1
+  for(const m of members){
+   const h=m.hero,r=[300,1000,1800,2600,Infinity].findIndex(x=>h.rating<x)
+   h.coins+=[100,200,500,1000,2000][r]
+   h.rating=Math.floor(h.rating*(50-5*r)/100)
+  }
+  for(const [k,pts] of Object.entries(s.points)){
+   const top=Math.max(...Object.values(pts))
+   for(const m of members)if(pts[m.id]===top&&top){m.hero.coins+=500;message95(events95[k]+' · '+m.hero.name+' +500 ◆')}
+  }
+  s.points={}
+ }
+ members=members.filter(m=>!m.left);members.forEach(m=>m.ap=3)
+ s.note='Началась неделя '+s.week+'. У каждого по 3 действия.'
+ desk95()
+}
+function decision95(id,key){
+ const s=season95,t=current95(),m=member95(id)
+ if(!game?.desk||!m||!t)return
+ const q=s.ask
+ if(q?.sent&&q.invited.includes(id)&&!q.yes.includes(id)&&['yes','no'].includes(key)){
+ if(key==='yes')q.yes.push(id);else q.invited=q.invited.filter(x=>x!==id)
+ if(q.invited.every(x=>q.yes.includes(x)))return arrange95(q.kind,q.yes)
+ return publish()
+ }
+ if(m!==t||!m.ap)return
+ if(q){
+ if(key==='cancel')s.ask=null
+ if(key==='alone')return arrange95(q.kind,[id])
+ if(key==='go'&&q.sent)return arrange95(q.kind,q.yes)
+ if(key==='send'&&q.invited.length){q.sent=true;q.serial=serial95+1}
+ if(/^pick[0-9]$/.test(key)&&!q.sent){
+  const v=members[+key[4]]
+  if(v&&v!==m&&available95(v,q.kind)){
+   if(q.invited.includes(v.id))q.invited=q.invited.filter(x=>x!==v.id)
+   else if(q.invited.length<seats95(q.kind)-1)q.invited.push(v.id)
+   else s.note='Лимит группы · '+seats95(q.kind)
+  }
+ }
+ return publish()
+ }
+ const h=m.hero
+ const skill=key.match(/^skill(\d{1,2})-([0-3])$/)
+ if(skill){
+ const i=+skill[1],j=+skill[2]
+ if(!(j===3?passive23:active23).includes(i)||!skills[i]||(j===2&&h.strength<20))return
+ if(!h.owned.includes(i)){
+ if(!prices23[i]||prices23[i]>h.coins)return
+ h.coins-=prices23[i];h.owned.push(i)
+ }
+ if(j===3)h.pass=i
+ else{const old=h.slots.indexOf(i);if(old>=0)h.slots[old]=h.slots[j];h.slots[j]=i}
+ message95(h.name+' · '+skills[i][0]);return publish()
+ }
+ if(key==='train'){m.ap--;earn88(h,1,50);message95(h.name+' · тренировка +1 опыта');return changeTurn95()}
+ if(key==='end'){m.ap=0;return changeTurn95()}
+ if(key==='upgrade'&&h.coins>=100&&h.kit[0].lv<5){h.coins-=100;h.kit[0].lv++}
+ if(['buy','coat'].includes(key)&&h.coins>=150){
+  h.coins-=150;const i=Number(key==='coat')
+  h.kit[i]=make18(i?-1:h.index,Math.min(2,Math.floor(h.strength/20)),rand18(10))
+ }
+ if((Object.hasOwn(events95,key)||/^m[1-4][0-2]$/.test(key))&&available95(m,key)){
+  s.ask={kind:key,invited:[],yes:[id],sent:false}
+  s.note='Один или вместе? Максимум '+seats95(key)+' игроков.'
+ }
+ publish()
+}
+function arrange95(kind,ids){
+ const s=season95
+ s.ask=null
+ if(kind==='daily'||kind.startsWith('m')){
+ current95().ap--
+ return eventStart95({kind,teams:ids.map(id=>[id])})
+ }
+ for(const id of ids)member95(id).ap--
+ const teams=s.reg[kind]??=[]
+ if(seats95(kind)<=3)teams.push(ids)
+ else teams.push(...ids.map(id=>[id]))
+ message95('Запись · '+event95(kind)+' · '+roster95(ids))
+ changeTurn95()
+}
+function eventStart95(e){
+ const s=season95;s.event=e
+ const k=e.kind,teams=e.teams.map(t=>t.map(id=>human(member95(id)))),heroes=teams.flat()
+ if(k.startsWith('m'))return mission95(heroes,+k[2],+k[1])
+ const strength=Math.round(heroes.reduce((a,b)=>a+b.strength,0)/heroes.length)
+ const bot=()=>unit21({name:tourNames[rand18(tourNames.length)],strength,rank:ranks16[rank95(strength)],look:rand18(cast.length),face:rand18(4),index:rand18(9)})
+ if(k==='free')return survival95(heroes,bot)
+ const side=seats95(k)<=3?seats95(k):1
+ const count=teams.length<=4?4:teams.length<=6?6:10
+ while(teams.length<count)teams.push([])
+ for(const a of teams)while(a.length<side)a.push(bot())
+ startCup95(teams,'Неделя '+s.week+' · '+event95(k))
+}
+function reward95(){
+ const s=season95,e=s.event
+ if(!e||!view.done)return
+ const kind=e.kind,league=kind.startsWith('league')
+ const winners=(game.champ||[]).map(u=>u.id94)
+ for(const id of e.teams.flat()){
+ const h=member95(id).hero,win=winners.includes(id)
+ const cash=win?(game.coop?100*game.job.level:200):game.coop?0:30
+ h.coins+=cash;h.rating=Math.max(0,h.rating+(win?45:-10))
+ if(win)earn88(h,game.coop?2:1,50)
+ if(game.coop&&!win)h.kit=[starter31(h.index),starter31(-1)]
+ if(game.coop&&win){
+  const item=raidItem74(game.job.level),i=Number(item.w<0)
+  if(points18(item)>points18(h.kit[i])||h.kit[i].q>=4){h.kit[i]=item;h.index=h.kit[0].w}
+ }
+ if(league){
+ const pts=s.points[kind]??={}
+ const wins=game.rounds.flat().filter(m=>m.winner.some(u=>u.id94===id)).length
+ pts[id]=(pts[id]||0)+wins+(win?3:0)
+ }
+ message95(h.name+' · '+event95(kind)+' · '+(win?'Победа':'Поражение')+' · +'+cash+' ◆')
+ }
+ s.event=null
+}
+function disconnect95(id){
+ const s=season95
+ if(!game?.desk){
+  const m=member95(id)
+  if(m){m.left=true;m.ap=0;m.name+=' · бот'}
+  if(pending.delete(id)&&!pending.size)status('')
+  for(const f of [...allies,...enemies])if(f.id94===id)delete f.id94
+  for(const u of [...(game.current?.a||[]),...(game.current?.b||[])])if(u.id94===id)delete u.id94
+  status('Игрок вышел. До конца события его заменит бот.')
+  return
+ }
+ const i=members.findIndex(m=>m.id===id)
+ if(i<0)return
+ members.splice(i,1)
+ if(i<s.turn)s.turn--
+ s.ask=null
+ for(const k of Object.keys(s.reg)){
+  s.reg[k]=s.reg[k].map(a=>a.filter(x=>x!==id)).filter(a=>a.length)
+  if(!s.reg[k].length)delete s.reg[k]
+ }
+ for(const v of Object.values(s.points))delete v[id]
+ message95('Игрок покинул карьеру')
+ changeTurn95()
+}
+
 function wave(){
  let {step,job,rooms,heroes}=game,foes
  if(rooms){
@@ -598,43 +1034,118 @@ function wave(){
  r.theme==='bureau'&&job.level>1?bureauFinalIds76(job).map(i=>unit19(i,job)):[raidUnit74({role:2},r,job)]
  if(!foes.length)foes.push(raidUnit74({role:2},r,job))
  }else foes=wave88(step).foes
- for(const u of foes)u.rank={...u.rank,hp:Math.round(u.rank.hp*(heroes.length>1?1.65:1.15)),power:u.rank.power*1.12}
+ if(rooms){
+ const factor=1+heroes.length*.1
+ foes=foes.flatMap(u=>Array.from({length:u.boss19||u.eu42||rooms[step-1].kind!=='fight'?1:heroes.length},()=>{
+  const v=copy95(u);v.factor95=factor;v.rank.power*=factor;return v
+ }))
+ }else for(const u of foes)u.rank={...u.rank,hp:Math.round(u.rank.hp*(heroes.length>1?1.65:1.15)),power:u.rank.power*1.12}
  game.current={a:heroes,b:foes,score:[0,0]}
- view={title:rooms?job.title+' · '+grade16[job.level]+' · '+step+'/'+rooms.length:'Колизей · Волна '+step,info:title(heroes)+'  ×  '+title(foes),done:false}
+ view={title:rooms?job.title+' · '+grade16[job.level]+' · '+step+'/'+rooms.length:'Колизей · Волна '+step,info:title(heroes)+'  ×  '+foes.length+' · '+[...new Set(foes.map(f=>f.name))].join(', ')+(rooms?' · сила +'+heroes.length*10+'%':''),done:false}
  publish()
 }
-function round94(teams){
- const matches=[]
- for(let i=0;i<teams.length;i+=2)matches.push({a:teams[i],b:teams[i+1],score:[0,0]})
- game.rounds.push(matches)
+const formats95={4:'Двойная сетка',6:'Общий круг → финал Bo3',10:'1–2 → полуфинал · 3–6 → плей-ин · 7–10 выбывают',16:'На вылет · Bo3',20:'ЧМ · 4 группы по 5',32:'На вылет · Bo3'}
+const match95=(a,b,bo)=>({a,b,bo,score:[0,0]})
+const loser95=m=>m.winner===m.a?m.b:m.a
+function table95(g){
+ const data=g.teams.map(team=>{
+  const played=g.games.filter(m=>m.winner&&(m.a===team||m.b===team))
+  return {team,w:played.filter(m=>m.winner===team).length,n:played.length,
+   diff:played.reduce((s,m)=>s+(m.score[0]-m.score[1])*(m.a===team?1:-1),0)}
+ })
+ for(const r of data)r.h2h=g.games.filter(m=>m.winner===r.team&&data.some(v=>v.w===r.w&&v.team===loser95(m))).length
+ return data.sort((a,b)=>b.w-a.w||b.h2h-a.h2h||b.diff-a.diff)
+}
+function* cup95(teams,ctx){
+ const n=teams.length
+ function* stage(label,pairs,bo){
+  const round=pairs.map(([a,b])=>match95(a,b,bo))
+  round.label=label+' · Bo'+bo
+  yield round
+  return round.map(m=>m.winner)
+ }
+ const pairs=a=>a.flatMap((v,i)=>i%2?[]:[[v,a[i+1]]])
+ if(n===4){
+  const top=yield* stage('Верхняя · первый раунд',pairs(teams),1)
+  const down=ctx.rounds[0].map(loser95)
+  const [survivor]=yield* stage('Нижняя · на вылет',[down],1)
+  const [first]=yield* stage('Финал верхней',[top],1)
+  const [second]=yield* stage('Финал нижней',[[survivor,loser95(ctx.rounds.at(-1)[0])]],1)
+  let [winner]=yield* stage('Гранд-финал',[[first,second]],3)
+  if(winner!==first)[winner]=yield* stage('Повторный финал',[[first,second]],3)
+  return winner
+ }
+ if([6,10,20].includes(n)){
+  const world=n===20
+  ctx.tables=Array.from({length:world?4:1},(_,i)=>({label:world?'Группа '+('ABCD'[i]):'Таблица',teams:world?teams.slice(i*5,i*5+5):teams,games:[]}))
+  for(let leg=0;leg<(world?2:1);leg++){
+   const circles=ctx.tables.map(g=>g.teams.length%2?[...g.teams,null]:[...g.teams])
+   for(let j=1;j<circles[0].length;j++){
+    const round=[]
+    round.label=(world?'Круг '+(leg+1)+' · ':'')+'Тур '+j+' · Bo1'
+    circles.forEach((a,i)=>{
+     for(let k=0;k<a.length/2;k++){
+      const x=a[k],y=a.at(-1-k)
+      if(!x||!y)continue
+      const m=leg?match95(y,x,1):match95(x,y,1)
+      m.group=world?'ABCD'[i]+' · ':''
+      ctx.tables[i].games.push(m);round.push(m)
+     }
+     a.splice(1,0,a.pop())
+    })
+    yield round
+   }
+  }
+  const scores=ctx.tables.map(g=>table95(g).map(r=>r.team)),s=scores[0]
+  if(n===6)return (yield* stage('Финал',[[s[0],s[1]]],3))[0]
+  if(n===10){
+   const [x,y]=yield* stage('Плей-ин · 3–6 и 4–5',[[s[2],s[5]],[s[3],s[4]]],1)
+   const f=yield* stage('Полуфиналы',[[s[0],y],[s[1],x]],3)
+   return (yield* stage('Финал',[f],5))[0]
+  }
+  const q=yield* stage('Четвертьфиналы',[[0,1],[1,0],[2,3],[3,2]].map(([a,b])=>[scores[a][0],scores[b][1]]),5)
+  const f=yield* stage('Полуфиналы',[[q[0],q[2]],[q[1],q[3]]],5)
+  return (yield* stage('Финал',[f],5))[0]
+ }
+ while(teams.length>1)teams=yield* stage(teams.length===2?'Финал':'1/'+teams.length/2+' финала',pairs(teams),n===2?opts.bo:3)
+ return teams[0]
 }
 function award(m,i){
  m.score[i]++
- if(m.score[i]>opts.bo/2)m.winner=i?m.b:m.a
+ if(m.score[i]>m.bo/2)m.winner=i?m.b:m.a
 }
 function advance(){
  const power=a=>a.reduce((n,u)=>n+u.strength+(u.eu42?6:0),0)/a.length
  let champ
  for(;;){
- const r=game.rounds.at(-1)
+ const r=game.rounds.at(-1)||[]
  for(const m of r)if(![...m.a,...m.b].some(u=>u.id94)){
  while(!m.winner)award(m,Math.random()<1/(1+Math.exp((power(m.b)-power(m.a))/9))?0:1)
  }
  game.current=r.find(m=>!m.winner)
  if(game.current)break
- if(r.length===1){champ=r[0].winner;break}
- round94(r.map(m=>m.winner))
+ const next=game.draw.next()
+ if(next.done){champ=next.value;break}
+ game.rounds.push(next.value)
  }
  const m=game.current
- view={title:modes[opts.kind]+' · Bo'+opts.bo,done:!!champ,info:champ?'Победитель · '+title(champ):title(m.a)+'　'+m.score.join(' : ')+'　'+title(m.b),
- teams:game.rounds.map(r=>({title:r.length===1?'Финал':'1/'+r.length+' финала',rows:r.map(g=>({live:g===m,text:title(g.a)+'　'+g.score.join(' : ')+'　'+title(g.b)}))}))}
+ game.champ=champ
+ const tables=(game.tables||[]).map(g=>({title:g.label+' · В–П',rows:table95(g).map((r,i)=>({text:(i+1)+'. '+title(r.team)+' · '+r.w+'–'+(r.n-r.w),live:i<2}))}))
+ view={title:(game.label||modes[opts.kind])+' · '+game.rounds.at(-1).label,done:!!champ,info:champ?'Победитель · '+title(champ):title(m.a)+'　'+m.score.join(' : ')+'　'+title(m.b),
+ teams:[...tables,...[...game.rounds].reverse().map(r=>({title:r.label,rows:r.map(g=>({live:g===m,text:(g.group||'')+title(g.a)+'　'+g.score.join(' : ')+'　'+title(g.b)}))}))]}
  publish()
 }
+function startCup95(groups,label){
+ game={rounds:[],label}
+ game.draw=cup95(shuffle16(groups),game)
+ advance()
+}
+
 function launch(){
  const {a,b}=game.current
- view.round=++roundID;view.live=true;view.active=[...a,...b].filter(x=>x.id94).map(x=>x.id94)
+ view.keys95=Object.fromEntries([...a,...b].filter(x=>x.id94).map(x=>[x.id94,x.keys95||ids]));view.round=++roundID;view.live=true;view.active=[...a,...b].filter(x=>x.id94).map(x=>x.id94)
  practice=false;stage16=duel=0;live25=null
- match17={net94:true,watch60:true,foes:b,friends:a,title:view.title,tournament50:!game.coop}
+ match17={net94:true,free:!!game.free,watch60:true,foes:b,friends:a,title:view.title,tournament50:!game.coop}
  pending=new Set(view.active.filter(id=>links.has(id)))
  reset();mode='play';audio();publish()
  if(pending.size){
@@ -646,6 +1157,11 @@ function spawn(){
  p.hp=0;p.shell=Infinity;p.side=0;round=1;banner=0;wait=0
  const make=(arr,side)=>arr.map((u,j)=>{
  const f=makeBot17(JSON.parse(JSON.stringify(u)),side,w*(side?.83:.17),h/2+(j-(arr.length-1)/2)*Math.min(105,480/arr.length))
+ if(f.id94&&member95(f.id94)?.left)delete f.id94
+ if(game.free){
+ const angle=j*tau/10;f.side=j+1;f.x=w/2+w*.39*Math.cos(angle);f.y=h/2+h*.37*Math.sin(angle);f.a=angle+pi
+ }
+ if(f.factor95){f.strength=Math.round(f.strength*f.factor95*10)/10;f.x=w*(.77+.06*Math.floor(j/9));f.y=h*(.12+.76*((j%9)+.5)/Math.min(9,arr.length))}
  if(f.id94&&game.coop)f.hp=game.life[f.id94]??f.max
  return f
  })
@@ -653,10 +1169,16 @@ function spawn(){
  allies=make(m.a,0);enemies=make(m.b,1)
 }
 function finish(win){
+ const survivor=game.free?active60(enemies)[0]:null
  stopRound();view.live=false
+ if(game.free){
+ game.champ=survivor?[survivor]:[]
+ view.done=true;view.info=survivor?'Победитель · '+survivor.name:'Ничья'
+ return publish()
+ }
  if(game.coop){
  if(!win||game.step===game.rooms?.length){
- view.done=true;view.info=win?'Миссия выполнена':'Пройдено этапов · '+(game.step-1)
+ game.champ=win?game.heroes:[];view.done=true;view.info=win?'Миссия выполнена':'Пройдено этапов · '+(game.step-1)
  return publish()
  }
  for(const u of game.heroes){
@@ -677,26 +1199,39 @@ function move(f,dt){
  const v=controls.get(f.id94),item=gear[f.index],targets=opposing17(f).sort((a,b)=>dist(f,a)-dist(f,b)),o=targets[0]
  f.moving=0
  if(!o)return
- if(f.wind>0){ai16(f,dt,o);return}
+ if(f.freeze95>time||f.dome46||f.jet54&&areas.includes(f.jet54))return
+ if(f.wind>0){
+ ai16(f,dt,o)
+ if(f.wind<=0&&f.enchant46){
+ if(f.enchant46.n===66){
+ const trail=zone(66,f,14,1.4,'#ffe542',f.a);trail.bot26=f
+ const end={x:f.x,y:f.y};moveBy(end,f.a,100);moveBy(f,f.a,100*barrier(f,end));constrain(f);trail.end={x:f.x,y:f.y}
+ }
+ if(!--f.enchant46.left)f.enchant46=null
+ }
+ return
+ }
  if(!v||performance.now()-v.at>500)return
  const b=v.mask|v.press;v.press=0
  const d=Math.hypot(v.x,v.y),a=d>.08?Math.atan2(v.y,v.x):angle(f,o)
  f.a=angle(f,o)
- if((b&2)&&!(f.jump94>time)){f.jump94=time+.86;f.fly94=time+.14;f.dir94=a}
- if(f.fly94>time){moveBy(f,f.dir94,880*dt);effect(f,'ghost',f.color,.14,10);constrain(f);return}
+ const fast=f.limit46>time,slow95=!fast&&f.tired46>time
+ if((b&2)&&!slow95&&!(f.jump94>time)){f.jump94=time+.86;f.fly94=time+.14;f.dir94=a}
+ if(f.fly94>time){moveBy(f,f.dir94,(fast?1188:880)*dt);effect(f,'ghost',f.color,.14,10);constrain(f);return}
  if(d>.08){
- f.moving=238*speed14(f)*Math.min(1,d);moveBy(f,a,f.moving*dt);f.walk=(f.walk+f.moving*dt/82)%1
+ f.moving=238*(fast?1.32:slow95?.6:1)*speed14(f)*Math.min(1,d);moveBy(f,a,f.moving*dt);f.walk=(f.walk+f.moving*dt/82)%1
  }
  for(const t of [...enemies,...allies])if(t!==f&&dist(f,t)<34)moveBy(f,angle(t,f),dt*100)
  constrain(f)
  if(f.cd>0)return
- for(let i=0;i<ids.length;i++){
- const n=ids[i]
+ for(let i=0;i<3;i++){
+ const n=(f.keys95||ids)[i];if(n==null)continue
  if((b&(4<<i))&&!(f.ready26?.[n]>time)&&f.qi>=skills[n][1]&&!(f.next94>time)){
- f.id26=n;f.place26={x:o.x,y:o.y};f.next94=time+.4;cast26(f);f.cd=.2;return
+ f.id26=n;f.place26={x:o.x,y:o.y};f.next94=time+.4;cast95(f,n,o);f.cd=.2;return
  }
  }
  if(b&1){
+ if(f.shadow46>time){f.shadow46=0;f.crit46=true}
  f.combo=f.lastHit>time-1.25?(f.combo+1)%3:0;f.lastHit=time;f.move='cut'
  f.range=item.reach;f.arc14=item.arc;f.wind=f.charge=Math.max(.12,item.delay[f.combo]*.5)+wind92(item)
  }
@@ -717,14 +1252,14 @@ function transmit(){
  if(!owner){if(view.active.includes(me))send(links.values().next().value,d);return}
  receive(me,d)
  for(const f of [...allies,...enemies])if(f.id94){
- const hud={type:'hud',text:f.name+' · '+Math.ceil(f.hp)+' HP · '+Math.floor(f.qi)+' ЦИ　'+ids.map((n,i)=>verbs[i+2]+' '+(Math.ceil(Math.max(0,(f.ready26?.[n]||0)-time))||'✓')).join('　')}
+ const hud={type:'hud',text:f.name+' · '+Math.ceil(f.hp)+' HP · '+Math.floor(f.qi)+' ЦИ　'+(f.keys95||ids).map((n,i)=>n==null?'—':skills[n][0]+' '+(Math.ceil(Math.max(0,(f.ready26?.[n]||0)-time))||'✓')).join('　')}
  if(f.id94===me)meter(hud);else send(links.get(f.id94),hud)
  }
 }
 function field(v){
  resetKeys();active=true;root.classList.add('fight')
  root.innerHTML=(owner?'':'<video autoplay playsinline muted></video>')+'<header><b>'+escape(v.title)+'</b><small id="meter94">'+(v.active.includes(me)?'Бой':'Зритель')+'</small>'+btn(owner?'abort':'leave',owner?'Стоп':'Выйти')+'</header><small id="status94"></small>'+
- (v.active.includes(me)?'<div id="stick94"><i></i></div><div id="pad94">'+verbs.map((t,i)=>'<button data-hit="'+i+'">'+t+'</button>').join('')+'</div>':'')
+ (v.active.includes(me)?'<div id="stick94"><i></i></div><div id="pad94">'+[...verbs.slice(0,2),...(v.keys95?.[me]||ids).map(n=>n==null?'—':escape(skills[n][0]))].map((t,i)=>'<button data-hit="'+i+'">'+t+'</button>').join('')+'</div>':'')
  if(!owner){
  video=root.querySelector('video');video.muted=true;video.onplaying=()=>{if(active&&v===view){status('');send(links.values().next().value,{type:'ready',round:v.round})}}
  status('Подключение видео…')
@@ -769,16 +1304,25 @@ root.addEventListener('click',e=>{
  if(e.target===video)attach()
  const key=e.target.closest('button')?.dataset.net
  if(!key)return
- if(key==='leave')return exit()
+ if(key==='leave'){if(season95&&!confirm('Выйти из карьеры? При новом запуске сезон начнётся заново. Последний код бойца остаётся на устройстве.'))return;return exit()}
  if(['create','join','solo'].includes(key))return connect(key)
  if(key==='copy'||key==='copylink')return copyRoom(e.target,key==='copylink')
- if(!owner)return
  try{
+ if(key==='export95')return codePanel95(own95().hero||fresh95(own95()))
+ if(key==='import95'||key==='custom95')return edit95(key==='import95')
+ if(key==='recent95')return op95('import',decode95(recent95()))
+ if(key==='fresh95')return op95('fresh')
+ if(key==='use95')return op95('import',single95(save17))
+ if(key.startsWith('op:'))return op95(key.slice(3))
+ if(!owner)return
+ if(key==='end95'&&confirm('Завершить сезон для всей комнаты? Сначала сохраните коды бойцов.')){season95=null;return returnToRoom()}
+ if(key==='continue95'&&view?.done&&season95){reward95();return next95()}
  if(key==='abort'){if(confirm('Остановить бой и вернуться к сетке?')){stopRound();view.live=false;publish()}return}
  if(key==='lobby')return returnToRoom()
  if(key==='start')return build()
- if(key==='play')return launch()
+ if(key==='play'&&game?.current&&!active&&!view.done)return launch()
  const [what,raw]=key.split('_'),i=+raw
+ if(what==='kind'&&[2,5].includes(i))members.forEach((v,j)=>v.team=1+Math.floor(j/(i===2?2:3)))
  if(what==='crest')clubs[i].logo=(clubs[i].logo+1)%30
  if(what==='rename'){const name=prompt('Имя команды',clubs[i].name);if(name)clubs[i].name=clean(name)}
  if(what==='team')members[i].team=members[i].team%5+1
@@ -795,5 +1339,5 @@ if(!isLAN){
  const invite=location.hash.match(/^#room=([A-HJ-NP-Z2-9]{8})$/i)
  if(invite)setTimeout(()=>{if(!root.hidden||session)return;home('Код комнаты уже заполнен. Выбери бойца и нажми «Подключиться».');$('#code94').value=invite[1].toUpperCase()},0)
 }
-return {home,spawn,finish,move,waiting:()=>pending.size>0,visible:()=>!root.hidden}
+return {hidden95,update95,codePanel95,single95,home,spawn,finish,move,waiting:()=>pending.size>0,visible:()=>!root.hidden}
 })()
